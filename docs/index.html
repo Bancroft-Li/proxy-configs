@@ -32,10 +32,10 @@
   <meta name="description" content="Bancroft_Li 维护的全端代理资源广场：独立归档 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash(mihomo)、FlClash、sing-box 与 OpenClash 模块、插件、覆写与分流规则集，内置离线扫码、分流测试、图标广场、订阅转换与配置工坊。" />
   <link rel="icon" type="image/png" href="assets/brand/crest-64.png" />
   <link rel="apple-touch-icon" href="assets/brand/crest.jpg" />
-  <link rel="stylesheet" href="styles.css?v=ad082768" />
+  <link rel="stylesheet" href="styles.css?v=d4d56cc7" />
   <script src="qr.js?v=e880a85a" defer></script>
   <script src="data.js?v=546d2029" defer></script>
-  <script src="app.js?v=ada616fc" defer></script>
+  <script src="app.js?v=d11eb635" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -119,8 +119,11 @@
             <p class="brand-hero-tagline hero-stagger"><span id="explore-subtitle">按客户端独立归档模块、插件、覆写、小组件与原生分流规则集，纯本地工具零上传。</span></p>
             <div class="brand-hero-meta hero-stagger">
               <span class="meta-pill meta-pill-hero"><span class="live-dot" aria-hidden="true"></span><span id="explore-sync-text">正在读取索引…</span></span>
-              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="open-tools-from-explore">打开实用工具</button>
-              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="open-hubs-from-explore">10 个上游来源</button>
+              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-overview-btn">10 端总览</button>
+              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-sources-btn">上游来源</button>
+              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-updates-btn">更新动态</button>
+              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-rulesets-btn">分流规则集</button>
+              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="open-tools-from-explore">实用工具</button>
             </div>
           </div>
         </div>
@@ -160,12 +163,16 @@
           <div class="store-controls">
             <div class="type-pills" id="explore-type-pills" role="group" aria-label="资源类型"></div>
             <div class="store-toolbar-right">
-              <button type="button" class="recent-filter-btn" id="explore-recent-toggle" aria-pressed="false" title="仅显示近 30 天内有更新的资源">
+              <button type="button" class="btn btn-sm btn-ghost bundle-nav-btn" id="explore-bundle-btn" title="打开多模块合集拼装器">
+                <span>合集</span>
+                <span class="inline-count-badge" id="explore-bundle-count" hidden>0</span>
+              </button>
+              <button type="button" class="filter-toggle-btn" id="explore-filter-toggle" aria-expanded="false" aria-controls="explore-filter-drawer" title="展开来源仓库、MITM 与面板筛选">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" />
+                  <path d="M4 6h16M7 12h10M10 18h4" />
                 </svg>
-                <span>近 30 天</span>
+                <span>筛选</span>
+                <span class="inline-count-badge" id="explore-filter-badge" hidden>0</span>
               </button>
               <button type="button" class="fav-filter-btn" id="explore-fav-toggle" aria-pressed="false">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -175,11 +182,11 @@
                 <span class="fav-count" id="explore-fav-count">0</span>
               </button>
               <button type="button" class="btn btn-sm btn-ghost" id="explore-fav-manage" title="导出/导入收藏备份或添加自定义条目">备份/自添</button>
-              <select id="explore-sort" class="select-compact" aria-label="排序方式">
-                <option value="featured">推荐优先</option>
-                <option value="updated">最近更新</option>
-                <option value="name">名称排序</option>
-              </select>
+              <div class="segmented seg-sort" id="explore-sort-seg" role="group" aria-label="排序方式">
+                <button type="button" data-sort="featured" aria-pressed="true">推荐</button>
+                <button type="button" data-sort="updated" aria-pressed="false">最近更新</button>
+                <button type="button" data-sort="name" aria-pressed="false">名称</button>
+              </div>
             </div>
           </div>
 
@@ -194,6 +201,59 @@
               <button type="button" class="clear-btn" id="explore-search-clear" hidden aria-label="清除搜索">清除</button>
             </div>
             <div class="result-count" id="explore-result-count">加载中…</div>
+          </div>
+
+          <div class="filter-drawer" id="explore-filter-drawer" hidden aria-label="高级筛选面板">
+            <div class="filter-drawer-head">
+              <strong>高级筛选</strong>
+              <div class="actions">
+                <button type="button" class="btn btn-sm btn-ghost" id="explore-filter-reset">重置筛选</button>
+                <button type="button" class="btn btn-sm" id="explore-filter-close">收起</button>
+              </div>
+            </div>
+            <div class="filter-section">
+              <div class="filter-section-head">
+                <span id="explore-source-heading">来源 / 仓库</span>
+                <input type="search" id="explore-source-search" class="search-input-plain search-input-sm filter-source-search" placeholder="筛选仓库…" aria-label="筛选上游来源仓库" />
+              </div>
+              <div class="filter-source-grid" id="explore-source-list"></div>
+              <button type="button" class="btn btn-sm btn-ghost filter-source-more" id="explore-source-more" hidden>展开全部来源</button>
+            </div>
+            <div class="filter-section filter-section-row">
+              <div class="filter-tech-group">
+                <span class="filter-section-label">MITM 需求</span>
+                <div class="segmented" id="explore-mitm-seg" role="group" aria-label="MITM 需求筛选">
+                  <button type="button" data-mitm="all" aria-pressed="true">全部</button>
+                  <button type="button" data-mitm="no" aria-pressed="false">免 MITM</button>
+                  <button type="button" data-mitm="yes" aria-pressed="false">需 MITM</button>
+                </div>
+              </div>
+              <div class="filter-tech-group">
+                <span class="filter-section-label">特征筛选</span>
+                <div class="chip-row">
+                  <button type="button" class="chip" id="explore-panel-toggle" aria-pressed="false">含面板 / 小组件</button>
+                  <button type="button" class="chip" id="explore-recent-toggle" aria-pressed="false">近 30 天更新</button>
+                  <button type="button" class="chip" id="explore-self-toggle" aria-pressed="false">仅本站自用</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="active-filters-bar" id="explore-active-filters" hidden>
+            <div class="active-filters-chips" id="explore-active-chips"></div>
+            <div class="actions">
+              <button type="button" class="btn btn-sm btn-ghost btn-copy" id="explore-share-filter">复制筛选链接</button>
+              <button type="button" class="btn btn-sm" id="explore-clear-all-filters">清除全部</button>
+            </div>
+          </div>
+
+          <div class="ruleset-policy-bar" id="explore-ruleset-bar" hidden>
+            <div class="ruleset-policy-top">
+              <strong>规则集策略组</strong>
+              <div class="chip-row" id="explore-ruleset-presets"></div>
+              <input type="text" id="explore-ruleset-policy-input" class="text-input ruleset-policy-input" placeholder="自定义策略组名…" aria-label="规则集策略组名称" />
+            </div>
+            <div class="ruleset-syntax-preview" id="explore-ruleset-preview"></div>
           </div>
 
           <div class="author-filter-bar" id="explore-author-bar" hidden>
@@ -589,6 +649,77 @@
           <div class="table-wrap" id="compare-table-wrap"></div>
         </div>
       </div>
+
+      <!-- Tool 6: Multi-Module Collection Merger -->
+      <div id="tool-panel-collection" class="tool-panel" hidden>
+        <div class="panel-card tool-card">
+          <div class="tool-head-row">
+            <div>
+              <h2 class="tool-card-title">多模块合集拼装器</h2>
+              <p class="tool-card-desc">自由勾选多个 Surge / Loon / Shadowrocket 模块或插件，纯浏览器本地去重合并段落与 <code>[MITM]</code> 域名，一键下载或分享选单。</p>
+            </div>
+            <div class="segmented" id="col-client-seg" role="group" aria-label="合集目标客户端">
+              <button type="button" data-col-client="surge" aria-pressed="true">Surge (.sgmodule)</button>
+              <button type="button" data-col-client="loon" aria-pressed="false">Loon (.lpx)</button>
+              <button type="button" data-col-client="shadowrocket" aria-pressed="false">Shadowrocket</button>
+            </div>
+          </div>
+
+          <div class="col-layout">
+            <div class="col-left">
+              <div class="tool-section-box">
+                <div class="col-selected-head">
+                  <strong id="col-selected-title">已选 0 个模块</strong>
+                  <button type="button" class="btn btn-sm btn-ghost" id="col-clear-btn">清空</button>
+                </div>
+                <div class="col-selected-list" id="col-selected-box"></div>
+                <div class="subconv-row-2">
+                  <div class="builder-field">
+                    <label for="col-name-input">合集名称（可选）</label>
+                    <input id="col-name-input" type="text" class="text-input" placeholder="留空自动生成：Bancroft 合集" />
+                  </div>
+                  <div class="builder-field">
+                    <label for="col-desc-input">合集描述（可选）</label>
+                    <input id="col-desc-input" type="text" class="text-input" placeholder="留空自动列出包含的模块" />
+                  </div>
+                </div>
+                <div class="col-custom-row">
+                  <input id="col-custom-url" type="url" class="text-input" placeholder="也可粘贴任意 .sgmodule / .lpx / .plugin Raw 直链" aria-label="自定义模块直链" />
+                  <button type="button" class="btn btn-sm" id="col-custom-add">添加</button>
+                </div>
+                <div class="actions">
+                  <button type="button" class="btn btn-primary" id="col-merge-btn">生成合并文件</button>
+                  <button type="button" class="btn btn-copy" id="col-share-btn">分享当前选单</button>
+                </div>
+              </div>
+
+              <div class="tool-section-box">
+                <div class="col-picker-head">
+                  <strong>从资源广场挑选</strong>
+                  <input id="col-search-input" type="search" class="search-input-plain search-input-sm" placeholder="搜索模块名、作者或关键词…" aria-label="搜索可选模块" />
+                </div>
+                <div class="col-picker-list" id="col-picker-list"></div>
+              </div>
+            </div>
+
+            <div class="snippet-block col-output-panel">
+              <div class="snippet-block-head">
+                <div class="col-stats-pills" id="col-stats-pills">
+                  <span class="tag-pill">等待生成</span>
+                </div>
+                <div class="actions">
+                  <button type="button" class="btn btn-sm btn-copy" id="col-copy-btn">复制全文</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="col-download-btn">下载文件</button>
+                </div>
+              </div>
+              <div class="col-warnings" id="col-warnings" hidden></div>
+              <div class="diff-viewport col-preview" id="col-output-preview">
+                <div class="diff-sep">在左侧选择至少 1 个模块（也可从「资源广场」卡片点击 <code>+</code> 快捷加入），然后点击「生成合并文件」。所有拉取与段落去重均在浏览器本地完成。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== VIEW 5: HUBS DIRECTORY (全网导航) ==================== -->
@@ -646,12 +777,33 @@
     </div>
   </footer>
 
-  <!-- Floating Back-to-Top Button -->
-  <button type="button" class="back-to-top" id="back-to-top" aria-label="返回顶部" title="返回顶部" aria-hidden="true" tabindex="-1">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 19V5M5 12l7-7 7 7" />
-    </svg>
-  </button>
+  <!-- Floating Bundle Selection Tray -->
+  <div class="bundle-tray" id="bundle-tray" hidden role="region" aria-label="已选模块合集">
+    <div class="bundle-tray-inner">
+      <div class="bundle-tray-info">
+        <strong id="bundle-tray-title">已选 0 个模块</strong>
+        <span id="bundle-tray-names"></span>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="bundle-tray-clear">清空</button>
+        <button type="button" class="btn btn-sm btn-primary" id="bundle-tray-go">去拼装合并 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Scroll Rail (Top & Bottom) -->
+  <div class="scroll-rail" id="scroll-rail" aria-label="页面快速滚动">
+    <button type="button" class="back-to-top" id="back-to-top" aria-label="返回顶部" title="返回顶部" aria-hidden="true" tabindex="-1">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19V5M5 12l7-7 7 7" />
+      </svg>
+    </button>
+    <button type="button" class="jump-bottom" id="jump-to-bottom" aria-label="跳到底部" title="跳到底部">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14M5 12l7 7 7-7" />
+      </svg>
+    </button>
+  </div>
 
   <!-- Global Command Palette (Cmd+K / Ctrl+K) -->
   <dialog id="cmd-dialog" class="cmd-dialog" closedby="any" aria-label="全局快搜">
@@ -711,12 +863,30 @@
   <dialog id="snippet-dialog" class="info-dialog info-dialog-wide" closedby="any" aria-labelledby="snippet-dialog-title">
     <div class="dialog-head">
       <h2 id="snippet-dialog-title">用法与配置片段</h2>
+      <div class="detail-header-actions">
+        <button type="button" class="fav-btn" id="snippet-dialog-fav" aria-pressed="false" aria-label="收藏此资源" title="收藏此资源"></button>
+        <form method="dialog">
+          <button type="submit" class="btn btn-sm">关闭</button>
+        </form>
+      </div>
+    </div>
+    <div class="dialog-body" id="snippet-dialog-body"></div>
+    <div class="dialog-foot" id="snippet-dialog-foot"></div>
+  </dialog>
+
+  <!-- Data Overview, Upstream Sources & Updates Timeline Modal -->
+  <dialog id="stat-dialog" class="info-dialog info-dialog-wide" closedby="any" aria-labelledby="stat-dialog-title">
+    <div class="dialog-head">
+      <h2 id="stat-dialog-title">生态数据与更新动态</h2>
       <form method="dialog">
         <button type="submit" class="btn btn-sm">关闭</button>
       </form>
     </div>
-    <div class="dialog-body" id="snippet-dialog-body"></div>
-    <div class="dialog-foot" id="snippet-dialog-foot"></div>
+    <div class="dialog-body" id="stat-dialog-body"></div>
+    <div class="dialog-foot">
+      <span id="stat-dialog-foot-note" style="font-size:12px;color:var(--ink-3);margin-right:auto"></span>
+      <form method="dialog"><button type="submit" class="btn">完成</button></form>
+    </div>
   </dialog>
 
   <!-- Offline QR Code Install Modal -->
