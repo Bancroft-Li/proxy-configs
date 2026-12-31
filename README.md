@@ -32,7 +32,7 @@
 > [!IMPORTANT]
 > **在线站点四大独立工作区**：
 > - **资源广场**：按 **10 款客户端**独立归档 **7,500+ 唯一开源资源（18,200+ 分端条目）**——聚合 `zhiaon/surge-modules`（Surge 1,940+）、`ShadowStore`（小火箭 1,500+）、`Egern Hub`（1,470+）、`Rule-Hub`（Stash 150+）、`YFamily`（Loon 480+）、`R-Store` + `墨鱼`（QX 720+）、`MultiClientProxyCore`（8 端 1,183 规则集）及 Mihomo / FlClash / sing-box / OpenClash 二进制与覆写精选；全部附带真实更新日期（支持近 30 天筛选与最近更新排序）、真实 App 图标、分类侧栏、收藏、源码抽屉与一键导入。
-> - **自用 8 端**：个人审计脱敏的 9 份主配置、Surge 30 合 1 去广告模块与 Loon 26 套无冲突插件。
+> - **自用 8 端**：个人审计脱敏的 8 份主配置、Surge 30 合 1 去广告模块与 Loon 26 套无冲突插件。
 > - **配置工坊**：纯浏览器本地替换订阅、密钥与 OPT 开关，实时高亮 Diff 对比与文件导出（零上传）。
 > - **全网导航**：精选 10 大代理聚合站（墨鱼手记 / YFamily / ShadowStore / Rule-Hub / Lanxu Space / Surge Hub / Egern Hub / 可莉 / 松果库 / SukkaW）、100 个已测活 HTTP 200 上游仓库、图标库与官方 Telegram 社区。
 
@@ -46,7 +46,6 @@
 | :--- | :---: | :---: | :--- | :---: |
 | **Surge 6** | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Surge/Surge.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Surge/Surge.conf) | `[Proxy Group] → Subscription → policy-path` | [详情](Surge/README.md) |
 | **Loon 3.5+** <sub>完整版</sub> | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Loon/Loon.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Loon/Loon.conf) | `[Remote Proxy] → Subscription` | [详情](Loon/README.md) |
-| **Loon 3.5+** <sub>无插件</sub> | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Loon/Loon-Lite.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Loon/Loon-Lite.conf) | `[Remote Proxy] → Subscription` | [详情](Loon/README.md) |
 | **Egern 2.22+** | [YAML](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Egern/Egern.yaml) | [YAML](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Egern/Egern.yaml) | `policy_groups → Subscription → urls` | [FAQ](docs/FAQ.md) |
 | **Stash 5.1+** | [YAML](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Stash/Stash.yaml) | [YAML](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Stash/Stash.yaml) | `proxy-providers → subscription → url` | [FAQ](docs/FAQ.md) |
 | **Quantumult X** <sub>1.9.1+</sub> | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/QuantumultX/QuantumultX.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/QuantumultX/QuantumultX.conf) | `[server_remote]`（非原生开 `opt-parser=true`） | [FAQ](docs/FAQ.md) |

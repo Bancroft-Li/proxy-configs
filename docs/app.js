@@ -494,12 +494,12 @@
       singbox: [svgEl("rect", { x: 4, y: 4, width: 16, height: 16, rx: 4, fill: "none", stroke: "#fff", "stroke-width": 2 }), svgEl("path", { d: "M8.5 12h7M12 8.5v7", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round" })],
       openclash: [svgEl("rect", { x: 4, y: 12, width: 16, height: 7, rx: 2, fill: "none", stroke: "#fff", "stroke-width": 2 }), svgEl("path", { d: "M8 12V8M16 12V6M8 15.5h.01M12 15.5h.01", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round" })]
     };
-    const key = clientId === "loon-lite" ? "loon" : clientId === "clash-ios" ? "clash" : clientId;
+    const key = clientId === "clash-ios" ? "clash" : clientId;
     return svgEl("svg", { width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true" }, ...(map[key] || map.clash));
   }
 
   function makeClientEmblem(clientId, variant = "dock") {
-    const key = clientId === "loon-lite" ? "loon" : clientId === "clash-ios" ? "clash" : clientId;
+    const key = clientId === "clash-ios" ? "clash" : clientId;
     const meta = CLIENT_MAP[key] || CLIENT_MAP.clash;
     const isCard = variant === "card";
     const px = isCard ? 44 : 36;
@@ -1011,13 +1011,11 @@
         });
       }
     } else if (clientId === "loon") {
-      for (const cid of ["loon", "loon-lite"]) {
-        const cfg = DATA.clients.find((c) => c.id === cid);
-        if (cfg) out.push({
-          _id: `self:${cfg.path}`, n: cfg.name, d: `${cfg.groups} 策略组 · ${cfg.rules} · ${cfg.dns}`,
-          u: repoRawUrl(cfg.path), localPath: cfg.path, i: "", a: "Bancroft-Li", s: "本站自用", c: "self", k: "config", self: 1, dt: cfg.updatedAt, builderId: cfg.id
-        });
-      }
+      const cfg = DATA.clients.find((c) => c.id === "loon");
+      if (cfg) out.push({
+        _id: `self:${cfg.path}`, n: cfg.name, d: `${cfg.groups} 策略组 · ${cfg.rules} · ${cfg.dns}`,
+        u: repoRawUrl(cfg.path), localPath: cfg.path, i: "", a: "Bancroft-Li", s: "本站自用", c: "self", k: "config", self: 1, dt: cfg.updatedAt, builderId: cfg.id
+      });
       for (const p of DATA.loonPlugins || []) {
         out.push({
           _id: `self:${p.path || p.externalUrl}`, n: p.name, d: p.summary,
@@ -2230,18 +2228,19 @@
           })
         : el("span", { text: `作者：${authorLabel}` }),
       item.s && item.s !== item.a ? el("span", { text: `· 来源：${item.s}` }) : null,
-      item.dt ? el("span", { class: "res-date", text: `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}${relDate ? `（${relDate}）` : ""}` }) : null
+      item.dt ? el("span", { class: "res-date", text: `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}` }) : null,
+      item.dt && relDate ? el("span", { class: "tag-pill tag-pill-green detail-fresh-pill", text: relDate }) : null
     ];
 
     const renderTechSummaryBox = () => {
       if (!canFetch || isBinary) return null;
       if (rawErrorText) {
-        return el("div", { class: "detail-tech-box", style: { fontSize: "12px", color: "var(--ink-3)" } },
+        return el("div", { class: "detail-tech-box detail-tech-status", style: { fontSize: "12.5px", color: "var(--ink-2)" } },
           `技术清单：暂无法在线解析（${rawErrorText}）`
         );
       }
       if (!rawLoadedText) {
-        return el("div", { class: "detail-tech-box", style: { fontSize: "12px", color: "var(--ink-3)" } },
+        return el("div", { class: "detail-tech-box detail-tech-status", style: { fontSize: "12.5px", color: "var(--ink-2)" } },
           "技术清单：正在后台解析规则 / 重写 / 脚本 / MITM…"
         );
       }
@@ -2255,9 +2254,19 @@
       if (st.mitmHosts.length) summaryParts.push(`${st.mitmHosts.length} MITM 域名`);
       const metaText = summaryParts.length ? summaryParts.join(" · ") : `${st.lines} 行配置`;
       return el("details", { class: "detail-tech-box" },
-        el("summary", {},
-          el("strong", {}, "技术清单 ", st.zeroJs ? el("span", { class: "tag-pill tag-pill-green", style: { marginLeft: "6px" }, text: "零 JS 原生" }) : null),
-          el("span", { class: "detail-tech-summary-meta", text: metaText })
+        el("summary", { class: "detail-tech-summary" },
+          el("span", { class: "detail-tech-summary-left" },
+            el("span", { class: "detail-tech-chevron", "aria-hidden": "true" }),
+            el("strong", { text: "技术清单" }),
+            st.zeroJs ? el("span", { class: "tag-pill tag-pill-green", text: "零 JS 原生" }) : null
+          ),
+          el("span", { class: "detail-tech-summary-right" },
+            el("span", { class: "detail-tech-summary-meta", text: metaText }),
+            el("span", { class: "detail-tech-action", "aria-hidden": "true" },
+              el("span", { class: "detail-tech-action-open", text: "展开明细" }),
+              el("span", { class: "detail-tech-action-close", text: "收起" })
+            )
+          )
         ),
         el("div", { class: "detail-tech-content" },
           el("div", { class: "drawer-stat-pills" },
@@ -2571,7 +2580,7 @@
 
     foot.replaceChildren(...[
       el("button", { type: "button", class: "btn btn-sm btn-copy", text: "分享直链", onClick: (e) => copyText(shareUrl, e.currentTarget, "已复制分享链接") }),
-      el("a", { class: "btn btn-sm btn-ghost", href: buildIssueFeedbackUrl(item, clientId, activeUrl), target: "_blank", rel: "noopener", text: "反馈" }),
+      el("a", { class: "btn btn-sm", href: buildIssueFeedbackUrl(item, clientId, activeUrl), target: "_blank", rel: "noopener", text: "反馈" }),
       el("button", { type: "button", class: "btn btn-sm", text: "扫码", onClick: () => openQrDialog(item.n, scheme || activeUrl, activeUrl) }),
       canFetch && !isBinary ? el("button", { type: "button", class: "btn btn-sm", text: "全屏源码", onClick: () => { closeTopLayer(dlg); openDrawerForItem(item); } }) : null,
       el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制直链", onClick: (e) => copyText(activeUrl, e.currentTarget, "已复制") }),
@@ -2600,7 +2609,7 @@
   function renderSelfClients() {
     const chips = document.getElementById("self-track-chips");
     if (chips) {
-      const opts = [{ id: "all", label: "全部 (9)" }, ...DATA.tracks.map((t) => ({ id: t.id, label: `${t.title} (${t.count})` }))];
+      const opts = [{ id: "all", label: `全部 (${(DATA.clients || []).length})` }, ...DATA.tracks.map((t) => ({ id: t.id, label: `${t.title} (${t.count})` }))];
       chips.replaceChildren(...opts.map((o) =>
         el("button", {
           type: "button", class: "chip", "aria-pressed": String(state.selfTrack === o.id), text: o.label,
@@ -2904,7 +2913,6 @@
     if (!dock) return;
     const shortName = (c) => {
       if (c.id === "loon") return "Loon 完整版";
-      if (c.id === "loon-lite") return "Loon 无插件";
       if (c.id === "qx") return "Quantumult X";
       if (c.id === "clash-ios") return "Clash Apple";
       return c.name;
@@ -2964,7 +2972,7 @@
     const step1Nodes = [];
     const step2Nodes = [];
 
-    if (["surge", "loon", "loon-lite", "egern", "stash", "qx"].includes(cfg.id)) {
+    if (["surge", "loon", "egern", "stash", "qx"].includes(cfg.id)) {
       step1Nodes.push(el("div", { class: "builder-field" },
         el("label", { for: "bf-sub", text: "机场订阅链接" }),
         el("input", {
@@ -3143,7 +3151,7 @@
           /^(\s*Subscription\s*=\s*select,\s*policy-path\s*=\s*)REPLACE_WITH_SUBSCRIPTION_URL/gm,
           (m) => m.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub)
         );
-      } else if (cfg.id === "loon" || cfg.id === "loon-lite") {
+      } else if (cfg.id === "loon") {
         out = out.replace(
           /^(\s*Subscription\s*=\s*)https:\/\/example\.com\/REPLACE_WITH_SUBSCRIPTION_URL(.*)$/gm,
           (_, head, tail) => `${head}${sub}${tail.replace(/(,\s*)enabled\s*=\s*false\b/i, "$1enabled=true")}`
@@ -5318,7 +5326,7 @@
       });
     }
     items.push(
-      { title: "自用 8 端审计配置", sub: "9 份配置 / Surge 30 合 1 / Loon 26 插件", tag: "工作区", run: () => switchView("self") },
+      { title: "自用 8 端审计配置", sub: "8 份配置 / Surge 30 合 1 / Loon 26 插件", tag: "工作区", run: () => switchView("self") },
       { title: "纯本地配置工坊", sub: "零上传生成自定义配置与 Diff 预览", tag: "工作区", run: () => switchView("builder") },
       { title: "实用工具 · 一键安装与扫码", sub: "生成 6 大客户端安装协议 + 离线二维码", tag: "工具", run: () => { state.toolTab = "install"; switchView("tools"); } },
       { title: "实用工具 · 分流命中测试", sub: "本机模拟匹配域名 / IP-CIDR 与策略组", tag: "工具", run: () => { state.toolTab = "ruletest"; switchView("tools"); } },

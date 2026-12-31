@@ -13,8 +13,8 @@
 ## 4. Surge：只有 Clash / V2Ray 订阅怎么填 `policy-path`？
 使用 [Sub-Store](https://github.com/sub-store-org/Sub-Store) 转换为 Surge 格式后再填入 `policy-path`（配置已将 `DOMAIN,sub.store,DIRECT` 置顶防死锁）。
 
-## 5. Loon：`Loon.conf` 和 `Loon-Lite.conf` 怎么选？
-`Loon.conf` 预置 26 套远程直链插件（23 托管 + 3 官方），适合一步到位；`Loon-Lite.conf` 无插件，适合极简或自行按需从 `Loon/Plugins/` 挑选安装。
+## 5. Loon：`Loon.conf` 包含什么？
+`Loon.conf`（完整版）为主力自用配置，预置 26 套远程直链插件（23 个本库托管 + 3 个官方活仓），导入即用。
 
 ## 6. Egern：为什么配置里没有写 Tailscale 节点？
 Egern 2.22 正式版未公开 Tailscale YAML 字段，手写 `- tailscale:` 会导致导入校验失败。请在 App「工具 → 代理 → `+` → Tailscale」中添加（前置代理保持空/直连；切换「接受入站」后手动重启 VPN）。DNS 流量控制、模块与重写功能需 Egern Pro。

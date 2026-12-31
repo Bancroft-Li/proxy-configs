@@ -162,7 +162,7 @@ const TRACKS = [
   {
     id: "apple",
     title: "Apple 原生规则线",
-    count: "6 份 · 5 端",
+    count: "5 份 · 5 端",
     summary:
       "Surge、Loon、Egern、Quantumult X 与 Shadowrocket 共用英文策略组（Proxy / HK Auto / ChatGPT / AI Tools / Final）与 SukkaW + MultiClientProxyCore + blackmatrix7 规则源；AI 与加密服务默认剔除香港，PayPal 与 Talkatone 锁美区。"
   },
@@ -238,34 +238,7 @@ const CLIENTS_BASE = [
       "支持并排添加多家机场自动合并，顶部运行模式选择「自动分流（Filter）」。",
       "如需远程 MCP，在「节点 → Tailscale」完成网页授权。"
     ],
-    notes: "完整版自动挂载 26 套远程直链插件（23 个本库托管 + 3 个官方活仓）；如需极简环境可改用 Loon-Lite.conf。"
-  },
-  {
-    id: "loon-lite",
-    name: "Loon 3.5+（无插件版）",
-    shortName: "Loon Lite",
-    platform: "iOS / iPadOS",
-    track: "apple",
-    accent: "#a5b4fc",
-    fileName: "Loon-Lite.conf",
-    path: "Loon/Loon-Lite.conf",
-    format: "CONF",
-    groups: 48,
-    rules: "309 本地 + 53 远程",
-    dns: "纯 IP 双阿里 DoQ",
-    tailscale: "内置 + MCP",
-    schemeLabel: "导入 Loon",
-    schemePrefix: "loon://import?sub=",
-    subLocation: "[Remote Proxy] → Subscription",
-    placeholders: [
-      { key: "Subscription", value: "https://example.com/REPLACE_WITH_SUBSCRIPTION_URL", note: "替换为真实订阅链接，并把 enabled=false 改为 enabled=true" }
-    ],
-    steps: [
-      "导入 Loon-Lite.conf 并把 [Remote Proxy] 的订阅地址替换后改 enabled=true。",
-      "顶部模式选择「自动分流（Filter）」。",
-      "后续在「自用 8 端 → Loon 插件」栏按需单独一键安装。"
-    ],
-    notes: "与 Loon.conf 共享完全一致的分流、策略组与 DNS 架构，区别仅在于不含预置插件。"
+    notes: "完整版自动挂载 26 套远程直链插件（23 个本库托管 + 3 个官方活仓），导入即用。"
   },
   {
     id: "egern",
