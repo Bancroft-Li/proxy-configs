@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 const rootArgIdx = process.argv.indexOf("--root");
 const rootDir =
@@ -7,14 +8,26 @@ const rootDir =
     ? path.resolve(process.argv[rootArgIdx + 1])
     : path.resolve(process.cwd());
 
-const EXPECTED_RAW_AUDIT =
-  "https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Script/node-audit-surge.js";
+const RAW_BASE = "https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main";
+const EXPECTED_RAW_SURGE_AUDIT = `${RAW_BASE}/surge/Script/node-audit-surge.js`;
+const EXPECTED_RAW_LOON_AUDIT = `${RAW_BASE}/loon/Script/node-audit-loon.js`;
 
 const BINARY_EXTS = new Set([
   ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
   ".pdf", ".zip", ".7z", ".tar", ".gz", ".exe", ".dll",
   ".woff", ".woff2"
 ]);
+
+const FORBIDDEN_LITERALS = [
+  { label: "Windows user path", re: /C:[\\/]Users[\\/]/i },
+  { label: "macOS user path", re: /\/Users\/[A-Za-z0-9._-]+\// },
+  { label: "Local iCloud Drive path", re: /iCloud Drive/i },
+  { label: "Personal username marker", re: /\bGigaByte\b/i },
+  { label: "Private endpoint domain", re: /wautesrv/i },
+  { label: "Personal local tool marker", re: /cockpit[-_.]tools/i },
+  { label: "Deprecated personal brand", re: /苏菲/ },
+  { label: "Airport-specific node filter", re: /HongKong 02|ShaTin 02/i }
+];
 
 const violations = [];
 let scannedCount = 0;
@@ -37,11 +50,87 @@ function walk(dir) {
   }
 }
 
+function validateClashOverride(rel, content) {
+  const sandbox = {
+    console: { log() {}, warn() {}, error() {} }
+  };
+  let out;
+  try {
+    vm.createContext(sandbox);
+    vm.runInContext(content, sandbox, { filename: rel, timeout: 10000 });
+    if (typeof sandbox.main !== "function") {
+      addViolation(rel, 0, "Missing main(config) entrypoint");
+      return;
+    }
+    const mockConfig = {
+      "mixed-port": 7890,
+      proxies: [
+        { name: "HK 01", type: "vless", server: "hk1.example.net", port: 443, uuid: "11111111-1111-1111-1111-111111111111", tls: true },
+        { name: "TW 01", type: "trojan", server: "tw1.example.net", port: 443, password: "pw" },
+        { name: "JP 01", type: "vless", server: "jp1.example.net", port: 443, uuid: "11111111-1111-1111-1111-111111111111", tls: true },
+        { name: "KR 01", type: "ss", server: "kr1.example.net", port: 443, cipher: "aes-128-gcm", password: "pw" },
+        { name: "US 01", type: "vless", server: "us1.example.net", port: 443, uuid: "11111111-1111-1111-1111-111111111111", tls: true },
+        { name: "SG 01", type: "trojan", server: "sg1.example.net", port: 443, password: "pw" },
+        { name: "UK 01", type: "trojan", server: "uk1.example.net", port: 443, password: "pw" },
+        { name: "📢 剩余流量：100GB", type: "ss", server: "127.0.0.1", port: 1, cipher: "aes-128-gcm", password: "x" }
+      ],
+      "proxy-groups": [],
+      rules: []
+    };
+    out = sandbox.main(mockConfig);
+  } catch (err) {
+    addViolation(rel, 0, `Override dry-run failed: ${err && err.message ? err.message : String(err)}`);
+    return;
+  }
+
+  if (!out || typeof out !== "object") {
+    addViolation(rel, 0, "main(config) did not return a config object");
+    return;
+  }
+
+  const groups = Array.isArray(out["proxy-groups"]) ? out["proxy-groups"] : [];
+  const providers = out["rule-providers"] && typeof out["rule-providers"] === "object" ? out["rule-providers"] : {};
+  const rules = Array.isArray(out.rules) ? out.rules : [];
+  const groupNames = new Set(groups.map((g) => g && g.name).filter(Boolean));
+  const proxyNames = new Set((Array.isArray(out.proxies) ? out.proxies : []).map((p) => p && p.name).filter(Boolean));
+  const builtins = new Set(["DIRECT", "REJECT", "REJECT-DROP", "PASS", "PASS-RULE", "COMPATIBLE", "GLOBAL"]);
+
+  for (const g of groups) {
+    if (!g || !Array.isArray(g.proxies)) continue;
+    for (const member of g.proxies) {
+      if (!groupNames.has(member) && !proxyNames.has(member) && !builtins.has(member)) {
+        addViolation(rel, 0, `Dangling proxy-group reference: ${g.name} -> ${member}`);
+      }
+    }
+  }
+
+  for (const rawRule of rules) {
+    const s = String(rawRule).trim();
+    if (!s) continue;
+    let target = "";
+    if (s.startsWith("MATCH,")) {
+      target = s.split(",")[1]?.trim() || "";
+    } else if (/^(?:AND|OR|NOT),\(/.test(s)) {
+      const m = s.match(/,([^,]+)$/);
+      target = m ? m[1].trim() : "";
+    } else {
+      const parts = s.split(",");
+      if (parts[0].trim().toUpperCase() === "RULE-SET" && !Object.prototype.hasOwnProperty.call(providers, parts[1]?.trim())) {
+        addViolation(rel, 0, `Dangling RULE-SET provider: ${parts[1]?.trim()}`);
+      }
+      if (parts.length >= 3) target = parts[2].trim();
+    }
+    if (target && !groupNames.has(target) && !proxyNames.has(target) && !builtins.has(target)) {
+      addViolation(rel, 0, `Dangling rule policy target: ${target}`);
+    }
+  }
+}
+
 function scanFile(fullPath, rel, name) {
   scannedCount++;
   const ext = path.extname(name).toLowerCase();
 
-  // 1. Forbidden filenames (keep repo strictly pure online configs/modules/scripts)
+  // 1. Forbidden filenames (keep repo strictly pure online configs/modules/plugins/scripts)
   if (/^tailscale\.conf$/i.test(name)) {
     addViolation(rel, 0, "Forbidden live config filename (Tailscale.conf)");
   }
@@ -57,10 +146,8 @@ function scanFile(fullPath, rel, name) {
 
   if (BINARY_EXTS.has(ext)) return;
 
-  // 2. Encoding check for Surge configs, modules, and scripts (UTF-8 no BOM + LF)
-  const mustBeLfNoBom =
-    /^surge\/(Conf|Module)\/.*\.(conf|sgmodule)$/.test(rel) ||
-    /^surge\/Script\/.*\.js$/.test(rel);
+  // 2. Encoding check for all client configs, modules, plugins, YAML, and JS (UTF-8 no BOM + LF)
+  const mustBeLfNoBom = /^(surge|loon|egern|quantumultx|clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -76,47 +163,78 @@ function scanFile(fullPath, rel, name) {
 
   const content = buf.toString("utf8");
 
-  // 3. Remote script-path check on Node-Audit-Pro.sgmodule
+  // 3. Remote Raw script/plugin path checks
   if (rel.toLowerCase() === "surge/module/node-audit-pro.sgmodule") {
     if (/^.*script-path\s*=\s*node-audit-surge\.js(?:\s*,|\s*$)/m.test(content)) {
       addViolation(rel, 0, "Local script-path detected (must use GitHub Raw URL)");
     }
-    if (!content.includes(`script-path=${EXPECTED_RAW_AUDIT}`)) {
+    if (!content.includes(`script-path=${EXPECTED_RAW_SURGE_AUDIT}`)) {
       addViolation(rel, 0, "Node-Audit-Pro.sgmodule missing expected GitHub Raw script-path");
+    }
+  }
+  if (rel.toLowerCase() === "loon/plugin/23-nodeaudit-pro.lpx") {
+    if (/script\("node-audit-loon\.js"/.test(content)) {
+      addViolation(rel, 0, "Local script path detected (must use GitHub Raw URL)");
+    }
+    if (!content.includes(`script("${EXPECTED_RAW_LOON_AUDIT}"`)) {
+      addViolation(rel, 0, "23-NodeAudit-Pro.lpx missing expected GitHub Raw script URL");
     }
   }
 
   const lines = content.split(/\r?\n/);
-  let currentSection = "";
-  const isConfigOrDoc = [".conf", ".sgmodule", ".md", ".json"].includes(ext);
+  const isConfigOrDoc = [".conf", ".sgmodule", ".lpx", ".yaml", ".yml", ".md", ".json"].includes(ext);
+  const isSurgeConf = /^surge\/Conf\/.*\.conf$/.test(rel);
+  const isLoonConf = /^loon\/Conf\/.*\.conf$/.test(rel);
+  const isQxConf = /^quantumultx\/Conf\/.*\.conf$/.test(rel);
+  const isEgernYaml = /^egern\/Conf\/.*\.ya?ml$/.test(rel);
+  const isClashJs = /^clash\/.*\.js$/.test(rel);
 
-  // Collect defined policies in .conf files for dangling [Rule] target check
-  const definedPolicies = new Set([
-    "DIRECT",
-    "REJECT",
-    "REJECT-TINYGIF",
-    "REJECT-DROP",
-    "REJECT-NO-DROP",
-    "COMPATIBLE"
-  ]);
-  if (ext === ".conf") {
+  // Collect defined policies for Surge / Loon / QX .conf files
+  const definedPolicies = new Set();
+  if (isSurgeConf) {
+    ["DIRECT", "REJECT", "REJECT-TINYGIF", "REJECT-DROP", "REJECT-NO-DROP", "COMPATIBLE"].forEach((p) => definedPolicies.add(p));
     let sec = "";
     for (const rawLine of lines) {
       const t = rawLine.trim();
       const sm = t.match(/^\[([^\]]+)\]\s*$/);
-      if (sm) {
-        sec = sm[1].trim().toLowerCase();
-        continue;
-      }
+      if (sm) { sec = sm[1].trim().toLowerCase(); continue; }
       if (!t || t.startsWith("#")) continue;
       if (sec === "proxy" || sec === "proxy group") {
         const eqIdx = t.indexOf("=");
-        if (eqIdx > 0) {
-          definedPolicies.add(t.slice(0, eqIdx).trim());
-        }
+        if (eqIdx > 0) definedPolicies.add(t.slice(0, eqIdx).trim());
+      }
+    }
+  } else if (isLoonConf) {
+    ["DIRECT", "REJECT", "REJECT-NO-DROP", "REJECT-DROP", "REJECT-IMG", "REJECT-TINYGIF"].forEach((p) => definedPolicies.add(p));
+    let sec = "";
+    for (const rawLine of lines) {
+      const t = rawLine.trim();
+      const sm = t.match(/^\[([^\]]+)\]\s*$/);
+      if (sm) { sec = sm[1].trim().toLowerCase(); continue; }
+      if (!t || t.startsWith("#")) continue;
+      if (sec === "proxy" || sec === "proxy group") {
+        const eqIdx = t.indexOf("=");
+        if (eqIdx > 0) definedPolicies.add(t.slice(0, eqIdx).trim());
+      }
+    }
+  } else if (isQxConf) {
+    ["direct", "reject", "proxy"].forEach((p) => definedPolicies.add(p));
+    let sec = "";
+    for (const rawLine of lines) {
+      const t = rawLine.trim();
+      const sm = t.match(/^\[([^\]]+)\]\s*$/);
+      if (sm) { sec = sm[1].trim().toLowerCase(); continue; }
+      if (!t || t.startsWith("#") || t.startsWith(";")) continue;
+      if (sec === "policy") {
+        const m = t.match(/^[a-z-]+\s*=\s*([^,]+)/i);
+        if (m) definedPolicies.add(m[1].trim());
       }
     }
   }
+
+  let currentSection = "";
+  let inEgernSubGroup = false;
+  let inEgernSubUrls = false;
 
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
@@ -131,8 +249,12 @@ function scanFile(fullPath, rel, name) {
       }
     }
 
-    const inProxySection = currentSection === "proxy";
-    const inRuleSection = currentSection === "rule";
+    // Forbidden personal/local/airport markers across all lines
+    for (const f of FORBIDDEN_LITERALS) {
+      if (f.re.test(line)) {
+        addViolation(rel, lineNum, `Forbidden leak marker (${f.label})`);
+      }
+    }
 
     // Secret patterns across all lines including comments
     if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(line)) {
@@ -145,29 +267,179 @@ function scanFile(fullPath, rel, name) {
       addViolation(rel, lineNum, "Tailscale auth key detected");
     }
 
-    if (trimmed.startsWith("#")) continue;
+    if (!trimmed || trimmed.startsWith("#") || (isQxConf && trimmed.startsWith(";"))) {
+      continue;
+    }
 
-    // Validate [Rule] targets exist in [Proxy], [Proxy Group], or built-ins
-    if (ext === ".conf" && inRuleSection && trimmed) {
-      let targetPolicy = "";
-      const finalMatch = trimmed.match(/^FINAL,([^,]+)/);
-      const logicMatch = trimmed.match(/^(?:AND|OR|NOT),\(.+\),([^,]+)/);
-      if (finalMatch) {
-        targetPolicy = finalMatch[1].trim();
-      } else if (logicMatch) {
-        targetPolicy = logicMatch[1].trim();
-      } else {
-        const parts = trimmed.split(",");
-        if (parts.length >= 3) {
-          targetPolicy = parts[2].trim();
+    // --- Surge .conf checks ---
+    if (isSurgeConf) {
+      if (currentSection === "rule") {
+        let targetPolicy = "";
+        const finalMatch = trimmed.match(/^FINAL,([^,]+)/);
+        const logicMatch = trimmed.match(/^(?:AND|OR|NOT),\(.+\),([^,]+)/);
+        if (finalMatch) targetPolicy = finalMatch[1].trim();
+        else if (logicMatch) targetPolicy = logicMatch[1].trim();
+        else {
+          const parts = trimmed.split(",");
+          if (parts.length >= 3) targetPolicy = parts[2].trim();
+        }
+        if (targetPolicy && !definedPolicies.has(targetPolicy)) {
+          addViolation(rel, lineNum, `Dangling rule policy target: ${targetPolicy}`);
         }
       }
-      if (targetPolicy && !definedPolicies.has(targetPolicy)) {
-        addViolation(rel, lineNum, `Dangling rule policy target: ${targetPolicy}`);
+
+      if (currentSection === "proxy" && trimmed.includes("=")) {
+        const rhs = trimmed.split("=", 2)[1].trim();
+        if (!/^(tailscale|direct|reject|reject-tinygif|reject-drop|reject-no-drop)\b/i.test(rhs)) {
+          addViolation(rel, lineNum, "Unexpected plaintext proxy node in [Proxy] section");
+        }
+      }
+
+      const rxMatch = line.match(
+        /policy-regex-filter=(.+?)(?:,\s*(?:evaluate-before-use|policy-priority|icon-url|category)=|$)/
+      );
+      if (rxMatch) {
+        let rxStr = rxMatch[1].trim();
+        let flags = "";
+        if (rxStr.startsWith("(?i)")) { rxStr = rxStr.slice(4); flags = "i"; }
+        try { new RegExp(rxStr, flags); } catch {
+          addViolation(rel, lineNum, "Invalid policy-regex-filter syntax");
+        }
       }
     }
 
-    // Surge sensitive directives (never print matched values)
+    // --- Loon .conf checks ---
+    if (isLoonConf) {
+      if (currentSection === "remote proxy" && trimmed.includes("=")) {
+        if (!/REPLACE_WITH_SUBSCRIPTION_URL/.test(trimmed)) {
+          addViolation(rel, lineNum, "Loon [Remote Proxy] must use REPLACE_WITH_SUBSCRIPTION_URL placeholder");
+        }
+        if (!/enabled\s*=\s*false\b/i.test(trimmed)) {
+          addViolation(rel, lineNum, "Loon [Remote Proxy] placeholder must stay enabled=false");
+        }
+      }
+      if (currentSection === "plugin") {
+        if (!/^https:\/\//i.test(trimmed)) {
+          addViolation(rel, lineNum, "Loon [Plugin] entry must be a remote https:// URL");
+        }
+      }
+      if (currentSection === "remote filter") {
+        const m = trimmed.match(/FilterKey\s*=\s*"(.+)"$/);
+        if (m) {
+          let rx = m[1], fl = "";
+          if (rx.startsWith("(?i)")) { rx = rx.slice(4); fl = "i"; }
+          try { new RegExp(rx, fl); } catch {
+            addViolation(rel, lineNum, "Invalid Loon FilterKey regex syntax");
+          }
+        }
+      }
+      if (currentSection === "rule") {
+        let targetPolicy = "";
+        if (trimmed.startsWith("FINAL,")) targetPolicy = trimmed.split(",")[1]?.trim() || "";
+        else if (/^(?:AND|OR|NOT),\(/.test(trimmed)) {
+          const m = trimmed.match(/^(?:AND|OR|NOT),\(.+\),([^,]+)/);
+          targetPolicy = m ? m[1].trim() : "";
+        } else {
+          const parts = trimmed.split(",");
+          if (parts.length >= 3) targetPolicy = parts[2].trim();
+        }
+        if (targetPolicy && !definedPolicies.has(targetPolicy)) {
+          addViolation(rel, lineNum, `Dangling Loon rule policy target: ${targetPolicy}`);
+        }
+      }
+      if (currentSection === "remote rule") {
+        const m = trimmed.match(/policy\s*=\s*([^,]+)/);
+        if (m && !definedPolicies.has(m[1].trim())) {
+          addViolation(rel, lineNum, `Dangling Loon remote rule policy target: ${m[1].trim()}`);
+        }
+      }
+    }
+
+    // --- Quantumult X .conf checks ---
+    if (isQxConf) {
+      if (currentSection === "server_remote") {
+        if (!/REPLACE_WITH_QX_SUBSCRIPTION/.test(trimmed)) {
+          addViolation(rel, lineNum, "QX [server_remote] must use REPLACE_WITH_QX_SUBSCRIPTION placeholder");
+        }
+        if (!/enabled\s*=\s*false\b/i.test(trimmed)) {
+          addViolation(rel, lineNum, "QX [server_remote] placeholder must stay enabled=false");
+        }
+      }
+      if (currentSection === "server_local") {
+        addViolation(rel, lineNum, "Active plaintext proxy node detected in QX [server_local]");
+      }
+      if (currentSection === "mitm") {
+        if (/^(?:p12|passphrase)\s*=\s*\S+/i.test(trimmed)) {
+          addViolation(rel, lineNum, "Unredacted QX MITM p12/passphrase");
+        }
+      }
+      if (currentSection === "policy") {
+        const rm = trimmed.match(/server-tag-regex=([^,]+(?:,[^=]+)*?)(?:,\s*(?:check-interval|alive-checking|tolerance|img-url)=|$)/);
+        if (rm) {
+          let rx = rm[1].trim();
+          if (rx.includes(",")) {
+            addViolation(rel, lineNum, "Comma detected inside QX server-tag-regex");
+          }
+          let fl = "";
+          if (rx.startsWith("(?i)")) { rx = rx.slice(4); fl = "i"; }
+          try { new RegExp(rx, fl); } catch {
+            addViolation(rel, lineNum, "Invalid QX server-tag-regex syntax");
+          }
+        }
+      }
+      if (currentSection === "filter_local") {
+        const parts = trimmed.split(",").map((s) => s.trim());
+        const target = parts[0].toLowerCase() === "final" ? parts[1] : (parts.length >= 3 ? parts[2] : "");
+        if (target && !definedPolicies.has(target)) {
+          addViolation(rel, lineNum, `Dangling QX filter_local policy target: ${target}`);
+        }
+      }
+      if (currentSection === "filter_remote") {
+        const m = trimmed.match(/force-policy\s*=\s*([^,]+)/i);
+        if (m && !definedPolicies.has(m[1].trim())) {
+          addViolation(rel, lineNum, `Dangling QX filter_remote policy target: ${m[1].trim()}`);
+        }
+      }
+    }
+
+    // --- Egern YAML sensitive field checks ---
+    if (isEgernYaml) {
+      if (/^\s*name:\s*Subscription\s*$/.test(line)) inEgernSubGroup = true;
+      else if (/^\s*-\s+[a-z_]+:\s*$/.test(line)) { inEgernSubGroup = false; inEgernSubUrls = false; }
+      if (inEgernSubGroup && /^\s*urls:\s*$/.test(line)) inEgernSubUrls = true;
+      else if (inEgernSubUrls && /^\s*-\s*/.test(line)) {
+        const urlVal = line.replace(/^\s*-\s*/, "").replace(/^["']|["']$/g, "").trim();
+        if (urlVal && urlVal !== "REPLACE_WITH_SUBSCRIPTION_URL") {
+          addViolation(rel, lineNum, "Unredacted Egern Subscription URL");
+        }
+      } else if (inEgernSubUrls && !/^\s*-/.test(line)) {
+        inEgernSubUrls = false;
+      }
+
+      let em;
+      if ((em = line.match(/^\s*ca_p12\s*:\s*(.*)$/))) {
+        const v = em[1].replace(/^["']|["']$/g, "").trim();
+        if (v && !v.startsWith("REPLACE_WITH_")) addViolation(rel, lineNum, "Unredacted Egern ca_p12");
+      }
+      if ((em = line.match(/^\s*ca_passphrase\s*:\s*(.*)$/))) {
+        const v = em[1].replace(/^["']|["']$/g, "").trim();
+        if (v && !v.startsWith("REPLACE_WITH_")) addViolation(rel, lineNum, "Unredacted Egern ca_passphrase");
+      }
+      if ((em = line.match(/^\s*auth_key\s*:\s*(.*)$/))) {
+        const v = em[1].replace(/^["']|["']$/g, "").trim();
+        if (v && !v.startsWith("REPLACE_WITH_")) addViolation(rel, lineNum, "Unredacted Egern tailscale auth_key");
+      }
+    }
+
+    // --- Clash / FlClash JS sensitive field checks ---
+    if (isClashJs) {
+      const tm = line.match(/tailscaleAuthKey\s*:\s*["']([^"']*)["']/);
+      if (tm && tm[1] && !tm[1].startsWith("REPLACE_WITH_")) {
+        addViolation(rel, lineNum, "Unredacted tailscaleAuthKey in Clash override JS");
+      }
+    }
+
+    // --- Shared Surge/generic sensitive directives (never print matched values) ---
     let m;
     if ((m = line.match(/^\s*ca-p12\s*=(.*)$/i))) {
       const v = m[1].trim();
@@ -206,34 +478,6 @@ function scanFile(fullPath, rel, name) {
       addViolation(rel, lineNum, "Unredacted WireGuard/proxy private-key");
     }
 
-    // Plaintext nodes in [Proxy] section
-    if (inProxySection && trimmed && trimmed.includes("=")) {
-      const rhs = trimmed.split("=", 2)[1].trim();
-      if (!/^(tailscale|direct|reject|reject-tinygif|reject-drop|reject-no-drop)\b/i.test(rhs)) {
-        addViolation(rel, lineNum, "Unexpected plaintext proxy node in [Proxy] section");
-      }
-    }
-
-    // Validate policy-regex-filter syntax (strip leading PCRE (?i) for JS RegExp check)
-    if (ext === ".conf") {
-      const rxMatch = line.match(
-        /policy-regex-filter=(.+?)(?:,\s*(?:evaluate-before-use|policy-priority|icon-url|category)=|$)/
-      );
-      if (rxMatch) {
-        let rxStr = rxMatch[1].trim();
-        let flags = "";
-        if (rxStr.startsWith("(?i)")) {
-          rxStr = rxStr.slice(4);
-          flags = "i";
-        }
-        try {
-          new RegExp(rxStr, flags);
-        } catch {
-          addViolation(rel, lineNum, "Invalid policy-regex-filter syntax");
-        }
-      }
-    }
-
     // Personal email addresses in non-comment config/doc lines
     if (
       isConfigOrDoc &&
@@ -241,6 +485,11 @@ function scanFile(fullPath, rel, name) {
     ) {
       addViolation(rel, lineNum, "Potential email address detected");
     }
+  }
+
+  // Run JS dry-run validation for Clash / FlClash overrides
+  if (isClashJs) {
+    validateClashOverride(rel, content);
   }
 }
 

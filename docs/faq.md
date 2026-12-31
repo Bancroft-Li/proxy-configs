@@ -30,6 +30,17 @@ http-api-mcp = true
 ```
 如果仍无效，先把模块参数 `DRY` 设为 `1` 试跑检查日志，并确认 `EXCLUDE` 正则内没有出现 `&` 或 `=`。
 
-## 7. 怎么跟进长期更新或反馈规则误杀？
-- **跟进更新**：远程模块在 Surge 中支持一键更新，仓库持续维护最新规则与脚本。
+## 7. Loon 导入 `Loon-Full.conf` 后插件报错或无法更新？
+1. 确认仓库当前为 **Public** 状态（Private 状态下 Loon 无法免认证拉取 `raw.githubusercontent.com`）。
+2. 如暂不想使用插件，请改导纯净版 `loon/Conf/Loon-Lite.conf`。
+3. 单独安装 `23-NodeAudit-Pro.lpx` 后，长按任意节点选择体检即可弹出自适应深浅色 HTML 报告。
+
+## 8. Egern 里为什么没有写 Tailscale 节点？
+Egern 2.22 正式版未公开 Tailscale YAML 字段，手写 `- tailscale:` 会导致导入失败。请在 App 中前往「工具 → 代理 → + → Tailscale」完成登录（前置代理保持空/直连，切换「接受入站」后手动重启 VPN）。
+
+## 9. Clash iOS 与 FlClash Win11 的 `.js` 文件怎么导入？
+这两个文件是 **JavaScript 覆写脚本**（不是 YAML 订阅），请粘贴到客户端的「覆写 / Script」功能中绑定订阅使用；如需调整开关，修改脚本顶部的 `OPT`（Clash iOS）或 `OPTIONS`（FlClash Win11）即可。详细说明见 [docs/clients.md](clients.md)。
+
+## 10. 怎么跟进长期更新或反馈规则误杀？
+- **跟进更新**：远程模块、插件与配置在各客户端内均支持一键刷新，仓库持续维护最新规则与脚本。
 - **反馈问题**：遇到某个 App 接口误杀、域名分流异常或体检脚本报错时，欢迎提交 [Issue](https://github.com/Bancroft-Li/proxy-configs/issues) 并附上域名和预期策略（提交前请务必去掉个人订阅地址、IP 与密钥）。

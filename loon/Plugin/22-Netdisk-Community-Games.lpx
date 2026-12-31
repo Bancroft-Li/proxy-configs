@@ -1,0 +1,67 @@
+#!name=网盘社区与游戏净化合集
+#!desc=基于 fmz200 2026-12-20 最新零脚本原生规则重构：百度网盘、百度文库、迅雷、向日葵、虎扑、皮皮虾、网易邮箱大师、掌上英雄联盟、掌上无畏契约九合一净化。
+#!author=fmz200 / 重构适配
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/BaiduNetDisk.png
+#!tag=综合,去广告
+#!loon_version=3.5.1(992)
+#!date=2026-12-24
+
+[Rule]
+DOMAIN-SUFFIX, adsp.xunlei.com, REJECT
+DOMAIN-SUFFIX, static-xl9-ssl.xunlei.com, REJECT
+DOMAIN-SUFFIX, biz.live.xunlei.com, REJECT
+DOMAIN-SUFFIX, ct.niu.xunlei.com, REJECT
+DOMAIN-SUFFIX, mou.niu.xunlei.com, REJECT
+DOMAIN-SUFFIX, scene.vip.xunlei.com, REJECT
+DOMAIN-SUFFIX, tw13b093.sandai.net, REJECT
+DOMAIN-SUFFIX, xlmc.sandai.net, REJECT
+DOMAIN-SUFFIX, cpm.cm.sandai.net, REJECT
+DOMAIN-SUFFIX, master.wap.dphub.sandai.net, REJECT
+DOMAIN-SUFFIX, idx.m.hub.sandai.net, REJECT
+DOMAIN-SUFFIX, liveupdate.mac.sandai.net, REJECT
+DOMAIN-SUFFIX, adx.hupu.com, REJECT
+DOMAIN-SUFFIX, adx-api.hupu.com, REJECT
+DOMAIN-SUFFIX, goblin.hupu.com, REJECT
+DOMAIN-SUFFIX, orz.hupu.com, REJECT
+DOMAIN-SUFFIX, cc.dace.hupu.com, REJECT
+DOMAIN-KEYWORD,log-api.pangolin-sdk-toutiao-b.com, REJECT
+DOMAIN-KEYWORD,log-api.pangolin-sdk-toutiao.com, REJECT
+DOMAIN-KEYWORD,api-access.pangolin-sdk-toutiao.com, REJECT
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/client\.mail\.163\.com\/apiserver\/ad\//i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/nex\.163\.com\/q\?/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/val\.qq\.com\/api\/ad\//i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/rest\/.+\/pcs\/adx/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/rest\/2\.0\/pcs\/ad/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/act\/v\d\/(bchannel|welfare)\/list/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/act\/api\/activityentry/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/pmall\/order\/privilege\/info/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/api\/useractivity\/activity/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/act\/.+\/bchannel\/list/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/api\/certuser\/get/i then reject(404)
+request if ${url} ~= /^https?:\/\/pan\.baidu\.com\/component\/view\/(1510|1130)\?vip/i then reject(404)
+request if ${url} ~= /^https?:\/\/ndstatic\.cdn\.bcebos\.com\/activity\/welfare\/js\/.+\.js/i then reject(404)
+request if ${url} ~= /^https?:\/\/ndstatic\.cdn\.bcebos\.com\/activity\/welfare\/index\.html/i then reject(404)
+request if ${url} ~= /^https?:\/\/staticsns\.cdn\.bcebos\.com\/amis\/.+\/banner.png/i then reject(404)
+request if ${url} ~= /^https?:\/\/issuecdn\.baidupcs\.com\/issue\/netdisk\/guanggao/i then reject(404)
+request if ${url} ~= /^https?:\/\/update\.pan\.baidu\.com\/statistics/i then reject(404)
+request if ${url} ~= /^https?:\/\/fc-video\.cdn\.bcebos\.com/i then reject(404)
+request if ${url} ~= /^https?:\/\/rp\.hpplay\.cn\/logouts/i then reject(404)
+request if ${url} ~= /^https?:\/\/appwk\.baidu\.com\/xpage\/interface\/wknaad/i then reject(200)
+request if ${url} ~= /^https?:\/\/images\.client\.vip\.xunlei\.com\/.+?\/advert\//i then reject(200)
+request if ${url} ~= /^https?:\/\/api-shoulei-ssl\.xunlei\.com\/flowhub\/v\d\/slots:batchGet/i then reject(200)
+request if ${url} ~= /^https?:\/\/client-api-v2\.oray\.com\/materials\/SLCC_IOS_STARTUP/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/client-api-v2\.oray\.com\/materials\/SLCC_IOS_DEVICE/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/client-api-v2\.oray\.com\/materials\/SUNLOGIN_CLIENT_IOS_PROMOTION/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.+?\/(interfaceAdMonitor|interfaceAd)\//i then reject(404)
+request if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.+?\/(search|interfaceAdMonitor|status|hupuBbsPm)\/(hotkey|init|hupuBbsPm)\./i then reject_img(200)
+request if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.+?\/status\/init/i then reject(404)
+request if ${url} ~= /^https?:\/\/du\.hupucdn\.com\/\w+h\d{4}/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\/getOther/i then reject(404)
+request if ${url} ~= /^https?:\/\/i1\.hoopchina\.com\.cn\/blogfile\/.+_\d{3}x\d{4}/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/ossweb-img\.qq\.com\/upload\/adw\/image\/[0-9]{3}\/202[0-9]{5}\/[a-z0-9]{32}\.(jpg|jpeg)/i then reject(200)
+request if ${url} ~= /^https?:\/\/mlol\.qt\.qq\.com\/go\/recommend/i then reject(404)
+
+[MitM]
+hostname = client.mail.163.com, nex.163.com, val.qq.com, pan.baidu.com, ndstatic.cdn.bcebos.com, staticsns.cdn.bcebos.com, issuecdn.baidupcs.com, update.pan.baidu.com, fc-video.cdn.bcebos.com, rp.hpplay.cn, appwk.baidu.com, images.client.vip.xunlei.com, api-shoulei-ssl.xunlei.com, client-api-v2.oray.com, games.mobileapi.hupu.com, du.hupucdn.com, i*.hoopchina.com.cn, goblin.hupu.com, ossweb-img.qq.com, mlol.qt.qq.com

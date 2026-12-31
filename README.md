@@ -1,31 +1,34 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="SurgeForge — Online Surge Suite" width="100%" />
+<img src="assets/banner.svg" alt="ProxyForge — Multi-Client Proxy Suite" width="100%" />
 
 <p>
   <a href="https://github.com/Bancroft-Li/proxy-configs/actions/workflows/ci.yml">
     <img src="https://github.com/Bancroft-Li/proxy-configs/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
   </a>
   <img src="https://img.shields.io/badge/Surge-6.x-38BDF8?style=flat-square" alt="Surge 6+" />
-  <img src="https://img.shields.io/badge/30--in--1-1%2C562%20Rules-818CF8?style=flat-square" alt="30-in-1 1,562 Rules" />
-  <img src="https://img.shields.io/badge/Status-Long--Term%20Maintained-34D399?style=flat-square" alt="Long-Term Maintained" />
+  <img src="https://img.shields.io/badge/Loon-3.5%2B-818CF8?style=flat-square" alt="Loon 3.5+" />
+  <img src="https://img.shields.io/badge/Egern-2.22%2B-A78BFA?style=flat-square" alt="Egern 2.22+" />
+  <img src="https://img.shields.io/badge/QX-1.9%2B-60A5FA?style=flat-square" alt="Quantumult X 1.9+" />
+  <img src="https://img.shields.io/badge/Clash%20%2F%20FlClash-mihomo-34D399?style=flat-square" alt="Clash & FlClash" />
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-64748B?style=flat-square" alt="MIT License" />
   </a>
 </p>
 
 <p>
-  <strong>SurgeForge</strong> — 长期维护的 Surge 6 线上配置、精调分流、去广告模块与实用脚本库<br/>
-  50 策略组零抢流架构 · 1,562 条 <strong>自用去广告（综合无冲突）</strong> · 零 MITM 节点深度体检 · 在线直装持续更新
+  <strong>ProxyForge</strong> — 长期维护的全端线上代理配置、精调分流、去广告模块/插件与智能覆写脚本库<br/>
+  <strong>6 大客户端统一架构</strong> · AI / Crypto 默认剔除香港 · PayPal / Talkatone 美区锁区 · <strong>零隐私脱敏 CI 自动校验</strong>
 </p>
 
 <p>
-  <a href="#-即装即用raw-直装链接">即装即用</a> ·
-  <a href="#-自用去广告综合无冲突全明细">30 合 1 全明细</a> ·
-  <a href="#-分流架构图">分流架构</a> ·
-  <a href="#-节点深度体检与策略组">体检与策略组</a> ·
+  <a href="#-六端总览矩阵">六端总览</a> ·
+  <a href="#-即装即用raw-直装链接">Raw 直装链接</a> ·
+  <a href="#-surge-30-合-1-去广告全明细">Surge 30 合 1</a> ·
+  <a href="#-loon-26-套原生无冲突插件">Loon 26 插件</a> ·
+  <a href="#-跨端分流架构图">分流架构</a> ·
   <a href="#-快速上手">快速上手</a> ·
-  <a href="docs/modules.md">参数手册</a> ·
+  <a href="docs/clients.md">多端手册</a> ·
   <a href="docs/faq.md">FAQ</a>
 </p>
 
@@ -33,61 +36,78 @@
 
 ---
 
-## ✨ 核心特点
+## 🌐 六端总览矩阵
 
-| 维度 | 亮点 |
-| --- | --- |
-| **50 策略组零抢流分流** | 覆盖 General / AI / Media / Services / Nodes 五大分类与 6 大地区三层结构（`Auto` / `Manual` / `Fallback`）；AI 与加密资产默认剔除香港、PayPal 默认锁美区、Steam 下载 CDN 直连、原生兼容 Tailscale。 |
-| **1,562 条综合无冲突去广告** | `自用去广告（综合无冲突）` 将 30 项高频净化整合为 **1 个模块**，其中 **16 项零 JS 纯原生运行**，去重合并 MITM 域名，省内存、无冲突、不误杀正常业务。 |
-| **零 MITM 节点深度体检** | `全能节点深度体检 Pro` 远程直装即用（脚本已托管本库），两阶段锁定出口 IP + 10 库交叉风控 + 20 项 DNSBL + 23 项 AI/流媒体解锁，`http://purity.test/report` 直出离线报告。 |
-| **原生 MCP 断连与长期维护** | `打断连接 (MCP)` 仅在切蜂窝时安全清理残留死连接并放行 Tailscale/APNs/iCloud；所有模块、脚本与配置均走 GitHub Actions 自动校验（隐私脱敏、编码、Raw 链接与正则合法性），长期在线更新。 |
+> 全部客户端共用同一套分流理念：内网与白名单置顶 → 广告硬拦 → AI / Crypto 无港锁区 → 单站流媒体与社媒独立分组 → 国内域名 & IP（`no-resolve`）收口。
+
+| 客户端 | 平台 | 核心文件 | 策略组 / 规则规模 | DNS 方案 | Tailscale | 去广告 / 扩展 | 体检脚本 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Surge 6** | iOS / macOS | `Surge6-Pro.conf` | **50 组** / **626** 本地规则 | 双厂商 DoH 并发容灾 | 内置 `[Tailscale home]` | **30 合 1**（1,562 条）+ MCP 断连 | **NodeAudit Pro**（零 MITM） |
+| **Loon 3.5+** | iOS / iPadOS | `Loon-Full.conf` / `Loon-Lite.conf` | **48 组** / **309** 本地 + **53** 远程 | 纯 IP 双阿里 DoQ | 内置 `tailscale` + MCP | **26 套插件**（23 托管 + 3 官方） | **NodeAudit Pro**（HTML 报告） |
+| **Egern 2.22+** | iOS / macOS | `Egern-Pro.yaml` | **51 组** / **396** 规则 | 纯 IP 双阿里 DoQ + 备用 DoH | App UI 添加（见文档） | 兼容 Surge/Loon 模块 | 可选挂载 |
+| **Quantumult X** | iOS（1.9.1+） | `QuantumultX-iOS.conf` | **50 组** / **331** 本地 + **51** 远程 | 纯 IP 双阿里 DoQ | 1.10 TF 内测中 | 原生 QX 规则 + 负向 MITM | — |
+| **Clash for Apple** | iOS / iPadOS | `Clash-iOS-Override.js` | **44 组** / **23** MRS + **476** 规则 | 境外 DoH 防污染 | 可选 `Tailnet` 开关 | MRS 轻内存 + 假节点过滤 | — |
+| **FlClash** | Windows 11 | `FlClash-Win11-Override.js` | **40 组** / **22** 规则集 + **144** 规则 | 国内/海外分流 DoH + Bootstrap | 排除 `100.64.0.0/10` | Win11 TUN/DNS/QUIC 专项适配 | — |
 
 ---
 
 ## 🚀 即装即用（Raw 直装链接）
 
-> 全站采用 URL 友好的 ASCII 文件名，**点击代码块右上角即可一键复制**。打开 Surge → **模块** → **安装新模块…** → 粘贴链接即可远程安装并自动更新。
+> 全站使用 URL 友好的 ASCII 文件名。**注意**：仓库处于 Private 私有状态时，`raw.githubusercontent.com` 无法免认证直拉；发布为 Public 后所有直链即可在客户端一键安装与自动更新。
 
-| 模块 / 配置 | Surge 内显示名 | 规模 / 依赖 | Raw 直链 |
+### Surge 6
+
+| 资源 | 客户端内显示名 | 说明 | Raw 直链 |
 | --- | --- | --- | --- |
-| **`App-AdBlock-Bundle.sgmodule`** | **自用去广告（综合无冲突）** | **1,562 条 · 30 合 1**（部分需 MITM） | [查看 Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/App-AdBlock-Bundle.sgmodule) |
-| **`Node-Audit-Pro.sgmodule`** | 全能节点深度体检 Pro | **零 MITM** · 已直连本库 JS | [查看 Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/Node-Audit-Pro.sgmodule) |
-| **`Kill-Active-MCP.sgmodule`** | 打断连接 (MCP) | 需开启 `http-api-mcp` | [查看 Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/Kill-Active-MCP.sgmodule) |
-| **`Surge6-Pro.conf`** | Surge 6 Pro 主配置模板 | 4 个占位符 · 支持 Tailscale | [查看 Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Conf/Surge6-Pro.conf) |
+| `App-AdBlock-Bundle.sgmodule` | **自用去广告（综合无冲突）** | **1,562 条 · 30 合 1**（部分需 MITM） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/App-AdBlock-Bundle.sgmodule) |
+| `Node-Audit-Pro.sgmodule` | 全能节点深度体检 Pro | **零 MITM** · 直连本库 JS | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/Node-Audit-Pro.sgmodule) |
+| `Kill-Active-MCP.sgmodule` | 打断连接 (MCP) | 切蜂窝清理死连接 | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/Kill-Active-MCP.sgmodule) |
+| `Surge6-Pro.conf` | Surge 6 Pro 主配置模板 | 4 个占位符 · 支持 Tailscale | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Conf/Surge6-Pro.conf) |
 
-**自用去广告（综合无冲突）· 30 合 1 / 1,562 条规则**
 ```text
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/App-AdBlock-Bundle.sgmodule
-```
-
-**全能节点深度体检 Pro（零 MITM，自带报告页）**
-```text
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/Node-Audit-Pro.sgmodule
-```
-
-**打断连接 MCP（切蜂窝自动清理残留死连接）**
-```text
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Module/Kill-Active-MCP.sgmodule
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Conf/Surge6-Pro.conf
 ```
 
-**Surge 6 Pro 主配置模板（需替换 4 个占位符后使用）**
+### Loon 3.5+
+
+| 资源 | 说明 | Raw 直链 |
+| --- | --- | --- |
+| `Loon-Full.conf` | 完整版（48 组 + 26 套远程直链插件） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Conf/Loon-Full.conf) |
+| `Loon-Lite.conf` | 纯净无插件版（48 组，按需自装插件） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Conf/Loon-Lite.conf) |
+| `23-NodeAudit-Pro.lpx` | 全能节点深度体检 Pro（已直连本库 JS） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/23-NodeAudit-Pro.lpx) |
+
 ```text
-https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Conf/Surge6-Pro.conf
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Conf/Loon-Full.conf
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Conf/Loon-Lite.conf
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/23-NodeAudit-Pro.lpx
+```
+
+### Egern 2.22+ · Quantumult X 1.9.1+ · Clash iOS · FlClash Win11
+
+| 客户端 | 文件 | 形态 | Raw 直链 |
+| --- | --- | --- | --- |
+| **Egern 2.22+** | `Egern-Pro.yaml` | 完整 YAML 主配置 | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/egern/Conf/Egern-Pro.yaml) |
+| **Quantumult X** | `QuantumultX-iOS.conf` | 12 区块标准配置 | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/quantumultx/Conf/QuantumultX-iOS.conf) |
+| **Clash for Apple (iOS)** | `Clash-iOS-Override.js` | JS 覆写脚本（mihomo v1.19.35+） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/iOS/Clash-iOS-Override.js) |
+| **FlClash (Windows 11)** | `FlClash-Win11-Override.js` | QuickJS 覆写脚本（`main(config)`） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/Windows/FlClash-Win11-Override.js) |
+
+```text
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/egern/Conf/Egern-Pro.yaml
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/quantumultx/Conf/QuantumultX-iOS.conf
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/iOS/Clash-iOS-Override.js
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/Windows/FlClash-Win11-Override.js
 ```
 
 ---
 
-## 🛡️ 自用去广告（综合无冲突）全明细
+## 🛡️ Surge 30 合 1 去广告全明细
 
-> 不是简单把网上模块硬拼在一起，而是经过**逐条去重、优先级重排、防误杀调优**的 Surge 6 原生整合版。
+> 对应文件：`surge/Module/App-AdBlock-Bundle.sgmodule`（Surge 内显示名：`自用去广告（综合无冲突）`）
 
-**实时统计（直接校验自 `surge/Module/App-AdBlock-Bundle.sgmodule`）**：
-共 **`1,562`** 条有效指令 — `Rule` **399** 条 · `Map Local` **620** 条 · `URL Rewrite` **323** 条 · 原生 JQ `Body Rewrite` **64** 条 · `Script` **152** 条 · `Header Rewrite` **2** 条 · `Panel` **2** 个 · 精确聚合 MITM 域名 **644** 个。
-
-**为什么比堆叠零散模块更稳？**
-- **16 项纯零 JS 原生运行**：番茄小说、红果短剧、抖音瘦身、汽水音乐、芒果 TV、优酷、酷狗、皮皮虾、夸克、迅雷、微信公众号、微信小程序、微信外链修复、滴滴出行、B 站 PCDN 屏蔽、跳过代理检测全部由 Surge 原生引擎处理，零 JS 内存驻留。
-- **彻底解决常见冲突与误杀**：保留 B 站弹幕不拦截、适配 YouTube Tailnet 入站流量、放行主流银行与运营商免密登录接口（`skip-proxy` / `always-real-ip`），消除重复 `[MITM]` 与规则抢流。
-- **UI 参数直控**：内置机场流量（最多 6 家）、YouTube 按钮/翻译语言、Biliverse 界面定制、网易云 12 项栏目开关，直接在 Surge 模块面板调整。
+**实时统计**：共 **`1,562`** 条有效指令 — `Rule` **399** 条 · `Map Local` **620** 条 · `URL Rewrite` **323** 条 · 原生 JQ `Body Rewrite` **64** 条 · `Script` **152** 条 · `Header Rewrite` **2** 条 · `Panel` **2** 个 · 精确聚合 MITM 域名 **644** 个。**16 项纯零 JS 原生运行**，保留 B 站弹幕、适配 Tailnet 入站、消除重复 MITM 与误杀。
 
 ### 1. 视频与长短视频（10 项）
 
@@ -130,7 +150,7 @@ https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Conf/Surg
 | **美团 App** | 43 条（Rule 35 / JS 8） | 8 维精细净化 | 覆盖首页标签、信息流、我的页面、搜索默认词/热推、助手技能、购物车入口与开屏图 |
 | **Hey 闲鱼** | 36 条（Rule 33 / ML 1 / JS 2） | 双脚本 + 规则 | 净化首页推广、信息流广告与弹窗卡片 |
 | **滴滴出行** | 17 条（Rule 3 / Body 9 / ML 5） | **零 JS 原生 JQ** | 拦截打车开屏、弹窗、营销卡片与多余入口 |
-| **京东比价** | 3 条（Rule 1 / JS 2） | 令牌捕获 + 脚本 | 商品详情页辅助比价与历史价格查询（无需额外独立装模块） |
+| **京东比价** | 3 条（Rule 1 / JS 2） | 令牌捕获 + 脚本 | 商品详情页辅助比价与历史价格查询 |
 | **夸克** | 3 条（Body 1 / ML 2） | **零 JS 原生 JQ** | 去除夸克开屏、网盘与首页推广浮层 |
 | **迅雷** | 2 条（Body 2） | **零 JS 原生 JQ** | 去除下载页与首页广告推广入口 |
 | **外链中转页自动直跳** | 1 条（JS 1） | 请求改写 | 常见社区/App 中转提示页自动跳转真实目标链接 |
@@ -140,74 +160,89 @@ https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/surge/Conf/Surg
 
 | 子模块 | 规则构成 | 覆盖代表 / 功能 |
 | --- | --- | --- |
-| **APP 启动页去广告 Ultra（精简兜底）** | **900 条**（Rule 7 / URL 297 / Body 14 / ML 478 / JS 104） | 覆盖 **知乎、酷安、什么值得买、12306、航旅纵横、顺丰、菜鸟、彩云天气、喜马拉雅、起点读书、爱奇艺、人人视频、百度贴吧、Pixiv、Reddit、车来了、掌上公交、Keep、123 云盘、IT 之家、财新、朴朴超市、平安、农业银行、Stay、Bing、搜图神器** 等常用 App 开屏与弹窗 |
-| **机场流量面板** | 2 条（Panel 1 / JS 1） | 最多同时监控 **6 家** 订阅流量与重置倒计时，在模块参数中直接填写即可 |
-| **DNS 缓存清理面板** | 2 条（Panel 1 / JS 1） | 首页卡片一键刷新 Surge DNS 缓存，排查换网/改规则后解析异常 |
+| **APP 启动页去广告 Ultra（精简兜底）** | **900 条**（Rule 7 / URL 297 / Body 14 / ML 478 / JS 104） | 覆盖知乎、酷安、什么值得买、12306、航旅纵横、顺丰、菜鸟、彩云天气、喜马拉雅、起点、爱奇艺、人人视频、百度贴吧、Pixiv、Reddit、车来了、Keep、123 云盘、IT 之家等常用 App |
+| **机场流量面板** | 2 条（Panel 1 / JS 1） | 最多同时监控 **6 家** 订阅流量与重置倒计时 |
+| **DNS 缓存清理面板** | 2 条（Panel 1 / JS 1） | 首页卡片一键刷新 Surge DNS 缓存 |
 
-> 全部 UI 参数默认值与开关说明见 [docs/modules.md](docs/modules.md)。
+> Surge 模块 UI 参数默认值见 [docs/modules.md](docs/modules.md)。
 
 ---
 
-## 🧭 分流架构图
+## 🧩 Loon 26 套原生无冲突插件
+
+> `Loon-Full.conf` 已按 Loon 自上而下优先级自动挂载 **23 个本库托管原生 `.lpx` 插件**（全量 Raw 直链）+ **3 个原作者官方活仓插件**，零本地路径依赖。
+
+<details open>
+<summary><strong>点击展开 / 收起 Loon 26 套插件完整清单</strong></summary>
+
+<br/>
+
+| 分类 | 插件文件 / 官方源 | 插件名称 | 规模 / 特性 |
+| --- | --- | --- | --- |
+| **核心与效率** | [`23-NodeAudit-Pro.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/23-NodeAudit-Pro.lpx) | 全能节点深度体检 Pro | 8 参数 · 3 脚本（直连 `node-audit-loon.js`） |
+| **核心与效率** | [`14-Sub-Store.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/14-Sub-Store.lpx) | Sub-Store 官方直链版 | 官方 release 分支 · 默认走 Proxy |
+| **核心与效率** | [`15-NodeTools-Toolkit.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/15-NodeTools-Toolkit.lpx) | 效率工具箱 | WARP 面板 + 插件仓 + 快捷搜索 |
+| **核心与效率** | [`12-DirectLink-AntiDetect.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/12-DirectLink-AntiDetect.lpx) | 外链直跳与跳过代理检测 | 1 Rule / 8 Rewrite / 1 Script |
+| **核心与效率** | 官方活仓直链 | Script-Hub / BoxJs | 跟随上游官方仓库更新 |
+| **影音短视频** | [`01-YouTube-Enhance.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/01-YouTube-Enhance.lpx) | YouTube 增强去广告 | 5 参数 · 去广告 + 字幕翻译 |
+| **影音短视频** | [`02-Bilibili-Ultimate.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/02-Bilibili-Ultimate.lpx) | 哔哩哔哩终极增强 | 11 参数 · 86 Rule（含 77 条 PCDN） |
+| **影音短视频** | [`03-NetEaseMusic-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/03-NetEaseMusic-Pure.lpx) | 网易云音乐去广告与精简 | 12 项独立开关 |
+| **影音短视频** | [`04-SodaMusic-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/04-SodaMusic-Pure.lpx) | 汽水音乐去广告 | 零 JS · 47 Rule / 9 Rewrite |
+| **影音短视频** | [`05-Hongguo-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/05-Hongguo-Pure.lpx) | 红果短剧去广告 | 零 JS · 65 纯规则 |
+| **影音短视频** | [`06-Douyin-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/06-Douyin-Pure.lpx) | 抖音瘦身去广告 | 零 JS · 17 Rule / 1 Rewrite |
+| **社交与社区** | [`09-WeChat-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/09-WeChat-Pure.lpx) | 微信全家桶净化 | 5 Rule / 85 Rewrite / 1 Script |
+| **社交与社区** | [`16-Weibo-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/16-Weibo-Pure.lpx) | 微博深度净化 | 10 参数 · 53 Rule / 7 Script |
+| **社交与社区** | [`17-Xiaohongshu-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/17-Xiaohongshu-Pure.lpx) | 小红书深度净化 | 5 Rule / 7 Rewrite / 12 Script |
+| **社交与社区** | 官方活仓直链（默认关） | 贴吧 Lite | `enabled=false`，按需开启 |
+| **电商与生活** | [`07-JD-AllInOne.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/07-JD-AllInOne.lpx) | 京东去广告与历史比价 | 39 Rule / 8 Rewrite / 7 Script |
+| **电商与生活** | [`08-Xianyu-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/08-Xianyu-Pure.lpx) | Hey 闲鱼净化 v10 | 27 Rule / 1 Rewrite / 2 Script |
+| **电商与生活** | [`18-Taobao-PDD-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/18-Taobao-PDD-Pure.lpx) | 淘宝与拼多多净化 | 105 Rule / 16 Rewrite / 5 Script |
+| **电商与生活** | [`10-DiDi-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/10-DiDi-Pure.lpx) | 滴滴出行去广告 | 零 JS · 3 Rule / 20 Rewrite |
+| **电商与生活** | [`11-Meituan-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/11-Meituan-Pure.lpx) | 美团 App 去广告 | 纯 JQ + 差旅页净化 |
+| **分类合集** | [`19-Maps-Travel-Life.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/19-Maps-Travel-Life.lpx) | 地图出行与生活净化 | 34 Rule / 34 Rewrite / 4 Script |
+| **分类合集** | [`20-Video-Audio-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/20-Video-Audio-Pure.lpx) | 影音与直播净化合集 | 154 Rule / 59 Rewrite / 29 Script |
+| **分类合集** | [`21-Reading-Comics-Pure.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/21-Reading-Comics-Pure.lpx) | 小说与漫画净化合集 | 23 Rule / 30 Rewrite / 4 Script |
+| **分类合集** | [`22-Netdisk-Community-Games.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/22-Netdisk-Community-Games.lpx) | 网盘社区与游戏净化合集 | 零 JS · 20 Rule / 33 Rewrite |
+| **垫底兜底** | [`13-AppSplash-AdBlock.lpx`](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/13-AppSplash-AdBlock.lpx) | APP 启动页与常用应用去广告兜底 | 7 Rule / 686 Rewrite / 74 Script |
+
+</details>
+
+---
+
+## 🧭 跨端分流架构图
 
 ```mermaid
 flowchart TD
-    REQ["📱 设备流量入口（Surge 6 / Tailnet）"] --> LAN{"内网 / NTP 123 / sub.store / 连通性探测"}
+    REQ["📱 全端流量入口（Surge / Loon / Egern / QX / Clash / FlClash）"] --> LAN{"内网 / NTP 123 / sub.store / 连通性探测"}
     LAN -->|命中| DIRECT1["DIRECT（防死锁与误判）"]
-    LAN -->|未命中| ALLOW{"精准业务放行白名单<br/>抖音直播 / 字节图片 CDN"}
+    LAN -->|未命中| ALLOW{"精准业务放行白名单<br/>字节图片 / 银行免密 / 抖音直播"}
     ALLOW -->|命中| DIRECT2["DIRECT（先于去广告防误杀）"]
-    ALLOW -->|未命中| ADS{"广告硬拦与 SukkaW 规则集"}
+    ALLOW -->|未命中| ADS{"广告硬拦与分层规则集"}
     ADS -->|命中| REJECT["REJECT / REJECT-NO-DROP"]
-    ADS -->|未命中| APNS{"APNs 苹果推送 / 防泄漏探测"}
-    APNS -->|推送| APPLE_D["DIRECT / Apple"]
-    APNS -->|测漏| PROXY_T["Proxy"]
-    APNS -->|未命中| AI{"AI 与验证语音<br/>ChatGPT / Gemini / Claude / Auth & Voice"}
+    ADS -->|未命中| AI{"AI 与验证语音<br/>ChatGPT / Gemini / Claude / Turnstile"}
     AI -->|命中| AI_GRP["非香港节点组（Unlock Fallback）"]
     AI -->|未命中| MEDIA{"单站流媒体与社媒<br/>YouTube / Netflix / TikTok / TG / X"}
     MEDIA -->|命中| M_GRP["对应独立策略组"]
     MEDIA -->|未命中| SVC{"专项服务<br/>GitHub / Crypto / PayPal / Steam / PikPak"}
-    SVC -->|PayPal| US_LOCK["US Auto（锁区防风控）"]
+    SVC -->|PayPal / Talkatone| US_LOCK["US Auto（美区锁区）"]
     SVC -->|Crypto| NO_HK["非香港地区组"]
     SVC -->|Steam CDN| STEAM_D["DIRECT"]
     SVC -->|其他| S_GRP["对应策略组（先于 Amazon / CN IP）"]
     SVC -->|未命中| CN{"国内域名 & GEOIP,CN (no-resolve)"}
     CN -->|命中| DIRECT3["DIRECT"]
-    CN -->|未命中| FINAL["Final → Proxy → Smart Auto（HK/TW/JP/SG）"]
+    CN -->|未命中| FINAL["Final → Proxy → Auto（HK/TW/JP/SG）"]
 ```
 
----
-
-## 🔍 节点深度体检与策略组
-
 <details>
-<summary><strong>1. 全能节点深度体检 Pro 完整检测指标（零 MITM，自带报告页）</strong></summary>
+<summary><strong>全能节点深度体检 Pro 检测指标（Surge & Loon 双端）</strong></summary>
 
 <br/>
 
-- **两阶段锁定出口 IP**：先锁定出口 IPv4，再并发查询，杜绝多出口负载均衡“张冠李戴”。
+- **两阶段锁定出口 IP**：先锁定出口 IPv4 再并发检测，避免负载均衡节点张冠李戴。
 - **10 大风控与地理库交叉核验**：IPPure、IPQuery、Scamalytics、ipapi.is、IP2Location.io、ipwho.is、ip-api.com、IPinfo、DB-IP、ip.sb。
-- **BGP / RIR / RDAP 基础设施**：ASN、prefix、RIR 注册国、PTR、原生 vs 广播 IP 与住宅/蜂窝/商业/机房属性判断。
-- **20 项经 RFC 5782 验证的 DoH DNSBL 黑名单**：绕开 TUN Fake-IP (`198.18.x.x`) 误报，经 AliDNS + Cloudflare DoH 查询 Spamhaus ZEN、CBL、SpamCop、Barracuda、DroneBL、Tor Exit 等。
-- **23 项 AI / 流媒体 / 社交真实解锁**：
-  - AI（8）：ChatGPT iOS / Web、Claude、Gemini、Grok、Sora、Perplexity、Google 搜索防验证码
-  - 流媒体与社交（15）：Netflix、Disney+、YouTube Premium、Prime Video、Spotify、HBO Max、Hulu、Paramount+、Peacock、Viu、Abema、巴哈动画疯、B 站港澳台、TikTok、Reddit
-- **延迟抖动 + Cloudflare 测速 + 5 场景适配评级**：AI 工具、跨境支付/金融、社媒养号、流媒体追剧、日常开发上网。
-- **离线可视化报告**：开启通知后点击直达 `http://purity.test/report`（无 MITM、自适应深浅色）。
-
-</details>
-
-<details>
-<summary><strong>2. Surge 6 Pro 主配置 50 个策略组总览</strong></summary>
-
-<br/>
-
-- **General（7）**：`Subscription`（隐藏订阅入口）、`Proxy`、`Smart Auto`、`Speedtest`、`Fallback`、`Final`、`IP Check`
-- **AI（6）**：`ChatGPT`、`Gemini`、`AI Tools`、`Auth & Voice`、`TikTok`、`Unlock Fallback`
-- **Media（8）**：`YouTube`、`Streaming`、`PikPak`、`Telegram`、`WhatsApp`、`Instagram`、`Facebook`、`Twitter`
-- **Services（10）**：`Google`、`GitHub`、`Cloudflare`、`Microsoft`、`Apple`、`Amazon`、`Global`、`Crypto`、`PayPal`、`Steam`
-- **Nodes（19）**：`HK` / `TW` / `JP` / `KR` / `US` / `SG` 各含 `Auto`（smart）+ `Manual`（select）+ `Fallback`（fallback 前置 `REJECT-DROP`），加 `World Manual`
-
-> 完整规则顺序与 DNS / MITM 策略详见 [docs/architecture.md](docs/architecture.md)。
+- **BGP / RIR / RDAP + 20 项 DoH DNSBL 黑名单**：绕开 Fake-IP 误报，交叉查询 Spamhaus ZEN、CBL、SpamCop、Barracuda、DroneBL、Tor Exit 等。
+- **23 项 AI / 流媒体 / 社交解锁**：ChatGPT iOS/Web、Claude、Gemini、Grok、Sora、Perplexity、Netflix、Disney+、YouTube Premium、Prime Video、Spotify、HBO Max、TikTok、Reddit 等。
+- **延迟抖动 + Cloudflare 测速 + 5 场景适配评级**：Surge 点击通知直达 `http://purity.test/report`；Loon 长按节点直接弹出自适应深浅色 HTML 报告。
 
 </details>
 
@@ -215,24 +250,16 @@ flowchart TD
 
 ## ⚡ 快速上手
 
-### 方式 A：直接安装远程模块（推荐，30 秒搞定）
-1. 复制上方任意模块的 **Raw 链接**。
-2. 打开 Surge → **模块** → **安装新模块…** → 粘贴链接并勾选启用。
-3. 启用 `App-AdBlock-Bundle.sgmodule` 需在 Surge 开启 MITM 并信任自己生成的 CA 证书；`Node-Audit-Pro.sgmodule` **无需 MITM**，安装即用。
-4. 后续仓库更新后，在 Surge「模块」页长按对应模块选择「更新」即可同步最新版。
+| 客户端 | 导入步骤与必须替换项 |
+| --- | --- |
+| **Surge 6** | 模块可一键远程直装；主配置 `Surge6-Pro.conf` 需替换 `http-api`、`policy-path`、`ca-passphrase`、`ca-p12` 共 4 个占位符（CA 建议在 UI 内新生成）。 |
+| **Loon 3.5+** | 导入 `Loon-Full.conf`（含 26 套线上插件）或 `Loon-Lite.conf`；在 `[Remote Proxy]` 替换 `REPLACE_WITH_SUBSCRIPTION_URL` 并改 `enabled=true`，顶部模式选「自动分流（Filter）」。 |
+| **Egern 2.22+** | 导入 `Egern-Pro.yaml`；将 `Subscription.urls` 替换为真实订阅；如需 Tailscale 请在 App「工具 → 代理 → + → Tailscale」中添加（勿手写 YAML）。 |
+| **Quantumult X** | 导入 `QuantumultX-iOS.conf`；在 `[server_remote]` 替换 `REPLACE_WITH_QX_SUBSCRIPTION` 并改 `enabled=true`（非原生订阅改 `opt-parser=true`）。 |
+| **Clash for Apple (iOS)** | 在 App 覆写栏导入 `Clash-iOS-Override.js`；顶部 `OPT` 可按需开关 `blockTrackers` / `dnsIPv6` / `compactGroups` / `tailscaleDialerProxy`。 |
+| **FlClash (Windows 11)** | 在覆写（Script）栏导入 `FlClash-Win11-Override.js`（QuickJS `main(config)`）；顶部 `OPTIONS` 可切换 `enableIPv6` / `useSmartGroup` / `ruleBaseUrl` 镜像。 |
 
-### 方式 B：使用完整主配置 `Surge6-Pro.conf`
-1. 从上方 Raw 链接导入或下载 `Surge6-Pro.conf` 到 Surge。
-2. 替换以下 4 个占位符（`ca-p12` / `ca-passphrase` 建议直接在 Surge UI 点「生成新的 CA 证书」）：
-
-| 配置项 | 占位符 | 说明 |
-| --- | --- | --- |
-| `http-api` | `REPLACE_WITH_HTTP_API_KEY` | 本机 `127.0.0.1:6166` 控制密钥（MCP 模块需要） |
-| `Subscription` 的 `policy-path` | `REPLACE_WITH_SUBSCRIPTION_URL` | Surge 格式订阅链接（Clash 订阅请先用 Sub-Store 转换） |
-| `ca-passphrase` | `REPLACE_WITH_CA_PASSPHRASE` | 自己的 MITM CA 证书密码 |
-| `ca-p12` | `REPLACE_WITH_CA_P12_BASE64` | 自己的 MITM CA 证书 Base64 |
-
-3. 若不使用 Tailscale，删去 `[Proxy]` 中的 `Tailnet` 行及末尾 `[Tailscale home]` 段即可。
+> 各端详细参数、坑点排查与进阶调优见 [docs/clients.md](docs/clients.md) 与 [docs/faq.md](docs/faq.md)。
 
 ---
 
@@ -241,27 +268,34 @@ flowchart TD
 ```text
 proxy-configs/
 ├── surge/
-│   ├── Conf/
-│   │   └── Surge6-Pro.conf              # 50 策略组精调主配置模板
-│   ├── Module/
-│   │   ├── App-AdBlock-Bundle.sgmodule  # 自用去广告（综合无冲突）· 30 合 1 / 1,562 条
-│   │   ├── Node-Audit-Pro.sgmodule      # 全能节点深度体检 Pro（零 MITM）
-│   │   └── Kill-Active-MCP.sgmodule     # 打断连接 MCP（安全调优版）
-│   └── Script/
-│       └── node-audit-surge.js          # 节点深度体检核心脚本
-├── docs/                                # 架构说明 / 模块参数手册 / FAQ
-├── assets/banner.svg                    # 项目头图
-├── .github/                             # 自动 CI 校验与 Issue 模板
-└── LICENSE                              # MIT 协议
+│   ├── Conf/Surge6-Pro.conf                 # 50 策略组精调主配置模板
+│   ├── Module/                              # 30 合 1 去广告 + NodeAudit Pro + MCP 断连
+│   └── Script/node-audit-surge.js           # Surge 节点深度体检脚本
+├── loon/
+│   ├── Conf/                                # Loon-Full.conf（带 26 插件）+ Loon-Lite.conf
+│   ├── Plugin/                              # 23 个托管原生 .lpx 插件（全量 Raw 直链）
+│   └── Script/node-audit-loon.js            # Loon 节点深度体检脚本
+├── egern/Conf/Egern-Pro.yaml                # Egern 2.22+ 完整 YAML 配置
+├── quantumultx/Conf/QuantumultX-iOS.conf    # Quantumult X 1.9.1+ 标准配置
+├── clash/
+│   ├── iOS/Clash-iOS-Override.js            # Clash for Apple (mihomo v1.19.35+) 覆写
+│   └── Windows/FlClash-Win11-Override.js    # FlClash Windows 11 QuickJS 覆写
+├── docs/                                    # 架构说明 / 多端手册 / 参数手册 / FAQ
+├── assets/banner.svg                        # 项目头图
+├── .github/                                 # 六端自动化 CI 校验与 Issue 模板
+└── LICENSE                                  # MIT 协议
 ```
 
-- [x] **Surge 6**：精调主配置 + `自用去广告（综合无冲突）`（1,562 条）+ NodeAudit Pro + MCP 断连模块
-- [x] **在线质量保障**：GitHub Actions 自动校验敏感字段、UTF-8 无 BOM / LF 编码、Raw URL 与正则合法性
-- [ ] **规则持续跟进**：按上游变更与误杀反馈定期维护去广告、AI 与流媒体分流规则
-- [ ] **多端扩展**：陆续上线 **Loon**、**Egern**、**Shadowrocket**、**Quantumult X**、**Clash / mihomo** 线上配置与模块
+- [x] **Surge 6**：精调主配置 + 30 合 1 去广告（1,562 条）+ NodeAudit Pro + MCP 断连
+- [x] **Loon 3.5+**：Full / Lite 双配置 + 23 托管插件 + 3 官方插件 + NodeAudit Pro
+- [x] **Egern 2.22+**：完整 YAML 配置（DoQ + 51 组 + 负向 MITM）
+- [x] **Quantumult X 1.9.1+**：12 区块标准配置（原生 QX 规则源 + 零逗号正则）
+- [x] **Clash for Apple (iOS)**：mihomo v1.19.35+ 覆写（MRS 轻内存 + 假节点过滤）
+- [x] **FlClash (Windows 11)**：QuickJS 覆写（Win11 TUN/DNS/QUIC 专项适配）
+- [x] **全端 CI 质量门禁**：自动校验隐私脱敏、UTF-8 无 BOM / LF、Raw URL、正则、政策引用与 Clash 覆写 Dry-Run
 
 ## 📚 文档与致谢
 
-- 📐 [架构设计与分流逻辑（docs/architecture.md）](docs/architecture.md) · 🧩 [模块与参数参考手册（docs/modules.md）](docs/modules.md) · ❓ [常见问题 FAQ（docs/faq.md）](docs/faq.md)
+- 🌐 [多端配置与参数手册（docs/clients.md）](docs/clients.md) · 📐 [Surge 架构说明（docs/architecture.md）](docs/architecture.md) · 🧩 [Surge 模块参数手册（docs/modules.md）](docs/modules.md) · ❓ [常见问题 FAQ（docs/faq.md）](docs/faq.md)
 
-感谢社区各上游规则、图标与脚本原作者的持续维护（包括但不限于 `ruleset.skk.moe` / SukkaW、`blackmatrix7/ios_rule_script`、`Koolson/Qure`、`mickeu` 以及各模块节注中署名的作者们）。本项目以 **[MIT License](LICENSE)** 开源，仅用于网络分流学习、配置分享与合法合规的网络诊断。
+感谢社区各上游规则、插件、图标与脚本原作者的持续维护（包括但不限于 `ruleset.skk.moe` / SukkaW、`blackmatrix7/ios_rule_script`、`217heidai/adblockfilters`、`TG-Twilight/AWAvenue-Ads-Rule`、`Valiumlove/MultiClientProxyCore`、`Loyalsoldier/surge-rules`、`MetaCubeX/meta-rules-dat`、`Koolson/Qure`、`sub-store-org/Sub-Store`、`kokoryh/Sparkle`、`Hey-sayiwanna`、`fmz200`、`Xiang-0925`、`mickeu` 等）。本项目以 **[MIT License](LICENSE)** 开源，仅用于网络分流学习、配置分享与合法合规的网络诊断。

@@ -1,0 +1,26 @@
+#!name=外链直跳与跳过代理检测
+#!desc=知乎/CSDN/掘金/简书/微博外链直跳 + QQ 链接零脚本 307 原生解锁（含移除追踪参数）+ 农行等代理检测屏蔽（skip-proxy/real-ip 已同步写入主配置 [General]）。
+#!author=nuvora-f44c84 / 综合无冲突适配
+#!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bypass.png
+#!tag=工具
+#!loon_version=3.5.1(992)
+#!date=2026-12-24
+
+[Rule]
+DOMAIN,msmp.abchina.com.cn,REJECT
+
+[Rewrite]
+request if ${url} ~= /(^https:\/\/c\.pc\.qq\.com\/middlem\.html\?pfurl=)(http.*)(&pfuin=.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+request if ${url} ~= /(^https:\/\/c\.pc\.qq\.com\/middlect\.html\?pfuin=.*&pfurl=)(http.*)(&gjsublevel=.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+request if ${url} ~= /(^https:\/\/c\.pc\.qq\.com\/middlect\.html\?iscontinue=.*pfurl=)(http.*)(&pfuin=.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+request if ${url} ~= /(^https:\/\/pingtas\.qq\.com\/webview\/pingd\?dm=c\.pc\.qq\.com&pvi=\d+&si=s\d+&url=\/middlem\.html\?pfurl%3d)(http.*)(%26pfuin%3d.*%26pfuin%3d.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+request if ${url} ~= /(^https:\/\/cgi\.connect\.qq\.com\/qqconnectopen\/get_urlinfoForQQV2\?url=)(http.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+request if ${url} ~= /(^https:\/\/c\.pc\.qq\.com\/index\.html\?pfurl=)(http.*)(&pfuin=.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+request if ${url} ~= /(^https:\/\/c\.pc\.qq\.com\/ios\.html\?url=)(http.*)(&level=.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+request if ${url} ~= /(^https:\/\/pingtas\.qq\.com\/webview\/pingd\?dm=c\.pc\.qq\.com&pvi=\d+&si=s\d+&url=\/ios\.html\?url%3d)(http.*)(%26level.*%26level.*)/i as urlMatch then redirect(307, "${urlMatch.2}")
+
+[Script]
+request if ${url} ~= /^https?:\/\/(?:link\.(?:zhihu\.com|csdn\.net|juejin\.cn)\/\?|(?:\w+\.)?jianshu\.com\/go-wild\?|mail\.qq\.com\/cgi-bin\/readtemplate\?|weibo\.cn\/sinaurl\?)/i then script("https://raw.githubusercontent.com/nuvora-f44c84/surge-modules/main/scripts/Direct-Link.js") with timeout=5, tag="direct-link-request"
+
+[MitM]
+hostname = link.zhihu.com, link.csdn.net, link.juejin.cn, www.jianshu.com, jianshu.com, c.pc.qq.com, pingtas.qq.com, cgi.connect.qq.com, mail.qq.com, weibo.cn

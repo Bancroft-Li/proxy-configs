@@ -1,4 +1,4 @@
-name: Config & Script Check
+name: Multi-Client Config & Script Check
 
 on:
   push:
@@ -21,11 +21,64 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run privacy, encoding, URL & regex check
+      - name: Run privacy, encoding, URL, regex & dry-run check
         run: node .github/scripts/ci-check.mjs
 
-      - name: Check script syntax
-        run: node --check surge/Script/node-audit-surge.js
+      - name: Check JS syntax (Surge / Loon / Clash iOS / FlClash Win11)
+        run: |
+          node --check surge/Script/node-audit-surge.js
+          node --check loon/Script/node-audit-loon.js
+          node --check clash/iOS/Clash-iOS-Override.js
+          node --check clash/Windows/FlClash-Win11-Override.js
+
+      - name: Validate Egern YAML schema, regexes & policies
+        run: |
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
+          python3 - <<'PY'
+          import re, sys, yaml
+
+          with open("egern/Conf/Egern-Pro.yaml", "r", encoding="utf-8") as f:
+              doc = yaml.safe_load(f)
+
+          groups = doc.get("policy_groups") or []
+          defined = {"DIRECT", "REJECT", "REJECT-DROP", "REJECT-TINYGIF", "REJECT-NO-DROP"}
+          errors = []
+
+          for g in groups:
+              _, cfg = next(iter(g.items()))
+              name = cfg.get("name")
+              if name:
+                  defined.add(name)
+              flt = cfg.get("filter")
+              if flt:
+                  rx = flt[4:] if flt.startswith("(?i)") else flt
+                  flags = re.I if flt.startswith("(?i)") else 0
+                  try:
+                      re.compile(rx, flags)
+                  except Exception as exc:
+                      errors.append(f"Bad regex in {name}: {exc}")
+
+          for g in groups:
+              _, cfg = next(iter(g.items()))
+              for p in cfg.get("policies") or []:
+                  if p not in defined:
+                      errors.append(f"Dangling group ref: {cfg.get('name')} -> {p}")
+
+          rules = doc.get("rules") or []
+          for idx, r in enumerate(rules, 1):
+              rtype, rcfg = next(iter(r.items()))
+              if isinstance(rcfg, dict):
+                  pol = rcfg.get("policy")
+                  if pol and pol not in defined:
+                      errors.append(f"Dangling rule #{idx} ({rtype}) -> {pol}")
+
+          if errors:
+              print("Egern validation failed:")
+              for e in errors:
+                  print(" -", e)
+              sys.exit(1)
+          print(f"Egern YAML valid ({len(groups)} groups, {len(rules)} rules)")
+          PY
 
       - name: Validate SVG banner XML
         run: python3 -c "import xml.etree.ElementTree as ET; ET.parse('assets/banner.svg'); print('SVG XML valid')"
