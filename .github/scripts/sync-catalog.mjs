@@ -972,7 +972,7 @@ async function main() {
   // ── Phase 11: Clash / FlClash / sing-box / OpenClash curated overrides, binaries & tools ──
   const myClashScripts = (myClashFlatRaw.files || [])
     .map((f) => f.name || "")
-    .filter((p) => /\.js$/i.test(p) && !p.includes("test"))
+    .filter((p) => /\.js$/i.test(p) && !/test/i.test(p))
     .map((p) => {
       const slug = p.split("/").pop().replace(/\.js$/i, "");
       return {
@@ -1094,6 +1094,20 @@ async function main() {
   ];
 
   const clashItems = dedupeByUrl([
+    {
+      n: "Clash for Apple (clash.md)",
+      d: "官方原生开源 Apple 代理客户端（iPhone / iPad / Mac / Apple TV），支持模块、HTTPS 解密与 hako:// 一键导入。",
+      u: "https://clash.md/zh/",
+      i: "assets/clients/clash.png",
+      a: "ProjectClash", s: "clash.md 官方", c: "dev", k: "tool", repo: "ProjectClash/Clash-Client", home: "https://clash.md/zh/"
+    },
+    {
+      n: "Clash Core (Apple 原生内核)",
+      d: "基于 mihomo 专为 Apple NetworkExtension 调校的全开源代理内核 SDK。",
+      u: "https://github.com/ProjectClash/Clash",
+      i: "assets/clients/clash.png",
+      a: "ProjectClash", s: "官方仓库", c: "dev", k: "tool", repo: "ProjectClash/Clash", home: "https://clash.md/zh/core"
+    },
     {
       n: "Clash Verge Rev",
       d: "桌面端最活跃的 mihomo Tauri 客户端，支持 Merge / Script 覆写。",

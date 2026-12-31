@@ -1582,6 +1582,20 @@
       "updatedAt": "2026-12-31"
     },
     {
+      "id": "clash-for-apple",
+      "name": "Clash for Apple (clash.md)",
+      "author": "ProjectClash",
+      "category": "clients",
+      "clients": [
+        "clash"
+      ],
+      "summary": "App Store / TestFlight 官方原生开源 Clash 客户端（iPhone / iPad / Mac / Apple TV），基于 Clash Core (mihomo) 深度适配 Apple NetworkExtension，支持模块、HTTPS 解密与 hako:// 一键导入。",
+      "repo": "ProjectClash/Clash-Client",
+      "homepage": "https://clash.md/zh/",
+      "telegram": "https://t.me/clashbyclash",
+      "updatedAt": "2026-12-18"
+    },
+    {
       "id": "clash-verge-rev",
       "name": "Clash Verge Rev",
       "author": "clash-verge-rev",

@@ -1106,8 +1106,8 @@ window.PROXY_HUB_DATA = {
     "rulesetCoreCount": 1183,
     "rulesetUpdatedAt": "2026-12-31",
     "egernBuildDate": "",
-    "totalUniqueItems": 7569,
-    "totalClientEntries": 18216,
+    "totalUniqueItems": 7547,
+    "totalClientEntries": 18194,
     "clients": {
       "surge": {
         "shard": "catalog/surge.json",
@@ -1153,17 +1153,17 @@ window.PROXY_HUB_DATA = {
       },
       "clash": {
         "shard": "catalog/clash.json",
-        "items": 27,
+        "items": 21,
         "rulesets": 1183,
-        "total": 1210,
-        "withDate": 27
+        "total": 1204,
+        "withDate": 21
       },
       "flclash": {
         "shard": "catalog/flclash.json",
-        "items": 26,
+        "items": 18,
         "rulesets": 1183,
-        "total": 1209,
-        "withDate": 26
+        "total": 1201,
+        "withDate": 18
       },
       "singbox": {
         "shard": "catalog/singbox.json",
@@ -1174,10 +1174,10 @@ window.PROXY_HUB_DATA = {
       },
       "openclash": {
         "shard": "catalog/openclash.json",
-        "items": 29,
+        "items": 21,
         "rulesets": 1183,
-        "total": 1212,
-        "withDate": 29
+        "total": 1204,
+        "withDate": 21
       }
     },
     "sources": [
@@ -2813,6 +2813,20 @@ window.PROXY_HUB_DATA = {
         "summary": "VLESS / REALITY / XTLS 协议核心引擎仓库，支撑大量桌面与服务端部署。",
         "repo": "XTLS/Xray-core",
         "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "clash-for-apple",
+        "name": "Clash for Apple (clash.md)",
+        "author": "ProjectClash",
+        "category": "clients",
+        "clients": [
+          "clash"
+        ],
+        "summary": "App Store / TestFlight 官方原生开源 Clash 客户端（iPhone / iPad / Mac / Apple TV），基于 Clash Core (mihomo) 深度适配 Apple NetworkExtension，支持模块、HTTPS 解密与 hako:// 一键导入。",
+        "repo": "ProjectClash/Clash-Client",
+        "homepage": "https://clash.md/zh/",
+        "telegram": "https://t.me/clashbyclash",
+        "updatedAt": "2026-12-18"
       },
       {
         "id": "clash-verge-rev",

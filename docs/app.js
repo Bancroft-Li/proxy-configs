@@ -20,7 +20,7 @@
     { id: "stash", name: "Stash", sub: "iOS / macOS", icon: "assets/clients/stash.png", bg: "linear-gradient(135deg,#06b6d4,#0284c7)", accent: "#0284c7" },
     { id: "qx", name: "Quantumult X", sub: "iOS", icon: "assets/clients/qx.png", bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", accent: "#db2777" },
     { id: "shadowrocket", name: "Shadowrocket", sub: "iOS", icon: "assets/clients/shadowrocket.png", bg: "linear-gradient(135deg,#38bdf8,#0ea5e9)", accent: "#0284c7" },
-    { id: "clash", name: "Clash / Mihomo", sub: "桌面多端", icon: "assets/clients/clash.png", padded: true, bg: "linear-gradient(135deg,#10b981,#059669)", accent: "#059669" },
+    { id: "clash", name: "Clash / Mihomo", sub: "Apple / 桌面多端", icon: "assets/clients/clash.png", bg: "linear-gradient(135deg,#3a85f5,#007aff)", accent: "#007aff" },
     { id: "flclash", name: "FlClash", sub: "Win / Android", icon: "assets/clients/flclash.png", padded: true, bg: "linear-gradient(135deg,#14b8a6,#0d9488)", accent: "#0d9488" },
     { id: "singbox", name: "sing-box", sub: "全平台内核", icon: "assets/clients/singbox.png", bg: "linear-gradient(135deg,#6366f1,#4338ca)", accent: "#4f46e5" },
     { id: "openclash", name: "OpenClash / 路由", sub: "OpenWrt", icon: "assets/clients/openclash.png", padded: true, bg: "linear-gradient(135deg,#475569,#1e293b)", accent: "#334155" }
