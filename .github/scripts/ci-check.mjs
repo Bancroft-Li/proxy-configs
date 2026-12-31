@@ -147,7 +147,7 @@ function scanFile(fullPath, rel, name) {
   if (BINARY_EXTS.has(ext)) return;
 
   // 2. Encoding check for all client configs, modules, plugins, YAML, and JS (UTF-8 no BOM + LF)
-  const mustBeLfNoBom = /^(surge|loon|egern|quantumultx|clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$/.test(rel);
+  const mustBeLfNoBom = /^(surge|loon|egern|quantumultx|clash|stash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -187,6 +187,7 @@ function scanFile(fullPath, rel, name) {
   const isLoonConf = /^loon\/Conf\/.*\.conf$/.test(rel);
   const isQxConf = /^quantumultx\/Conf\/.*\.conf$/.test(rel);
   const isEgernYaml = /^egern\/Conf\/.*\.ya?ml$/.test(rel);
+  const isStashYaml = /^stash\/Conf\/.*\.ya?ml$/.test(rel);
   const isClashJs = /^clash\/.*\.js$/.test(rel);
 
   // Collect defined policies for Surge / Loon / QX .conf files
@@ -235,6 +236,7 @@ function scanFile(fullPath, rel, name) {
   let currentSection = "";
   let inEgernSubGroup = false;
   let inEgernSubUrls = false;
+  let inStashProxyProviders = false;
 
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
@@ -428,6 +430,24 @@ function scanFile(fullPath, rel, name) {
       if ((em = line.match(/^\s*auth_key\s*:\s*(.*)$/))) {
         const v = em[1].replace(/^["']|["']$/g, "").trim();
         if (v && !v.startsWith("REPLACE_WITH_")) addViolation(rel, lineNum, "Unredacted Egern tailscale auth_key");
+      }
+    }
+
+    // --- Stash YAML sensitive field checks ---
+    if (isStashYaml) {
+      if (/^proxy-providers:\s*$/.test(line)) {
+        inStashProxyProviders = true;
+      } else if (/^[A-Za-z0-9_-]+:/.test(line)) {
+        inStashProxyProviders = false;
+      }
+      if (inStashProxyProviders) {
+        const um = line.match(/^\s*url\s*:\s*(.*)$/);
+        if (um) {
+          const urlVal = um[1].replace(/^["']|["']$/g, "").trim();
+          if (urlVal && !urlVal.includes("REPLACE_WITH_SUBSCRIPTION_URL")) {
+            addViolation(rel, lineNum, "Unredacted Stash proxy-providers URL");
+          }
+        }
       }
     }
 

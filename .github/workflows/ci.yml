@@ -80,5 +80,58 @@ jobs:
           print(f"Egern YAML valid ({len(groups)} groups, {len(rules)} rules)")
           PY
 
+      - name: Validate Stash YAML schema, regexes & policies
+        run: |
+          python3 - <<'PY'
+          import re, sys, yaml
+
+          with open("stash/Conf/Stash-iOS.yaml", "r", encoding="utf-8") as f:
+              doc = yaml.safe_load(f)
+
+          groups = doc.get("proxy-groups") or []
+          providers = doc.get("proxy-providers") or {}
+          rproviders = doc.get("rule-providers") or {}
+          rules = doc.get("rules") or []
+          builtins = {"DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL"}
+          gnames = {g["name"] for g in groups if isinstance(g, dict) and g.get("name")}
+          errors = []
+
+          for g in groups:
+              name = g.get("name")
+              for p in g.get("proxies") or []:
+                  if p not in gnames and p not in builtins:
+                      errors.append(f"Dangling group member: {name} -> {p}")
+              for u in g.get("use") or []:
+                  if u not in providers:
+                      errors.append(f"Dangling proxy-provider: {name} -> {u}")
+              for key in ("filter", "exclude-filter"):
+                  if g.get(key):
+                      try:
+                          re.compile(g[key])
+                      except Exception as exc:
+                          errors.append(f"Bad {key} in {name}: {exc}")
+
+          for idx, r in enumerate(rules, 1):
+              s = str(r).strip()
+              if s.startswith("MATCH,"):
+                  target = s.split(",")[1].strip()
+              elif re.match(r"^(?:AND|OR|NOT),\(", s):
+                  target = s.rsplit(",", 1)[1].strip()
+              else:
+                  parts = [x.strip() for x in s.split(",")]
+                  if parts[0].upper() == "RULE-SET" and parts[1] not in rproviders:
+                      errors.append(f"Dangling RULE-SET #{idx}: {parts[1]}")
+                  target = parts[2] if len(parts) >= 3 else ""
+              if target and target not in gnames and target not in builtins:
+                  errors.append(f"Dangling rule #{idx} -> {target}")
+
+          if errors:
+              print("Stash validation failed:")
+              for e in errors:
+                  print(" -", e)
+              sys.exit(1)
+          print(f"Stash YAML valid ({len(groups)} groups, {len(rproviders)} rule-providers, {len(rules)} rules)")
+          PY
+
       - name: Validate SVG banner XML
         run: python3 -c "import xml.etree.ElementTree as ET; ET.parse('assets/banner.svg'); print('SVG XML valid')"

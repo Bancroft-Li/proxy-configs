@@ -1,6 +1,6 @@
-# 多端配置与参数手册（Loon / Egern / QX / Clash iOS / FlClash Win11）
+# 多端配置与参数手册（Loon / Egern / Stash / QX / Clash iOS / FlClash Win11）
 
-本文档说明仓库内除 Surge 6 外的 5 个客户端配置、必填占位符、关键开关与已知避坑点。Surge 6 详见 [architecture.md](architecture.md) 与 [modules.md](modules.md)。
+本文档说明仓库内除 Surge 6 外的 6 个客户端配置、必填占位符、关键开关与已知避坑点。Surge 6 详见 [architecture.md](architecture.md) 与 [modules.md](modules.md)。
 
 ---
 
@@ -77,3 +77,15 @@
   - `blockProxyQuic`：默认 `true`（拦截 YouTube / Google UDP 443，防止 Chrome/Edge QUIC 断流）
   - `useSmartGroup`：默认 `false`（沿用 `url-test`；可切换 `smart`）
   - `ruleBaseUrl` / `iconBaseUrl`：默认 `raw.githubusercontent.com` / jsDelivr，可按网络状况切换镜像
+
+---
+
+## 6. Stash 5.1+（`stash/Conf/Stash-iOS.yaml`）
+
+- **形态**：完整 YAML 配置文件（非覆写），要求 Stash for iOS ≥ 5.1（使用 `exclude-filter`、MRS 规则集与 `proxy-server-nameserver`）。
+- **规模**：46 个策略组 / 19 个 MRS 规则集 / 448 条规则；2 个自动测速组（`🌐 全球自动` 与非港自动组）已前置 `REJECT-DROP`，空组自动 fail-closed 防回落直连。
+- **导入必做**：将 `proxy-providers.subscription.url` 中的 `https://example.com/REPLACE_WITH_SUBSCRIPTION_URL` 替换为 **YAML 格式**订阅链接（不能填 Base64 订阅）。
+- **低内存与筛选特性**：
+  - 19 个二进制 `.mrs` 规则集统一经 `fastly.jsdelivr.net` 加载，适配 iOS Network Extension 内存限制。
+  - 通过 `&regionExclude` / `*regionExclude` YAML 锚点复用公告与假节点排除正则，并严格区分倍率（保留 `<=3x`，排除 `>3x`）。
+  - 顶层不写 `mixed-port` / `tun`，由 Stash 客户端原生接管；`dns.default-nameserver` 保留 `system` 作为国内 DoH 引导兜底。

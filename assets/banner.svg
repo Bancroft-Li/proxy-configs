@@ -72,9 +72,9 @@
   <!-- Left content -->
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
     <!-- Eyebrow tag -->
-    <rect x="64" y="62" width="468" height="28" rx="14" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1"/>
+    <rect x="64" y="62" width="536" height="28" rx="14" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1"/>
     <circle cx="82" cy="76" r="4" fill="#34D399"/>
-    <text x="94" y="80.5" font-size="11.5" font-weight="600" fill="#BAE6FD" letter-spacing="0.8">SURGE 6 · LOON · EGERN · QX · CLASH iOS · FLCLASH WIN11</text>
+    <text x="94" y="80.5" font-size="11.5" font-weight="600" fill="#BAE6FD" letter-spacing="0.8">SURGE 6 · LOON · EGERN · STASH · QX · CLASH iOS · FLCLASH WIN11</text>
 
     <!-- Main title -->
     <text x="64" y="156" font-size="56" font-weight="800" fill="#F8FAFC" letter-spacing="-1.2">ProxyForge</text>
@@ -86,7 +86,7 @@
     <!-- Feature pills -->
     <g transform="translate(64, 236)" font-size="13" font-weight="600">
       <rect x="0" y="0" width="144" height="36" rx="10" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
-      <text x="72" y="23" text-anchor="middle" fill="#38BDF8">6 Clients Unified</text>
+      <text x="72" y="23" text-anchor="middle" fill="#38BDF8">7 Clients Unified</text>
 
       <rect x="158" y="0" width="166" height="36" rx="10" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
       <text x="241" y="23" text-anchor="middle" fill="#818CF8">Surge 30-in-1 (1,562)</text>

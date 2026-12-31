@@ -9,6 +9,7 @@
   <img src="https://img.shields.io/badge/Surge-6.x-38BDF8?style=flat-square" alt="Surge 6+" />
   <img src="https://img.shields.io/badge/Loon-3.5%2B-818CF8?style=flat-square" alt="Loon 3.5+" />
   <img src="https://img.shields.io/badge/Egern-2.22%2B-A78BFA?style=flat-square" alt="Egern 2.22+" />
+  <img src="https://img.shields.io/badge/Stash-5.1%2B-F472B6?style=flat-square" alt="Stash 5.1+" />
   <img src="https://img.shields.io/badge/QX-1.9%2B-60A5FA?style=flat-square" alt="Quantumult X 1.9+" />
   <img src="https://img.shields.io/badge/Clash%20%2F%20FlClash-mihomo-34D399?style=flat-square" alt="Clash & FlClash" />
   <a href="LICENSE">
@@ -18,11 +19,11 @@
 
 <p>
   <strong>ProxyForge</strong> — 长期维护的全端线上代理配置、精调分流、去广告模块/插件与智能覆写脚本库<br/>
-  <strong>6 大客户端统一架构</strong> · AI / Crypto 默认剔除香港 · PayPal / Talkatone 美区锁区 · <strong>零隐私脱敏 CI 自动校验</strong>
+  <strong>7 大客户端统一架构</strong> · AI / Crypto 默认剔除香港 · PayPal / Talkatone 美区锁区 · <strong>零隐私脱敏 CI 自动校验</strong>
 </p>
 
 <p>
-  <a href="#-六端总览矩阵">六端总览</a> ·
+  <a href="#-七端总览矩阵">七端总览</a> ·
   <a href="#-即装即用raw-直装链接">Raw 直装链接</a> ·
   <a href="#-surge-30-合-1-去广告全明细">Surge 30 合 1</a> ·
   <a href="#-loon-26-套原生无冲突插件">Loon 26 插件</a> ·
@@ -36,7 +37,7 @@
 
 ---
 
-## 🌐 六端总览矩阵
+## 🌐 七端总览矩阵
 
 > 全部客户端共用同一套分流理念：内网与白名单置顶 → 广告硬拦 → AI / Crypto 无港锁区 → 单站流媒体与社媒独立分组 → 国内域名 & IP（`no-resolve`）收口。
 
@@ -45,6 +46,7 @@
 | **Surge 6** | iOS / macOS | `Surge6-Pro.conf` | **50 组** / **626** 本地规则 | 双厂商 DoH 并发容灾 | 内置 `[Tailscale home]` | **30 合 1**（1,562 条）+ MCP 断连 | **NodeAudit Pro**（零 MITM） |
 | **Loon 3.5+** | iOS / iPadOS | `Loon-Full.conf` / `Loon-Lite.conf` | **48 组** / **309** 本地 + **53** 远程 | 纯 IP 双阿里 DoQ | 内置 `tailscale` + MCP | **26 套插件**（23 托管 + 3 官方） | **NodeAudit Pro**（HTML 报告） |
 | **Egern 2.22+** | iOS / macOS | `Egern-Pro.yaml` | **51 组** / **396** 规则 | 纯 IP 双阿里 DoQ + 备用 DoH | App UI 添加（见文档） | 兼容 Surge/Loon 模块 | 可选挂载 |
+| **Stash 5.1+** | iOS / macOS | `Stash-iOS.yaml` | **46 组** / **19** MRS + **448** 规则 | 国内 DoH + `system` 引导 | — | 19 项 MRS + `exclude-filter` 假节点过滤 | — |
 | **Quantumult X** | iOS（1.9.1+） | `QuantumultX-iOS.conf` | **50 组** / **331** 本地 + **51** 远程 | 纯 IP 双阿里 DoQ | 1.10 TF 内测中 | 原生 QX 规则 + 负向 MITM | — |
 | **Clash for Apple** | iOS / iPadOS | `Clash-iOS-Override.js` | **44 组** / **23** MRS + **476** 规则 | 境外 DoH 防污染 | 可选 `Tailnet` 开关 | MRS 轻内存 + 假节点过滤 | — |
 | **FlClash** | Windows 11 | `FlClash-Win11-Override.js` | **40 组** / **22** 规则集 + **144** 规则 | 国内/海外分流 DoH + Bootstrap | 排除 `100.64.0.0/10` | Win11 TUN/DNS/QUIC 专项适配 | — |
@@ -85,17 +87,19 @@ https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Conf/Loon-
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/loon/Plugin/23-NodeAudit-Pro.lpx
 ```
 
-### Egern 2.22+ · Quantumult X 1.9.1+ · Clash iOS · FlClash Win11
+### Egern 2.22+ · Stash 5.1+ · Quantumult X 1.9.1+ · Clash iOS · FlClash Win11
 
 | 客户端 | 文件 | 形态 | Raw 直链 |
 | --- | --- | --- | --- |
 | **Egern 2.22+** | `Egern-Pro.yaml` | 完整 YAML 主配置 | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/egern/Conf/Egern-Pro.yaml) |
+| **Stash 5.1+** | `Stash-iOS.yaml` | 完整 YAML 主配置（MRS 低内存） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/stash/Conf/Stash-iOS.yaml) |
 | **Quantumult X** | `QuantumultX-iOS.conf` | 12 区块标准配置 | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/quantumultx/Conf/QuantumultX-iOS.conf) |
 | **Clash for Apple (iOS)** | `Clash-iOS-Override.js` | JS 覆写脚本（mihomo v1.19.35+） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/iOS/Clash-iOS-Override.js) |
 | **FlClash (Windows 11)** | `FlClash-Win11-Override.js` | QuickJS 覆写脚本（`main(config)`） | [Raw](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/Windows/FlClash-Win11-Override.js) |
 
 ```text
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/egern/Conf/Egern-Pro.yaml
+https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/stash/Conf/Stash-iOS.yaml
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/quantumultx/Conf/QuantumultX-iOS.conf
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/iOS/Clash-iOS-Override.js
 https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/Windows/FlClash-Win11-Override.js
@@ -213,7 +217,7 @@ https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/clash/Windows/F
 
 ```mermaid
 flowchart TD
-    REQ["📱 全端流量入口（Surge / Loon / Egern / QX / Clash / FlClash）"] --> LAN{"内网 / NTP 123 / sub.store / 连通性探测"}
+    REQ["📱 全端流量入口（Surge / Loon / Egern / Stash / QX / Clash / FlClash）"] --> LAN{"内网 / NTP 123 / sub.store / 连通性探测"}
     LAN -->|命中| DIRECT1["DIRECT（防死锁与误判）"]
     LAN -->|未命中| ALLOW{"精准业务放行白名单<br/>字节图片 / 银行免密 / 抖音直播"}
     ALLOW -->|命中| DIRECT2["DIRECT（先于去广告防误杀）"]
@@ -255,6 +259,7 @@ flowchart TD
 | **Surge 6** | 模块可一键远程直装；主配置 `Surge6-Pro.conf` 需替换 `http-api`、`policy-path`、`ca-passphrase`、`ca-p12` 共 4 个占位符（CA 建议在 UI 内新生成）。 |
 | **Loon 3.5+** | 导入 `Loon-Full.conf`（含 26 套线上插件）或 `Loon-Lite.conf`；在 `[Remote Proxy]` 替换 `REPLACE_WITH_SUBSCRIPTION_URL` 并改 `enabled=true`，顶部模式选「自动分流（Filter）」。 |
 | **Egern 2.22+** | 导入 `Egern-Pro.yaml`；将 `Subscription.urls` 替换为真实订阅；如需 Tailscale 请在 App「工具 → 代理 → + → Tailscale」中添加（勿手写 YAML）。 |
+| **Stash 5.1+** | 导入 `Stash-iOS.yaml`；把 `proxy-providers.subscription.url` 替换为 **YAML 订阅地址**（非 Base64），自动组默认 fail-closed 防泄漏。 |
 | **Quantumult X** | 导入 `QuantumultX-iOS.conf`；在 `[server_remote]` 替换 `REPLACE_WITH_QX_SUBSCRIPTION` 并改 `enabled=true`（非原生订阅改 `opt-parser=true`）。 |
 | **Clash for Apple (iOS)** | 在 App 覆写栏导入 `Clash-iOS-Override.js`；顶部 `OPT` 可按需开关 `blockTrackers` / `dnsIPv6` / `compactGroups` / `tailscaleDialerProxy`。 |
 | **FlClash (Windows 11)** | 在覆写（Script）栏导入 `FlClash-Win11-Override.js`（QuickJS `main(config)`）；顶部 `OPTIONS` 可切换 `enableIPv6` / `useSmartGroup` / `ruleBaseUrl` 镜像。 |
@@ -276,19 +281,21 @@ proxy-configs/
 │   ├── Plugin/                              # 23 个托管原生 .lpx 插件（全量 Raw 直链）
 │   └── Script/node-audit-loon.js            # Loon 节点深度体检脚本
 ├── egern/Conf/Egern-Pro.yaml                # Egern 2.22+ 完整 YAML 配置
+├── stash/Conf/Stash-iOS.yaml                # Stash 5.1+ 完整 YAML 配置（MRS 低内存）
 ├── quantumultx/Conf/QuantumultX-iOS.conf    # Quantumult X 1.9.1+ 标准配置
 ├── clash/
 │   ├── iOS/Clash-iOS-Override.js            # Clash for Apple (mihomo v1.19.35+) 覆写
 │   └── Windows/FlClash-Win11-Override.js    # FlClash Windows 11 QuickJS 覆写
 ├── docs/                                    # 架构说明 / 多端手册 / 参数手册 / FAQ
 ├── assets/banner.svg                        # 项目头图
-├── .github/                                 # 六端自动化 CI 校验与 Issue 模板
+├── .github/                                 # 七端自动化 CI 校验与 Issue 模板
 └── LICENSE                                  # MIT 协议
 ```
 
 - [x] **Surge 6**：精调主配置 + 30 合 1 去广告（1,562 条）+ NodeAudit Pro + MCP 断连
 - [x] **Loon 3.5+**：Full / Lite 双配置 + 23 托管插件 + 3 官方插件 + NodeAudit Pro
 - [x] **Egern 2.22+**：完整 YAML 配置（DoQ + 51 组 + 负向 MITM）
+- [x] **Stash 5.1+ (iOS)**：完整 YAML 配置（46 组 + 19 MRS + `exclude-filter` 防误杀）
 - [x] **Quantumult X 1.9.1+**：12 区块标准配置（原生 QX 规则源 + 零逗号正则）
 - [x] **Clash for Apple (iOS)**：mihomo v1.19.35+ 覆写（MRS 轻内存 + 假节点过滤）
 - [x] **FlClash (Windows 11)**：QuickJS 覆写（Win11 TUN/DNS/QUIC 专项适配）

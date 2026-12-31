@@ -1,0 +1,1390 @@
+# 完整配置文件（非覆写）：46 个策略组 / 19 个规则集 / 448 条规则
+# 要求 Stash for iOS ≥ 5.1（exclude-filter 为 5.1 Beta；MRS 规则集与 proxy-server-nameserver 为 3.6+）。
+# 5.1 注意：REJECT 高频触发时会自动升级为静默丢弃；exclude-filter 会排除组内全部成员（含手写成员）。
+# 使用前必须把下面 proxy-providers.subscription.url 换成你的订阅地址，
+# 占位地址不能提供节点；2 个自动测速组已加 REJECT-DROP 兜底防空组回退 DIRECT，手动地区组默认选中首个订阅节点（导入即用）；全部节点组不带 exclude-filter，全量可见。
+# 字段写法以 https://stash.wiki/ 为准。
+
+mode: rule
+log-level: warning
+# ipv6 不写即按网络自动决定（3.6+ 顶层 ipv6 仅 false 时生效）
+
+dns:
+  # 用于解析 DoH 服务器域名
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+    - 2400:3200::1
+    - system
+
+  # 主 DNS：国内 DoH（勿填境外 DoH，国内直连被阻断）
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
+  # 代理服务器域名专用解析
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
+  nameserver-policy:
+    # 苹果服务走国内 DNS，避免 DNS 挂死和证书异常
+    '+.apple.com':
+      - 223.5.5.5
+      - 119.29.29.29
+    '+.icloud.com':
+      - 223.5.5.5
+      - 119.29.29.29
+    # App Store 静态资源就近取 CDN
+    '+.cdn-apple.com':
+      - 223.5.5.5
+      - 119.29.29.29
+    '+.mzstatic.com':
+      - 223.5.5.5
+      - 119.29.29.29
+    '+.apple-cloudkit.com':
+      - 223.5.5.5
+      - 119.29.29.29
+    '+.icloud-content.com':
+      - 223.5.5.5
+      - 119.29.29.29
+    '+.apple-dns.net':
+      - 223.5.5.5
+      - 119.29.29.29
+
+  # 以下域名返回真实 IP（不使用 Fake-IP）
+  fake-ip-filter:
+    - '*.lan'
+    - '*.local'
+    - '+.home.arpa'
+    - localhost
+    - '*.msftconnecttest.com'
+    - '+.msftncsi.com'
+    - '*.msidentity.com'
+    - captive.apple.com
+    - '+.push.apple.com'
+    - '+.apple-dns.net'
+    # STUN / WebRTC / 主机联机 NAT 穿透
+    - stun.l.google.com
+    - stun1.l.google.com
+    - stun2.l.google.com
+    - stun3.l.google.com
+    - stun4.l.google.com
+    - '+.stun.twilio.com'
+    - '+.stun.cloudflare.com'
+    - '+.stun.*.*'
+    - '+.stun.*.*.*'
+    - '+.stun.*.*.*.*'
+    - '+.stun.*.*.*.*.*'
+    - '*.n.n.srv.nintendo.net'
+    - '+.stun.playstation.net'
+    - 'xbox.*.*.microsoft.com'
+    - '*.*.xboxlive.com'
+    # TURN 中继：必须真实 IP，否则通话失败或单向无声
+    - '+.turn.*.*'
+    - '+.turn.*.*.*'
+    - '+.turn.*.*.*.*'
+    - '+.facetime.apple.com'
+    # 国内常用对 Fake-IP 敏感或含 P2P 校验的业务域名
+    - '+.wechat.com'
+    - '+.qq.com'
+    - '+.douyin.com'
+    - '+.snssdk.com'
+    - '+.amemv.com'
+    - '+.zijieapi.com'
+    - '+.bdurl.net'
+    - '+.bytegecko.com'
+    - '+.pstatp.com'
+    - '+.byteimg.com'
+    - '+.douyinpic.com'
+    - '+.douyinstatic.com'
+    - '+.douyinvod.com'
+    - '+.douyincdn.com'
+    - '*.mcdn.bilivideo.cn'
+    - '+.alipay.com'
+    - '+.alipayobjects.com'
+    - '+.95516.com'
+    - '+.12306.cn'
+    - '+.cmbchina.com'
+    - '+.icbc.com.cn'
+    - '+.ccb.com'
+    - '+.abchina.com'
+    - '+.boc.cn'
+    - '+.music.163.com'
+    - '+.126.net'
+    # 测速（实测国内 DoH 无污染，返回真实 IP 避免测速 App UDP/8080 抖动失真）
+    - '+.speedtest.net'
+    - '+.ooklaserver.net'
+    - '+.speedtestcustom.com'
+    # NTP 时间同步
+    - time.apple.com
+    - time.windows.com
+    - '+.pool.ntp.org'
+    - time.google.com
+    - time1.google.com
+    - time2.google.com
+    - time3.google.com
+    - time4.google.com
+    # 规则集 CDN 下载
+    - '+.jsdelivr.net'
+    - '+.ghfast.top'
+    - '+.ghproxy.net'
+
+proxy-providers:
+  subscription:
+    # ⚠️⚠️ 必改：把下一行换成你的 Stash / Clash 订阅链接（必须是 YAML，不能是 base64）
+    # 仅下方 subscription 为节点来源；2 个自动测速组已加 REJECT-DROP 兜底，空组 fail-closed。
+    url: 'https://example.com/REPLACE_WITH_SUBSCRIPTION_URL'
+    interval: 3600
+    benchmark-url: http://cp.cloudflare.com/generate_204
+    benchmark-timeout: 5
+
+proxy-groups:
+
+  # ============ 1. 默认代理（主出口） ============
+  - name: '🚀 节点选择'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Rocket.png'
+    proxies:
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇺🇸 美国'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🌐 全球自动'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  # ============ 2. 全部节点与全球自动 ============
+  - name: '🖥️ 全部节点'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Server.png'
+    use:
+      - subscription
+    interval: -1
+
+  # 按名称匹配地区后测速；保留澳大利亚，排除俄罗斯与澳门，公告与高倍率节点由 exclude-filter 排除，混合地区名仍可能匹配。
+  - name: '🌐 全球自动'
+    type: url-test
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Auto.png'
+    proxies:
+      - 'REJECT-DROP'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:US(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|us[-_]?\d+)|[ \t]US[-_ ]?\d+|[uU]\.[sS]\.|(?:^|[^A-Za-z])(?:[uU][sS][aA]|[uU][nN][iI][tT][eE][dD][ _-]?[sS][tT][aA][tT][eE][sS]|[lL][oO][sS][ _-]?[aA][nN][gG][eE][lL][eE][sS]|[sS][aA][nN][ _-]?[jJ][oO][sS][eE]|[nN][eE][wW][ _-]?[yY][oO][rR][kK]|[sS][eE][aA][tT][tT][lL][eE]|[dD][aA][lL][lL][aA][sS]|[cC][hH][iI][cC][aA][gG][oO]|[sS][iI][lL][iI][cC][oO][nN])(?:$|[^A-Za-z])|美国|美國|洛杉矶|洛杉磯|硅谷|西雅图|西雅圖|圣何塞|聖何塞|达拉斯|達拉斯|芝加哥|纽约|紐約|德州|德克萨斯|得州|夏威夷|内华达|內華達|亚利桑那|亞利桑那|犹他|猶他|科罗拉多|科羅拉多|佛罗里达|佛羅里達|阿拉斯加|新墨西哥|加利福尼亚|加利福尼亞|🇺🇸|(?:^|\[|[-_])(?:SG(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|sg[-_]?\d+)|[ \t]SG[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][iI][nN][gG][aA][pP][oO][rR][eE])(?:$|[^A-Za-z])|新加坡|狮城|獅城|🇸🇬|(?:^|\[|[-_])(?:JP(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|jp[-_]?\d+)|[ \t]JP[-_ ]?\d+|(?:^|[^A-Za-z])(?:[jJ][aA][pP][aA][nN]|[tT][oO][kK][yY][oO]|[oO][sS][aA][kK][aA])(?:$|[^A-Za-z])|日本|东京|東京|大阪|横滨|橫濱|川崎|名古屋|福冈|福岡|札幌|京都|神户|神戶|仙台|广岛|廣島|熊本|冲绳|沖繩|新潟|🇯🇵|(?:^|\[|[-_])(?:TW(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|tw[-_]?\d+)|[ \t]TW[-_ ]?\d+|(?:^|[^A-Za-z])(?:[tT][aA][iI][wW][aA][nN]|[tT][aA][iI][pP][eE][iI]|[tT][aA][iI][bB][eE][iI])(?:$|[^A-Za-z])|台湾|臺灣|台北|高雄|新北|彰化|台中|臺中|台南|臺南|桃园|桃園|新竹|基隆|宜兰|宜蘭|花莲|花蓮|嘉义|嘉義|🇹🇼|(?:^|\[|[-_])(?:HK(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|hk[-_]?\d+)|[ \t]HK[-_ ]?\d+|(?:^|[^A-Za-z])(?:[hH][oO][nN][gG][ _-]?[kK][oO][nN][gG])(?:$|[^A-Za-z])|香港|深港|沪港|广港|京港|🇭🇰|(?:^|\[|[-_])(?:KR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|kr[-_]?\d+)|[ \t]KR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[kK][oO][rR][eE][aA]|[sS][oO][uU][tT][hH][ _-]?[kK][oO][rR][eE][aA]|[sS][eE][oO][uU][lL]|[bB][uU][sS][aA][nN])(?:$|[^A-Za-z])|韩国|韓國|首尔|首爾|釜山|春川|仁川|大邱|光州|大田|蔚山|水原|济州|濟州|🇰🇷|(?:^|\[|[-_])(?:UK(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|uk[-_]?\d+)|[ \t]UK[-_ ]?\d+|(?:^|\[|【|[-_])(?:GB(?:\d|\]|】|[-_](?:\d|[A-Za-z]{2,}))|gb[-_]?\d+)|[^0-9A-Za-z\s　.(/:：][ \t]+GB(?:[-_ ]?\d{1,2}(?:$|[^0-9A-Za-z])|[-_ ][A-Za-z]{2,})|(?:^|[^A-Za-z])(?:[uU][nN][iI][tT][eE][dD][ _-]?[kK][iI][nN][gG][dD][oO][mM]|[bB][rR][iI][tT][aA][iI][nN]|[eE][nN][gG][lL][aA][nN][dD]|[lL][oO][nN][dD][oO][nN])(?:$|[^A-Za-z])|英国|英國|伦敦|倫敦|🇬🇧|(?:^|\[|[-_])(?:DE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|de[-_]?\d+)|[ \t]DE[-_ ]?\d+|(?:^|[^A-Za-z])(?:[gG][eE][rR][mM][aA][nN][yY]|[dD][eE][uU][tT][sS][cC][hH][lL][aA][nN][dD]|[fF][rR][aA][nN][kK][fF][uU][rR][tT])(?:$|[^A-Za-z])|德国|德國|法兰克福|法蘭克福|🇩🇪|(?:^|\[|[-_])(?:FR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|fr[-_]?\d+)|[ \t]FR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[fF][rR][aA][nN][cC][eE]|[pP][aA][rR][iI][sS])(?:$|[^A-Za-z])|法国|法國|巴黎|🇫🇷|(?:^|\[|[-_])(?:CA(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ca[-_]?\d+)|[ \t]CA[-_ ]?\d+|(?:^|[^A-Za-z])(?:[cC][aA][nN][aA][dD][aA]|[tT][oO][rR][oO][nN][tT][oO]|[vV][aA][nN][cC][oO][uU][vV][eE][rR])(?:$|[^A-Za-z])|加拿大|多伦多|多倫多|温哥华|溫哥華|🇨🇦|(?:^|\[|[-_])MY(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[mM][aA][lL][aA][yY][sS][iI][aA]|[kK][uU][aA][lL][aA][ _-]?[lL][uU][mM][pP][uU][rR])(?:$|[^A-Za-z])|马来西亚|馬來西亞|吉隆坡|🇲🇾|(?:^|\[|[-_])IN(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][nN][dD][iI][aA]|[mM][uU][mM][bB][aA][iI]|[nN][eE][wW][ _-]?[dD][eE][lL][hH][iI])(?:$|[^A-Za-z])|印度|孟买|孟買|新德里|🇮🇳|(?:^|\[|[-_])(?:NL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|nl[-_]?\d+)|[ \t]NL[-_ ]?\d+|(?:^|[^A-Za-z])(?:[nN][eE][tT][hH][eE][rR][lL][aA][nN][dD][sS]|[aA][mM][sS][tT][eE][rR][dD][aA][mM])(?:$|[^A-Za-z])|荷兰|荷蘭|阿姆斯特丹|🇳🇱|(?:^|\[|[-_])IT(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][tT][aA][lL][yY]|[mM][iI][lL][aA][nN]|[rR][oO][mM][eE])(?:$|[^A-Za-z])|意大利|義大利|米兰|米蘭|罗马|羅馬|🇮🇹|(?:^|\[|[-_])(?:ES(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|es[-_]?\d+)|[ \t]ES[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][pP][aA][iI][nN]|[mM][aA][dD][rR][iI][dD])(?:$|[^A-Za-z])|西班牙|马德里|馬德里|🇪🇸|(?:^|\[|[-_])(?:FI(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|fi[-_]?\d+)|[ \t]FI[-_ ]?\d+|(?:^|[^A-Za-z])(?:[fF][iI][nN][lL][aA][nN][dD]|[hH][eE][lL][sS][iI][nN][kK][iI])(?:$|[^A-Za-z])|芬兰|芬蘭|赫尔辛基|赫爾辛基|🇫🇮|(?:^|\[|[-_])NO(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[nN][oO][rR][wW][aA][yY]|[oO][sS][lL][oO])(?:$|[^A-Za-z])|挪威|奥斯陆|奧斯陸|🇳🇴|(?:^|\[|[-_])(?:SE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|se[-_]?\d+)|[ \t]SE[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][wW][eE][dD][eE][nN]|[sS][tT][oO][cC][kK][hH][oO][lL][mM])(?:$|[^A-Za-z])|瑞典|斯德哥尔摩|斯德哥爾摩|🇸🇪|(?:^|\[|[-_])(?:CH(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ch[-_]?\d+)|[ \t]CH[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][wW][iI][tT][zZ][eE][rR][lL][aA][nN][dD]|[zZ][uU][rR][iI][cC][hH]|[gG][eE][nN][eE][vV][aA])(?:$|[^A-Za-z])|瑞士|苏黎世|蘇黎世|日内瓦|日內瓦|🇨🇭|(?:^|\[|[-_])(?:PL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|pl[-_]?\d+)|[ \t]PL[-_ ]?\d+|(?:^|[^A-Za-z])(?:[pP][oO][lL][aA][nN][dD]|[wW][aA][rR][sS][aA][wW])(?:$|[^A-Za-z])|波兰|波蘭|华沙|華沙|🇵🇱|(?:^|\[|[-_])(?:PH(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ph[-_]?\d+)|[ \t]PH[-_ ]?\d+|(?:^|[^A-Za-z])(?:[pP][hH][iI][lL][iI][pP][pP][iI][nN][eE][sS]|[mM][aA][nN][iI][lL][aA])(?:$|[^A-Za-z])|菲律宾|菲律賓|马尼拉|馬尼拉|🇵🇭|(?:^|\[|[-_])(?:VN(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|vn[-_]?\d+)|[ \t]VN[-_ ]?\d+|(?:^|[^A-Za-z])(?:[vV][iI][eE][tT][nN][aA][mM]|[hH][aA][nN][oO][iI])(?:$|[^A-Za-z])|越南|河内|河內|胡志明|🇻🇳|(?:^|\[|[-_])(?:TR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|tr[-_]?\d+)|[ \t]TR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[tT][uU][rR][kK][eE][yY]|[iI][sS][tT][aA][nN][bB][uU][lL])(?:$|[^A-Za-z])|土耳其|伊斯坦布尔|🇹🇷|(?:^|\[|[-_])(?:AR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ar[-_]?\d+)|[ \t]AR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[aA][rR][gG][eE][nN][tT][iI][nN][aA])(?:$|[^A-Za-z])|阿根廷|🇦🇷|(?:^|\[|[-_])(?:BR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|br[-_]?\d+)|[ \t]BR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[bB][rR][aA][zZ][iI][lL])(?:$|[^A-Za-z])|巴西|圣保罗|🇧🇷|(?:^|\[|[-_])(?:TH(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|th[-_]?\d+)|[ \t]TH[-_ ]?\d+|(?:^|[^A-Za-z])(?:[tT][hH][aA][iI][lL][aA][nN][dD]|[bB][aA][nN][gG][kK][oO][kK])(?:$|[^A-Za-z])|泰国|泰國|曼谷|🇹🇭|(?:^|\[|[-_])ID(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][nN][dD][oO][nN][eE][sS][iI][aA]|[jJ][aA][kK][aA][rR][tT][aA])(?:$|[^A-Za-z])|印尼|印度尼西亚|雅加达|🇮🇩|(?:^|\[|[-_])(?:AE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ae[-_]?\d+)|[ \t]AE[-_ ]?\d+|(?:^|[^A-Za-z])(?:[dD][uU][bB][aA][iI])(?:$|[^A-Za-z])|阿联酋|阿聯酋|迪拜|🇦🇪|(?:^|\[|[-_])IE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][rR][eE][lL][aA][nN][dD]|[dD][uU][bB][lL][iI][nN])(?:$|[^A-Za-z])|爱尔兰|愛爾蘭|都柏林|🇮🇪|(?:^|\[|[-_])AT(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[aA][uU][sS][tT][rR][iI][aA]|[vV][iI][eE][nN][nN][aA])(?:$|[^A-Za-z])|奥地利|奧地利|维也纳|維也納|🇦🇹|(?:^|\[|[-_])PT(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[pP][oO][rR][tT][uU][gG][aA][lL]|[lL][iI][sS][bB][oO][nN])(?:$|[^A-Za-z])|葡萄牙|里斯本|🇵🇹|(?:^|\[|[-_])(?:ZA(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|za[-_]?\d+)|[ \t]ZA[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][oO][uU][tT][hH][ _-]?[aA][fF][rR][iI][cC][aA])(?:$|[^A-Za-z])|南非|约翰内斯堡|🇿🇦|(?:^|\[|[-_])CL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[cC][hH][iI][lL][eE])(?:$|[^A-Za-z])|智利|圣地亚哥|🇨🇱|(?:^|\[|[-_])IL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][sS][rR][aA][eE][lL])(?:$|[^A-Za-z])|以色列|🇮🇱|(?:^|\[|[-_])EG(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[eE][gG][yY][pP][tT])(?:$|[^A-Za-z])|埃及|开罗|🇪🇬|(?:^|\[|[-_])(?:UA(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ua[-_]?\d+)|[ \t]UA[-_ ]?\d+|(?:^|[^A-Za-z])(?:[uU][kK][rR][aA][iI][nN][eE])(?:$|[^A-Za-z])|乌克兰|烏克蘭|🇺🇦|(?:^\s*|[\[【(（|｜]|[^0-9\s./:：(（][ \t]+)[Gg][Bb](?:[ _-]?[0-9]{1,2}|[-_][0-9]+)(?:$|[^A-Za-z0-9])|(?:^|[^A-Za-z0-9])[Jj][Pp](?:[ _-]?[0-9]+|[-_][A-Za-z]{2,}(?:[-_][A-Za-z0-9]+)*|[ \t]*[|｜][ \t]*[0-9]+)(?:$|[^A-Za-z0-9])|(?:^[ \t]*[Hh][Kk][ \t]*$|(?:^|[^A-Za-z0-9])[Hh][Kk][ \t]*[-_·|｜]?[ \t]*[0-9]+(?:$|[^A-Za-z0-9]))|^[ \t]*(?:DE|FR|CA|MY|IN|NL|IT|ES|FI|NO|SE|CH|PL|PH|VN|TR|AR|BR|TH|ID|AE|IE|AT|PT|ZA|CL|IL|EG|UA)[ -][0-9]+(?:$|[^A-Za-z0-9])|(?:^|[^A-Za-z0-9])(?:US|[Ss][Gg][Pp]?|[Jj][Pp][Nn]?|[Tt][Ww]|[Hh][Kk][Gg]?|[Kk][Rr]|[Uu][Kk])(?:$|[^A-Za-z]|[0-9])|^\s*[Gg][Bb](?:$|[-_][A-Za-z]$)|(?:^|[^A-Za-z0-9])[Aa][Uu][Ss]?(?:$|[^A-Za-z])|澳大利亚|澳大利亞|澳洲|悉尼|墨尔本|墨爾本|珀斯|🇦🇺|[Aa][Uu][Ss][Tt][Rr][Aa][Ll][Ii][Aa]|[Ss][Yy][Dd][Nn][Ee][Yy]|[Mm][Ee][Ll][Bb][Oo][Uu][Rr][Nn][Ee]|[Pp][Ee][Rr][Tt][Hh]'
+    exclude-filter: '剩余|剩餘|(?:已用|可用|总|總|重置)流量|流量[\s　]*(?:[:：]|[0-9０-９.．]+[\s　]*[KkMmGgTt]|重置|不足|已用|已耗|用尽|用盡|耗尽|耗盡|清零|统计|統計|查询|查詢|余额|餘額)|官网|官網|到期|过期|過期|客服|订阅|訂閱|套餐|续费|續費|邀请|邀請|返利|通知|教程|邮箱|郵箱|工单|工單|频道\s*[@：:]|頻道\s*[@：:]|有效期|收藏本站|无法连接|無法連接|[Nn][Oo][Rr][Tt][Hh][ _-]*[Kk][Oo][Rr][Ee][Aa]|朝鲜|朝鮮|公告|🇰🇵|游戏|遊戲|🎮|[Gg][Aa][Mm](?:[Ee][Ss]?|[Ii][Nn][Gg])|高倍率|校园|校園|(?:倍率[\s　:：=]*|(?:^|[^A-Za-z0-9０-９.．])[xX×ｘＸ]|(?:^[\s　]*|[^A-Za-z0-9０-９.．\s　]|[^0-9０-９.．\s　][\s　]+|(?:^|[^0-9０-９.．])(?:[0０][1-3１-３]|[0０]*(?:(?:[4-9４-９]|[1-9１-９][0-9０-９]+)(?:[.．][0-9０-９]+)?|[3３][.．][0０]*[1-9１-９][0-9０-９]*))[\s　]+)[xX×ｘＸ][\s　]+)[0０]*(?:(?:[4-9４-９]|[1-9１-９][0-9０-９]+)(?:[.．][0-9０-９]+)?|[3３][.．][0０]*[1-9１-９][0-9０-９]*)(?:$|[^0-9０-９.．A-Za-z]|[Vv][Ii][Pp]|[Ii][Ee][Pp][Ll])|(?:^|[^0-9０-９.．])[0０]*(?:(?:[4-9４-９]|[1-9１-９][0-9０-９]+)(?:[.．][0-9０-９]+)?|[3３][.．][0０]*[1-9１-９][0-9０-９]*)(?:[\s　]*倍(?:$|[^率]|率[\s　]*(?:$|[^0-9０-９.．:：=\s　]))|[xX×ｘＸ](?:$|[^0-9０-９])|[\s　]+[xX×ｘＸ](?:[\s　]*(?:$|[^0-9０-９.．\s　])|[\s　]+[0０][1-3１-３](?:$|[^0-9０-９.．A-Za-z])))|(?:^|[^A-Za-z0-9])(?:[Mm][Oo]|[Rr][Uu][Ss]?)(?:$|[^A-Za-z])|澳门|澳門|🇲🇴|[Mm][Aa][Cc][Aa][UuOo]|俄罗斯|俄羅斯|莫斯科|伯力|圣彼得堡|🇷🇺|[Rr][Uu][Ss][Ss][Ii][Aa]|[Mm][Oo][Ss][Cc][Oo][Ww]'
+    lazy: true
+    interval: 600
+    tolerance: 100
+  # ============ 地区组（手动选择） ============
+  # filter 仅正向匹配，HK-US-01 这类混合命名可能进多个组（RE2 限制）
+  - name: '🇺🇸 美国'
+    type: select
+    icon: 'https://flagcdn.com/w160/us.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:US(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|us[-_]?\d+)|[ \t]US[-_ ]?\d+|[uU]\.[sS]\.|(?:^|[^A-Za-z])(?:[uU][sS][aA]|[uU][nN][iI][tT][eE][dD][ _-]?[sS][tT][aA][tT][eE][sS]|[lL][oO][sS][ _-]?[aA][nN][gG][eE][lL][eE][sS]|[sS][aA][nN][ _-]?[jJ][oO][sS][eE]|[nN][eE][wW][ _-]?[yY][oO][rR][kK]|[sS][eE][aA][tT][tT][lL][eE]|[dD][aA][lL][lL][aA][sS]|[cC][hH][iI][cC][aA][gG][oO]|[sS][iI][lL][iI][cC][oO][nN])(?:$|[^A-Za-z])|美国|美國|洛杉矶|洛杉磯|硅谷|西雅图|西雅圖|圣何塞|聖何塞|达拉斯|達拉斯|芝加哥|纽约|紐約|德州|德克萨斯|得州|夏威夷|内华达|內華達|亚利桑那|亞利桑那|犹他|猶他|科罗拉多|科羅拉多|佛罗里达|佛羅里達|阿拉斯加|新墨西哥|加利福尼亚|加利福尼亞|🇺🇸|(?:^|[^A-Za-z0-9])(?:US)(?:$|[^A-Za-z]|[0-9])'
+    exclude-filter: &regionExclude '剩余|剩餘|(?:已用|可用|总|總|重置)流量|流量[\s　]*(?:[:：]|[0-9０-９.．]+[\s　]*[KkMmGgTt]|重置|不足|已用|已耗|用尽|用盡|耗尽|耗盡|清零|统计|統計|查询|查詢|余额|餘額)|官网|官網|到期|过期|過期|客服|订阅|訂閱|套餐|续费|續費|邀请|邀請|返利|通知|教程|邮箱|郵箱|工单|工單|频道\s*[@：:]|頻道\s*[@：:]|有效期|收藏本站|无法连接|無法連接|[Nn][Oo][Rr][Tt][Hh][ _-]*[Kk][Oo][Rr][Ee][Aa]|朝鲜|朝鮮|公告|🇰🇵'
+    interval: -1
+
+  - name: '🇸🇬 新加坡'
+    type: select
+    icon: 'https://flagcdn.com/w160/sg.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:SG(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|sg[-_]?\d+)|[ \t]SG[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][iI][nN][gG][aA][pP][oO][rR][eE])(?:$|[^A-Za-z])|新加坡|狮城|獅城|🇸🇬|(?:^|[^A-Za-z0-9])(?:[Ss][Gg][Pp]?)(?:$|[^A-Za-z]|[0-9])'
+    exclude-filter: *regionExclude
+    interval: -1
+
+  - name: '🇯🇵 日本'
+    type: select
+    icon: 'https://flagcdn.com/w160/jp.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:JP(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|jp[-_]?\d+)|[ \t]JP[-_ ]?\d+|(?:^|[^A-Za-z])(?:[jJ][aA][pP][aA][nN]|[tT][oO][kK][yY][oO]|[oO][sS][aA][kK][aA])(?:$|[^A-Za-z])|日本|东京|東京|大阪|横滨|橫濱|川崎|名古屋|福冈|福岡|札幌|京都|神户|神戶|仙台|广岛|廣島|熊本|冲绳|沖繩|新潟|🇯🇵|(?:^|[^A-Za-z0-9])[Jj][Pp](?:[ _-]?[0-9]+|[-_][A-Za-z]{2,}(?:[-_][A-Za-z0-9]+)*|[ \t]*[|｜][ \t]*[0-9]+)(?:$|[^A-Za-z0-9])|(?:^|[^A-Za-z0-9])(?:[Jj][Pp][Nn]?)(?:$|[^A-Za-z]|[0-9])'
+    exclude-filter: *regionExclude
+    interval: -1
+
+  - name: '🇹🇼 台湾'
+    type: select
+    icon: 'https://flagcdn.com/w160/tw.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:TW(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|tw[-_]?\d+)|[ \t]TW[-_ ]?\d+|(?:^|[^A-Za-z])(?:[tT][aA][iI][wW][aA][nN]|[tT][aA][iI][pP][eE][iI]|[tT][aA][iI][bB][eE][iI])(?:$|[^A-Za-z])|台湾|臺灣|台北|高雄|新北|彰化|台中|臺中|台南|臺南|桃园|桃園|新竹|基隆|宜兰|宜蘭|花莲|花蓮|嘉义|嘉義|🇹🇼|(?:^|[^A-Za-z0-9])(?:[Tt][Ww])(?:$|[^A-Za-z]|[0-9])'
+    exclude-filter: *regionExclude
+    interval: -1
+
+  - name: '🇭🇰 香港'
+    type: select
+    icon: 'https://flagcdn.com/w160/hk.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:HK(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|hk[-_]?\d+)|[ \t]HK[-_ ]?\d+|(?:^|[^A-Za-z])(?:[hH][oO][nN][gG][ _-]?[kK][oO][nN][gG])(?:$|[^A-Za-z])|香港|深港|沪港|广港|京港|🇭🇰|(?:^[ \t]*[Hh][Kk][ \t]*$|(?:^|[^A-Za-z0-9])[Hh][Kk][ \t]*[-_·|｜]?[ \t]*[0-9]+(?:$|[^A-Za-z0-9]))|(?:^|[^A-Za-z0-9])(?:[Hh][Kk][Gg]?)(?:$|[^A-Za-z]|[0-9])'
+    exclude-filter: *regionExclude
+    interval: -1
+
+  - name: '🇰🇷 韩国'
+    type: select
+    icon: 'https://flagcdn.com/w160/kr.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:KR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|kr[-_]?\d+)|[ \t]KR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[kK][oO][rR][eE][aA]|[sS][oO][uU][tT][hH][ _-]?[kK][oO][rR][eE][aA]|[sS][eE][oO][uU][lL]|[bB][uU][sS][aA][nN])(?:$|[^A-Za-z])|韩国|韓國|首尔|首爾|釜山|春川|仁川|大邱|光州|大田|蔚山|水原|济州|濟州|🇰🇷|(?:^|[^A-Za-z0-9])(?:[Kk][Rr])(?:$|[^A-Za-z]|[0-9])'
+    exclude-filter: *regionExclude
+    interval: -1
+
+  - name: '🇬🇧 英国'
+    type: select
+    icon: 'https://flagcdn.com/w160/gb.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:UK(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|uk[-_]?\d+)|[ \t]UK[-_ ]?\d+|(?:^|\[|【|[-_])(?:GB(?:\d|\]|】|[-_](?:\d|[A-Za-z]{2,}))|gb[-_]?\d+)|[^0-9A-Za-z\s　.(/:：][ \t]+GB(?:[-_ ]?\d{1,2}(?:$|[^0-9A-Za-z])|[-_ ][A-Za-z]{2,})|(?:^|[^A-Za-z])(?:[uU][nN][iI][tT][eE][dD][ _-]?[kK][iI][nN][gG][dD][oO][mM]|[bB][rR][iI][tT][aA][iI][nN]|[eE][nN][gG][lL][aA][nN][dD]|[lL][oO][nN][dD][oO][nN])(?:$|[^A-Za-z])|英国|英國|伦敦|倫敦|🇬🇧|(?:^\s*|[\[【(（|｜]|[^0-9\s./:：(（][ \t]+)[Gg][Bb](?:[ _-]?[0-9]{1,2}|[-_][0-9]+)(?:$|[^A-Za-z0-9])|(?:^|[^A-Za-z0-9])(?:[Uu][Kk])(?:$|[^A-Za-z]|[0-9])|^\s*[Gg][Bb](?:$|[-_][A-Za-z]$)'
+    exclude-filter: *regionExclude
+    interval: -1
+  - name: '🌍 其他地区'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Available_1.png'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:DE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|de[-_]?\d+)|[ \t]DE[-_ ]?\d+|(?:^|[^A-Za-z])(?:[gG][eE][rR][mM][aA][nN][yY]|[dD][eE][uU][tT][sS][cC][hH][lL][aA][nN][dD]|[fF][rR][aA][nN][kK][fF][uU][rR][tT])(?:$|[^A-Za-z])|德国|德國|法兰克福|法蘭克福|🇩🇪|(?:^|\[|[-_])(?:FR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|fr[-_]?\d+)|[ \t]FR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[fF][rR][aA][nN][cC][eE]|[pP][aA][rR][iI][sS])(?:$|[^A-Za-z])|法国|法國|巴黎|🇫🇷|(?:^|\[|[-_])(?:CA(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ca[-_]?\d+)|[ \t]CA[-_ ]?\d+|(?:^|[^A-Za-z])(?:[cC][aA][nN][aA][dD][aA]|[tT][oO][rR][oO][nN][tT][oO]|[vV][aA][nN][cC][oO][uU][vV][eE][rR])(?:$|[^A-Za-z])|加拿大|多伦多|多倫多|温哥华|溫哥華|🇨🇦|(?:^|\[|[-_])(?:AU(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|au[-_]?\d+)|[ \t]AU[-_ ]?\d+|(?:^|[^A-Za-z])(?:[aA][uU][sS][tT][rR][aA][lL][iI][aA]|[sS][yY][dD][nN][eE][yY]|[mM][eE][lL][bB][oO][uU][rR][nN][eE])(?:$|[^A-Za-z])|澳大利亚|澳大利亞|澳洲|悉尼|墨尔本|墨爾本|🇦🇺|(?:^|\[|[-_])MY(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[mM][aA][lL][aA][yY][sS][iI][aA]|[kK][uU][aA][lL][aA][ _-]?[lL][uU][mM][pP][uU][rR])(?:$|[^A-Za-z])|马来西亚|馬來西亞|吉隆坡|🇲🇾|(?:^|\[|[-_])IN(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][nN][dD][iI][aA]|[mM][uU][mM][bB][aA][iI]|[nN][eE][wW][ _-]?[dD][eE][lL][hH][iI])(?:$|[^A-Za-z])|印度|孟买|孟買|新德里|🇮🇳|(?:^|\[|[-_])(?:NL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|nl[-_]?\d+)|[ \t]NL[-_ ]?\d+|(?:^|[^A-Za-z])(?:[nN][eE][tT][hH][eE][rR][lL][aA][nN][dD][sS]|[aA][mM][sS][tT][eE][rR][dD][aA][mM])(?:$|[^A-Za-z])|荷兰|荷蘭|阿姆斯特丹|🇳🇱|(?:^|\[|[-_])IT(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][tT][aA][lL][yY]|[mM][iI][lL][aA][nN]|[rR][oO][mM][eE])(?:$|[^A-Za-z])|意大利|義大利|米兰|米蘭|罗马|羅馬|🇮🇹|(?:^|\[|[-_])(?:ES(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|es[-_]?\d+)|[ \t]ES[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][pP][aA][iI][nN]|[mM][aA][dD][rR][iI][dD])(?:$|[^A-Za-z])|西班牙|马德里|馬德里|🇪🇸|(?:^|\[|[-_])(?:FI(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|fi[-_]?\d+)|[ \t]FI[-_ ]?\d+|(?:^|[^A-Za-z])(?:[fF][iI][nN][lL][aA][nN][dD]|[hH][eE][lL][sS][iI][nN][kK][iI])(?:$|[^A-Za-z])|芬兰|芬蘭|赫尔辛基|赫爾辛基|🇫🇮|(?:^|\[|[-_])NO(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[nN][oO][rR][wW][aA][yY]|[oO][sS][lL][oO])(?:$|[^A-Za-z])|挪威|奥斯陆|奧斯陸|🇳🇴|(?:^|\[|[-_])(?:SE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|se[-_]?\d+)|[ \t]SE[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][wW][eE][dD][eE][nN]|[sS][tT][oO][cC][kK][hH][oO][lL][mM])(?:$|[^A-Za-z])|瑞典|斯德哥尔摩|斯德哥爾摩|🇸🇪|(?:^|\[|[-_])(?:CH(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ch[-_]?\d+)|[ \t]CH[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][wW][iI][tT][zZ][eE][rR][lL][aA][nN][dD]|[zZ][uU][rR][iI][cC][hH]|[gG][eE][nN][eE][vV][aA])(?:$|[^A-Za-z])|瑞士|苏黎世|蘇黎世|日内瓦|日內瓦|🇨🇭|(?:^|\[|[-_])(?:PL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|pl[-_]?\d+)|[ \t]PL[-_ ]?\d+|(?:^|[^A-Za-z])(?:[pP][oO][lL][aA][nN][dD]|[wW][aA][rR][sS][aA][wW])(?:$|[^A-Za-z])|波兰|波蘭|华沙|華沙|🇵🇱|(?:^|\[|[-_])(?:PH(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ph[-_]?\d+)|[ \t]PH[-_ ]?\d+|(?:^|[^A-Za-z])(?:[pP][hH][iI][lL][iI][pP][pP][iI][nN][eE][sS]|[mM][aA][nN][iI][lL][aA])(?:$|[^A-Za-z])|菲律宾|菲律賓|马尼拉|馬尼拉|🇵🇭|(?:^|\[|[-_])(?:VN(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|vn[-_]?\d+)|[ \t]VN[-_ ]?\d+|(?:^|[^A-Za-z])(?:[vV][iI][eE][tT][nN][aA][mM]|[hH][aA][nN][oO][iI])(?:$|[^A-Za-z])|越南|河内|河內|胡志明|🇻🇳|(?:^|\[|[-_])(?:TR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|tr[-_]?\d+)|[ \t]TR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[tT][uU][rR][kK][eE][yY]|[iI][sS][tT][aA][nN][bB][uU][lL])(?:$|[^A-Za-z])|土耳其|伊斯坦布尔|🇹🇷|(?:^|\[|[-_])(?:AR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ar[-_]?\d+)|[ \t]AR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[aA][rR][gG][eE][nN][tT][iI][nN][aA])(?:$|[^A-Za-z])|阿根廷|🇦🇷|(?:^|\[|[-_])(?:BR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|br[-_]?\d+)|[ \t]BR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[bB][rR][aA][zZ][iI][lL])(?:$|[^A-Za-z])|巴西|圣保罗|🇧🇷|(?:^|\[|[-_])(?:TH(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|th[-_]?\d+)|[ \t]TH[-_ ]?\d+|(?:^|[^A-Za-z])(?:[tT][hH][aA][iI][lL][aA][nN][dD]|[bB][aA][nN][gG][kK][oO][kK])(?:$|[^A-Za-z])|泰国|泰國|曼谷|🇹🇭|(?:^|\[|[-_])ID(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][nN][dD][oO][nN][eE][sS][iI][aA]|[jJ][aA][kK][aA][rR][tT][aA])(?:$|[^A-Za-z])|印尼|印度尼西亚|雅加达|🇮🇩|(?:^|\[|[-_])(?:AE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ae[-_]?\d+)|[ \t]AE[-_ ]?\d+|(?:^|[^A-Za-z])(?:[dD][uU][bB][aA][iI])(?:$|[^A-Za-z])|阿联酋|阿聯酋|迪拜|🇦🇪|(?:^|\[|[-_])IE(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][rR][eE][lL][aA][nN][dD]|[dD][uU][bB][lL][iI][nN])(?:$|[^A-Za-z])|爱尔兰|愛爾蘭|都柏林|🇮🇪|(?:^|\[|[-_])AT(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[aA][uU][sS][tT][rR][iI][aA]|[vV][iI][eE][nN][nN][aA])(?:$|[^A-Za-z])|奥地利|奧地利|维也纳|維也納|🇦🇹|(?:^|\[|[-_])PT(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[pP][oO][rR][tT][uU][gG][aA][lL]|[lL][iI][sS][bB][oO][nN])(?:$|[^A-Za-z])|葡萄牙|里斯本|🇵🇹|(?:^|\[|[-_])(?:ZA(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|za[-_]?\d+)|[ \t]ZA[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][oO][uU][tT][hH][ _-]?[aA][fF][rR][iI][cC][aA])(?:$|[^A-Za-z])|南非|约翰内斯堡|🇿🇦|(?:^|\[|[-_])CL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[cC][hH][iI][lL][eE])(?:$|[^A-Za-z])|智利|圣地亚哥|🇨🇱|(?:^|\[|[-_])IL(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[iI][sS][rR][aA][eE][lL])(?:$|[^A-Za-z])|以色列|🇮🇱|(?:^|\[|[-_])EG(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[eE][gG][yY][pP][tT])(?:$|[^A-Za-z])|埃及|开罗|🇪🇬|(?:^|\[|[-_])(?:UA(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ua[-_]?\d+)|[ \t]UA[-_ ]?\d+|(?:^|[^A-Za-z])(?:[uU][kK][rR][aA][iI][nN][eE])(?:$|[^A-Za-z])|乌克兰|烏克蘭|🇺🇦|(?:^|\[|[-_])(?:RU(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|ru[-_]?\d+)|[ \t]RU[-_ ]?\d+|(?:^|[^A-Za-z])(?:[rR][uU][sS][sS][iI][aA]|[mM][oO][sS][cC][oO][wW])(?:$|[^A-Za-z])|俄罗斯|俄羅斯|莫斯科|伯力|圣彼得堡|🇷🇺|(?:^|\[|[-_])MO(?:\d|\]|[-_](?:\d|[A-Za-z]{2,}))|(?:^|[^A-Za-z])(?:[mM][aA][cC][aA][uU]|[mM][aA][cC][aA][oO])(?:$|[^A-Za-z])|澳门|澳門|🇲🇴|^[ \t]*(?:DE|FR|CA|AU|MY|IN|NL|IT|ES|FI|NO|SE|CH|PL|PH|VN|TR|AR|BR|TH|ID|AE|IE|AT|PT|ZA|CL|IL|EG|UA|RU|MO)[ -][0-9]+(?:$|[^A-Za-z0-9])'
+    exclude-filter: *regionExclude
+    interval: -1
+  # 按名称匹配美/新/日/台/韩/英后测速，不验证真实出口；混合标签可能匹配，空组由首项 REJECT-DROP 兜底。
+  - name: '⚡ 解锁自动'
+    type: url-test
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Auto.png'
+    proxies:
+      - 'REJECT-DROP'
+    use:
+      - subscription
+    filter: '(?:^|\[|[-_])(?:US(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|us[-_]?\d+)|[ \t]US[-_ ]?\d+|[uU]\.[sS]\.|(?:^|[^A-Za-z])(?:[uU][sS][aA]|[uU][nN][iI][tT][eE][dD][ _-]?[sS][tT][aA][tT][eE][sS]|[lL][oO][sS][ _-]?[aA][nN][gG][eE][lL][eE][sS]|[sS][aA][nN][ _-]?[jJ][oO][sS][eE]|[nN][eE][wW][ _-]?[yY][oO][rR][kK]|[sS][eE][aA][tT][tT][lL][eE]|[dD][aA][lL][lL][aA][sS]|[cC][hH][iI][cC][aA][gG][oO]|[sS][iI][lL][iI][cC][oO][nN])(?:$|[^A-Za-z])|美国|美國|洛杉矶|洛杉磯|硅谷|西雅图|西雅圖|圣何塞|聖何塞|达拉斯|達拉斯|芝加哥|纽约|紐約|德州|德克萨斯|得州|夏威夷|内华达|內華達|亚利桑那|亞利桑那|犹他|猶他|科罗拉多|科羅拉多|佛罗里达|佛羅里達|阿拉斯加|新墨西哥|加利福尼亚|加利福尼亞|🇺🇸|(?:^|\[|[-_])(?:SG(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|sg[-_]?\d+)|[ \t]SG[-_ ]?\d+|(?:^|[^A-Za-z])(?:[sS][iI][nN][gG][aA][pP][oO][rR][eE])(?:$|[^A-Za-z])|新加坡|狮城|獅城|🇸🇬|(?:^|\[|[-_])(?:JP(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|jp[-_]?\d+)|[ \t]JP[-_ ]?\d+|(?:^|[^A-Za-z])(?:[jJ][aA][pP][aA][nN]|[tT][oO][kK][yY][oO]|[oO][sS][aA][kK][aA])(?:$|[^A-Za-z])|日本|东京|東京|大阪|横滨|橫濱|川崎|名古屋|福冈|福岡|札幌|京都|神户|神戶|仙台|广岛|廣島|熊本|冲绳|沖繩|新潟|🇯🇵|(?:^|\[|[-_])(?:TW(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|tw[-_]?\d+)|[ \t]TW[-_ ]?\d+|(?:^|[^A-Za-z])(?:[tT][aA][iI][wW][aA][nN]|[tT][aA][iI][pP][eE][iI]|[tT][aA][iI][bB][eE][iI])(?:$|[^A-Za-z])|台湾|臺灣|台北|高雄|新北|彰化|台中|臺中|台南|臺南|桃园|桃園|新竹|基隆|宜兰|宜蘭|花莲|花蓮|嘉义|嘉義|🇹🇼|(?:^|\[|[-_])(?:KR(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|kr[-_]?\d+)|[ \t]KR[-_ ]?\d+|(?:^|[^A-Za-z])(?:[kK][oO][rR][eE][aA]|[sS][oO][uU][tT][hH][ _-]?[kK][oO][rR][eE][aA]|[sS][eE][oO][uU][lL]|[bB][uU][sS][aA][nN])(?:$|[^A-Za-z])|韩国|韓國|首尔|首爾|釜山|春川|仁川|大邱|光州|大田|蔚山|水原|济州|濟州|🇰🇷|(?:^|\[|[-_])(?:UK(?:\d|\]|[-_](?:\d|[A-Za-z]{2,})| \d)|uk[-_]?\d+)|[ \t]UK[-_ ]?\d+|(?:^|\[|【|[-_])(?:GB(?:\d|\]|】|[-_](?:\d|[A-Za-z]{2,}))|gb[-_]?\d+)|[^0-9A-Za-z\s　.(/:：][ \t]+GB(?:[-_ ]?\d{1,2}(?:$|[^0-9A-Za-z])|[-_ ][A-Za-z]{2,})|(?:^|[^A-Za-z])(?:[uU][nN][iI][tT][eE][dD][ _-]?[kK][iI][nN][gG][dD][oO][mM]|[bB][rR][iI][tT][aA][iI][nN]|[eE][nN][gG][lL][aA][nN][dD]|[lL][oO][nN][dD][oO][nN])(?:$|[^A-Za-z])|英国|英國|伦敦|倫敦|🇬🇧|(?:^\s*|[\[【(（|｜]|[^0-9\s./:：(（][ \t]+)[Gg][Bb](?:[ _-]?[0-9]{1,2}|[-_][0-9]+)(?:$|[^A-Za-z0-9])|(?:^|[^A-Za-z0-9])[Jj][Pp](?:[ _-]?[0-9]+|[-_][A-Za-z]{2,}(?:[-_][A-Za-z0-9]+)*|[ \t]*[|｜][ \t]*[0-9]+)(?:$|[^A-Za-z0-9])|(?:^|[^A-Za-z0-9])(?:US|[Ss][Gg][Pp]?|[Jj][Pp][Nn]?|[Tt][Ww]|[Kk][Rr]|[Uu][Kk])(?:$|[^A-Za-z]|[0-9])|^\s*[Gg][Bb](?:$|[-_][A-Za-z]$)'
+    exclude-filter: '剩余|剩餘|(?:已用|可用|总|總|重置)流量|流量[\s　]*(?:[:：]|[0-9０-９.．]+[\s　]*[KkMmGgTt]|重置|不足|已用|已耗|用尽|用盡|耗尽|耗盡|清零|统计|統計|查询|查詢|余额|餘額)|官网|官網|到期|过期|過期|客服|订阅|訂閱|套餐|续费|續費|邀请|邀請|返利|通知|教程|邮箱|郵箱|工单|工單|频道\s*[@：:]|頻道\s*[@：:]|有效期|收藏本站|无法连接|無法連接|[Nn][Oo][Rr][Tt][Hh][ _-]*[Kk][Oo][Rr][Ee][Aa]|朝鲜|朝鮮|公告|🇰🇵|游戏|遊戲|🎮|[Gg][Aa][Mm](?:[Ee][Ss]?|[Ii][Nn][Gg])|高倍率|校园|校園|(?:倍率[\s　:：=]*|(?:^|[^A-Za-z0-9０-９.．])[xX×ｘＸ]|(?:^[\s　]*|[^A-Za-z0-9０-９.．\s　]|[^0-9０-９.．\s　][\s　]+|(?:^|[^0-9０-９.．])(?:[0０][1-3１-３]|[0０]*(?:(?:[4-9４-９]|[1-9１-９][0-9０-９]+)(?:[.．][0-9０-９]+)?|[3３][.．][0０]*[1-9１-９][0-9０-９]*))[\s　]+)[xX×ｘＸ][\s　]+)[0０]*(?:(?:[4-9４-９]|[1-9１-９][0-9０-９]+)(?:[.．][0-9０-９]+)?|[3３][.．][0０]*[1-9１-９][0-9０-９]*)(?:$|[^0-9０-９.．A-Za-z]|[Vv][Ii][Pp]|[Ii][Ee][Pp][Ll])|(?:^|[^0-9０-９.．])[0０]*(?:(?:[4-9４-９]|[1-9１-９][0-9０-９]+)(?:[.．][0-9０-９]+)?|[3３][.．][0０]*[1-9１-９][0-9０-９]*)(?:[\s　]*倍(?:$|[^率]|率[\s　]*(?:$|[^0-9０-９.．:：=\s　]))|[xX×ｘＸ](?:$|[^0-9０-９])|[\s　]+[xX×ｘＸ](?:[\s　]*(?:$|[^0-9０-９.．\s　])|[\s　]+[0０][1-3１-３](?:$|[^0-9０-９.．A-Za-z])))|(?:^|[^A-Za-z0-9])(?:[Mm][Oo]|[Rr][Uu][Ss]?)(?:$|[^A-Za-z])|澳门|澳門|🇲🇴|[Mm][Aa][Cc][Aa][UuOo]|俄罗斯|俄羅斯|莫斯科|伯力|圣彼得堡|🇷🇺|[Rr][Uu][Ss][Ss][Ii][Aa]|[Mm][Oo][Ss][Cc][Oo][Ww]|(?:^|[^A-Za-z0-9])[Hh][Kk][Gg]?(?:$|[^A-Za-z])|香港|深港|沪港|广港|京港|🇭🇰|[Hh][Oo][Nn][Gg][ _-]?[Kk][Oo][Nn][Gg]'
+    lazy: true
+    interval: 600
+    tolerance: 100
+  # 首项解锁自动；可手选地区或 REJECT，REJECT 不会自动接管空组。
+  - name: '🔐 解锁安全兜底'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Final.png'
+    proxies:
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+
+  # ============ 服务组（顺序取自脚本 PREFERRED_ORDER） ============
+  - name: '🧩 验证与语音'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Available_1.png'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🤖 ChatGPT'
+      - '✨ Gemini'
+      - '🧠 Claude'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+  - name: '📹 油管视频'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/YouTube.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '🎥 奈飞视频'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Netflix.png'
+    proxies:
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - 'DIRECT'
+  - name: '🏰 迪士尼+'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Disney+.png'
+    proxies:
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - 'DIRECT'
+  - name: '🍿 Emby媒体'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Emby.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '🎵 Spotify'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Spotify.png'
+    proxies:
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇺🇸 美国'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - 'DIRECT'
+  - name: '📱 TikTok'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/TikTok.png'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇰🇷 韩国'
+      - '🇺🇸 美国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+  - name: '🎮 Twitch'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Twitch.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+
+  - name: '🤖 ChatGPT'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/Ti/ChatGPT.png'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+  - name: '✨ Gemini'
+    type: select
+    icon: 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/google-gemini.png'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+
+  - name: '🧠 Claude'
+    type: select
+    icon: 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/anthropic.png'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+  - name: '🚀 Grok'
+    type: select
+    icon: 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/grok.png'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+
+  - name: '🤖 Copilot'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Microsoft.png'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - 'REJECT'
+  - name: 'Ⓜ️ 微软服务'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Microsoft.png'
+    proxies:
+      - 'DIRECT'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+
+  - name: '☁️ OneDrive'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/OneDrive.png'
+    proxies:
+      - 'DIRECT'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+  - name: '📧 Outlook'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/Ti/Outlook.png'
+    proxies:
+      - 'DIRECT'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+
+  - name: '🔍 谷歌服务'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/Ti/Google.PNG'
+    proxies:
+      - '🔐 解锁安全兜底'
+      - '⚡ 解锁自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - 'DIRECT'
+  - name: '🍏 苹果服务'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Apple_2.png'
+    proxies:
+      - 'DIRECT'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+  - name: '☁️ iCloud'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/iCloud.png'
+    proxies:
+      - 'DIRECT'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+  - name: '📦 亚马逊'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Amazon.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '👥 Meta服务'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/Ti/Meta.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '🐦 X (推特)'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/X.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇸🇬 新加坡'
+      - '🇺🇸 美国'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '💬 WhatsApp'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/Ti/WhatsApp.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇹🇼 台湾'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '✈️ 电报消息'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Telegram.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇹🇼 台湾'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '💬 LINE'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Line.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇸🇬 新加坡'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '🐙 GitHub'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/GitHub.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇭🇰 香港'
+      - '🇺🇸 美国'
+      - '🇹🇼 台湾'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '🎨 Pixiv'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Media.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '💼 领英'
+    type: select
+    icon: 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/linkedin.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇸🇬 新加坡'
+      - '🇺🇸 美国'
+      - '🇬🇧 英国'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  - name: '🗂️ PikPak'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Available.png'
+    proxies:
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - 'DIRECT'
+  - name: '⚡ 网络测速'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Speedtest.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+  # ============ 苹果推送 ============
+  # 🍎 苹果推送首项为 DIRECT；可手动选 APNs 代理兜底（首项全球自动），不会自动切换。
+  - name: '📡 APNs 代理兜底'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Apple_2.png'
+    proxies:
+      - '🌐 全球自动'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🇭🇰 香港'
+
+  - name: '🍎 苹果推送'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Apple_2.png'
+    proxies:
+      - 'DIRECT'
+      - '📡 APNs 代理兜底'
+      - '🇯🇵 日本'
+      - '🇸🇬 新加坡'
+      - '🇹🇼 台湾'
+      - '🇺🇸 美国'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🇭🇰 香港'
+      - '🚀 节点选择'
+  # ============ 漏网流量兜底（仅 MATCH 落点） ============
+  - name: '🛡️ 兜底策略'
+    type: select
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/Final.png'
+    proxies:
+      - '🚀 节点选择'
+      - '🌐 全球自动'
+      - '🇺🇸 美国'
+      - '🇸🇬 新加坡'
+      - '🇯🇵 日本'
+      - '🇹🇼 台湾'
+      - '🇭🇰 香港'
+      - '🇰🇷 韩国'
+      - '🇬🇧 英国'
+      - '🌍 其他地区'
+      - '🖥️ 全部节点'
+      - 'DIRECT'
+
+rule-providers:
+  # 全部走 jsDelivr CDN；ghfast.top 并发下载实测 429 已弃用，其域名仍在 DNS 里放行，便于日后换回
+  Apple_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Apple_Domain.mrs'
+    interval: 86400
+    path: './rules/Apple_Domain.mrs'
+
+  iCloud:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/iCloud.mrs'
+    interval: 86400
+    path: './rules/iCloud.mrs'
+
+  AdvertisingLite_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/AdvertisingLite_Domain.mrs'
+    interval: 86400
+    path: './rules/AdvertisingLite_Domain.mrs'
+
+  ChinaMax_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/ChinaMax_Domain.mrs'
+    interval: 86400
+    path: './rules/ChinaMax_Domain.mrs'
+  ChinaMax_IP:
+    behavior: ipcidr
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/ChinaMax_IP.mrs'
+    interval: 86400
+    path: './rules/ChinaMax_IP.mrs'
+
+  Microsoft:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Microsoft.mrs'
+    interval: 86400
+    path: './rules/Microsoft.mrs'
+
+  Copilot_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Copilot_Domain.mrs'
+    interval: 86400
+    path: './rules/Copilot_Domain.mrs'
+  # 注：上游 Emby_Domain.mrs 源文件误用单点前缀（仅匹配子域不匹配当前域名），此处保持使用 +. 语法编译的 Emby.mrs
+  Emby:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Emby.mrs'
+    interval: 86400
+    path: './rules/Emby.mrs'
+
+  Grok_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Grok_Domain.mrs'
+    interval: 86400
+    path: './rules/Grok_Domain.mrs'
+
+  Pixiv_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Pixiv_Domain.mrs'
+    interval: 86400
+    path: './rules/Pixiv_Domain.mrs'
+
+  LinkedIn_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/LinkedIn_Domain.mrs'
+    interval: 86400
+    path: './rules/LinkedIn_Domain.mrs'
+  YouTube_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/YouTube_Domain.mrs'
+    interval: 86400
+    path: './rules/YouTube_Domain.mrs'
+
+  Netflix_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Netflix_Domain.mrs'
+    interval: 86400
+    path: './rules/Netflix_Domain.mrs'
+
+  Netflix_IP:
+    behavior: ipcidr
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Netflix_IP.mrs'
+    interval: 86400
+    path: './rules/Netflix_IP.mrs'
+  Spotify_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Spotify_Domain.mrs'
+    interval: 86400
+    path: './rules/Spotify_Domain.mrs'
+
+  TikTok_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/TikTok_Domain.mrs'
+    interval: 86400
+    path: './rules/TikTok_Domain.mrs'
+
+  OpenAI_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/OpenAI_Domain.mrs'
+    interval: 86400
+    path: './rules/OpenAI_Domain.mrs'
+  Google_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Google_Domain.mrs'
+    interval: 86400
+    path: './rules/Google_Domain.mrs'
+
+  Amazon_Domain:
+    behavior: domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/kiki-rgb-00/kiki@main/MRS/Amazon_Domain.mrs'
+    interval: 86400
+    path: './rules/Amazon_Domain.mrs'
+
+rules:
+  # 私网 / 本地地址直连
+  - 'DOMAIN-SUFFIX,local,DIRECT'
+  - 'DOMAIN-SUFFIX,lan,DIRECT'
+  - 'DOMAIN-SUFFIX,home.arpa,DIRECT'
+  - 'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve'
+  - 'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve'
+  - 'IP-CIDR,172.16.0.0/12,DIRECT,no-resolve'
+  - 'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve'
+  - 'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve'
+  - 'IP-CIDR,169.254.0.0/16,DIRECT,no-resolve'
+  - 'IP-CIDR,224.0.0.0/4,DIRECT,no-resolve'
+  - 'IP-CIDR6,::1/128,DIRECT,no-resolve'
+  - 'IP-CIDR6,fe80::/10,DIRECT,no-resolve'
+  - 'IP-CIDR6,fc00::/7,DIRECT,no-resolve'
+  - 'IP-CIDR6,ff00::/8,DIRECT,no-resolve'
+  - 'GEOIP,LAN,DIRECT,no-resolve'
+  - 'DST-PORT,123,DIRECT'
+  - 'DOMAIN,captive.apple.com,DIRECT'
+  - 'DOMAIN-SUFFIX,msftconnecttest.com,DIRECT'
+  - 'DOMAIN-SUFFIX,msftncsi.com,DIRECT'
+  - 'DOMAIN-SUFFIX,alidns.com,DIRECT'
+  - 'DOMAIN-SUFFIX,doh.pub,DIRECT'
+  - 'DOMAIN-SUFFIX,dns.qq.com,DIRECT'
+  # 精确放行易被广告规则误杀的业务功能域名（不含广告 SDK，正常国内域名由末尾 ChinaMax_Domain 直连）
+  - 'DOMAIN,ynuf.alipay.com,DIRECT'
+  - 'DOMAIN-SUFFIX,sobot.com,DIRECT'
+  - 'DOMAIN,m.suning.com,DIRECT'
+  - 'DOMAIN,s3.pstatp.com,DIRECT'
+
+  # APNs 必须排在广告规则集之前，避免推送被 REJECT 误杀（域名类规则）
+  - 'DOMAIN-SUFFIX,push.apple.com,🍎 苹果推送'
+  - 'DOMAIN-SUFFIX,push-apple.com.akadns.net,🍎 苹果推送'
+  - 'DOMAIN-KEYWORD,push.apple.com.edgekey.net,🍎 苹果推送'
+  - 'IP-CIDR,17.249.0.0/16,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR,17.252.0.0/16,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR,17.57.144.0/22,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR,17.188.128.0/18,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR,17.188.20.0/23,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR6,2620:149:a44::/48,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR6,2403:300:a42::/48,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR6,2403:300:a51::/48,🍎 苹果推送,no-resolve'
+  - 'IP-CIDR6,2a01:b740:a42::/48,🍎 苹果推送,no-resolve'
+
+  # 广告硬拦与规则集（必须排在 Google / Apple / Amazon 宽规则之前）
+  - 'DOMAIN-SUFFIX,googleadservices.com,REJECT'
+  - 'DOMAIN-SUFFIX,googlesyndication.com,REJECT'
+  - 'DOMAIN-SUFFIX,googletagmanager.com,REJECT'
+  - 'DOMAIN-SUFFIX,googletagservices.com,REJECT'
+  - 'DOMAIN-SUFFIX,doubleclick.net,REJECT'
+  - 'DOMAIN-SUFFIX,adservice.google.com,REJECT'
+  - 'DOMAIN-SUFFIX,amazon-adsystem.com,REJECT'
+  - 'DOMAIN-SUFFIX,iadsdk.apple.com,REJECT'
+  - 'DOMAIN-SUFFIX,iad.apple.com,REJECT'
+  - 'DOMAIN-SUFFIX,ad.zijieapi.com,REJECT'
+  - 'DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT'
+  - 'DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT'
+  - 'DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT'
+  - 'DOMAIN-SUFFIX,ads.byteoversea.com,REJECT'
+  - 'DOMAIN,log.snssdk.com,REJECT'
+  - 'DOMAIN,mon.snssdk.com,REJECT'
+  - 'DOMAIN,bds.snssdk.com,REJECT'
+  - 'DOMAIN,extlog.snssdk.com,REJECT'
+  # 仅提前 IP 检测、ChatGPT Sentry 与 PikPak 已确认被广告集拦截的规则。
+  - 'DOMAIN,whoami.akamai.net,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,hub5pn.wap.sandai.net,🗂️ PikPak'
+  - 'DOMAIN,o207216.ingest.sentry.io,🤖 ChatGPT'
+  - 'DOMAIN,o33249.ingest.sentry.io,🤖 ChatGPT'
+  - 'RULE-SET,AdvertisingLite_Domain,REJECT'
+
+  # 字节跳动（抖音 / 今日头条）国内核心域名直连保护：必须排在 TikTok_Domain 之前，
+  # 防止 ib.snssdk.com / abtest-ch.snssdk.com 等国内域名被 TikTok_Domain 抢走
+  - 'DOMAIN-SUFFIX,douyin.com,DIRECT'
+  - 'DOMAIN-SUFFIX,snssdk.com,DIRECT'
+  - 'DOMAIN-SUFFIX,amemv.com,DIRECT'
+  - 'DOMAIN-SUFFIX,zijieapi.com,DIRECT'
+  - 'DOMAIN-SUFFIX,bdurl.net,DIRECT'
+  - 'DOMAIN-SUFFIX,pstatp.com,DIRECT'
+  - 'DOMAIN-SUFFIX,byteimg.com,DIRECT'
+  - 'DOMAIN-SUFFIX,ixigua.com,DIRECT'
+  - 'DOMAIN-SUFFIX,bytedance.net,DIRECT'
+  - 'DOMAIN-SUFFIX,bytegecko.com,DIRECT'
+  - 'DOMAIN-SUFFIX,douyinpic.com,DIRECT'
+  - 'DOMAIN-SUFFIX,douyinstatic.com,DIRECT'
+  - 'DOMAIN-SUFFIX,douyinvod.com,DIRECT'
+  - 'DOMAIN-SUFFIX,douyincdn.com,DIRECT'
+  # 微信 / QQ 防上游规则集误伤直连保护
+  - 'DOMAIN-SUFFIX,wechat.com,DIRECT'
+  - 'DOMAIN-SUFFIX,qq.com,DIRECT'
+  # 防泄漏检测（APNs 规则已在广告规则集之前）
+  - 'DOMAIN-SUFFIX,browserleaks.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,browserleaks.net,🚀 节点选择'
+  - 'DOMAIN,whatismyip.akamai.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,surfshark.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,aicoin.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,coinbase.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,binance.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,kraken.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,crypto.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,okx.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,bybit.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,bitget.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,gemini.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,metamask.io,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,phantom.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,trustwallet.com,🚀 节点选择'
+  - 'DOMAIN-SUFFIX,ledger.com,🚀 节点选择'
+  # Pixiv / 领英：手写域名兜底
+  - 'DOMAIN-SUFFIX,pixiv.net,🎨 Pixiv'
+  - 'DOMAIN-SUFFIX,pximg.net,🎨 Pixiv'
+  - 'DOMAIN-SUFFIX,pixiv.me,🎨 Pixiv'
+  - 'RULE-SET,Pixiv_Domain,🎨 Pixiv'
+  - 'DOMAIN-SUFFIX,linkedin.com,💼 领英'
+  - 'DOMAIN-SUFFIX,licdn.com,💼 领英'
+  - 'DOMAIN-SUFFIX,lnkd.in,💼 领英'
+  - 'RULE-SET,LinkedIn_Domain,💼 领英'
+  - 'DOMAIN-SUFFIX,youtube.com,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.co.uk,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.de,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.fr,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.co.jp,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.com.au,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.ca,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.in,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.com.br,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.co.kr,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.it,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.es,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.nl,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.com.mx,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.com.hk,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.com.tw,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtu.be,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube-nocookie.com,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtubei.googleapis.com,📹 油管视频'
+  - 'DOMAIN-SUFFIX,youtube.googleapis.com,📹 油管视频'
+  - 'DOMAIN-SUFFIX,ytimg.com,📹 油管视频'
+  - 'DOMAIN-SUFFIX,googlevideo.com,📹 油管视频'
+  - 'DOMAIN-SUFFIX,ggpht.com,📹 油管视频'
+  # 这两条保留谷歌服务分流，需早于同样包含它们的 YouTube 规则集。
+  - 'DOMAIN-SUFFIX,gvt1.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,gvt2.com,🔍 谷歌服务'
+  - 'RULE-SET,YouTube_Domain,📹 油管视频'
+  - 'DOMAIN-SUFFIX,netflix.com,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,netflix.net,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,netflix.ca,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,nflxext.com,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,nflximg.com,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,nflximg.net,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,nflxsearch.net,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,nflxso.net,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,nflxvideo.net,🎥 奈飞视频'
+  - 'RULE-SET,Netflix_Domain,🎥 奈飞视频'
+  - 'RULE-SET,Netflix_IP,🎥 奈飞视频,no-resolve'
+  - 'DOMAIN-KEYWORD,apiproxy-device-prod-nlb-,🎥 奈飞视频'
+  - 'DOMAIN-KEYWORD,dualstack.apiproxy-,🎥 奈飞视频'
+  - 'DOMAIN-KEYWORD,dualstack.ichnaea-web-,🎥 奈飞视频'
+  - 'DOMAIN-KEYWORD,netflixdnstest,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,netflixinvestor.com,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,netflixtechblog.com,🎥 奈飞视频'
+  - 'DOMAIN,netflix.com.edgesuite.net,🎥 奈飞视频'
+  - 'DOMAIN-SUFFIX,disneyplus.com,🏰 迪士尼+'
+  - 'DOMAIN-SUFFIX,disney-plus.net,🏰 迪士尼+'
+  - 'DOMAIN-SUFFIX,dssott.com,🏰 迪士尼+'
+  - 'DOMAIN-SUFFIX,dssedge.com,🏰 迪士尼+'
+  - 'DOMAIN-SUFFIX,bamgrid.com,🏰 迪士尼+'
+  - 'DOMAIN-SUFFIX,emby.media,🍿 Emby媒体'
+  - 'DOMAIN-SUFFIX,mb3admin.com,🍿 Emby媒体'
+  - 'RULE-SET,Emby,🍿 Emby媒体'
+  - 'DOMAIN-SUFFIX,spotify.com,🎵 Spotify'
+  - 'DOMAIN-SUFFIX,spotifycdn.com,🎵 Spotify'
+  - 'DOMAIN-SUFFIX,spotifycdn.net,🎵 Spotify'
+  - 'DOMAIN-SUFFIX,spotify.link,🎵 Spotify'
+  - 'DOMAIN-SUFFIX,scdn.co,🎵 Spotify'
+  - 'DOMAIN-KEYWORD,spotify-com.akamaized.net,🎵 Spotify'
+  - 'RULE-SET,Spotify_Domain,🎵 Spotify'
+  - 'DOMAIN-SUFFIX,tiktok.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,tiktokcdn.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,tiktokcdn-us.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,tiktokv.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,tiktokd.org,📱 TikTok'
+  - 'DOMAIN-SUFFIX,tiktokw.us,📱 TikTok'
+  - 'DOMAIN-SUFFIX,tiktokv.us,📱 TikTok'
+  - 'DOMAIN-SUFFIX,ttwstatic.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,isnssdk.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,ttlivecdn.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,ibytedtos.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,ibyteimg.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,byteoversea.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,muscdn.com,📱 TikTok'
+  - 'DOMAIN-SUFFIX,musical.ly,📱 TikTok'
+  - 'DOMAIN-SUFFIX,trae.ai,🚀 节点选择'
+  - 'RULE-SET,TikTok_Domain,📱 TikTok'
+  - 'DOMAIN-SUFFIX,twitch.tv,🎮 Twitch'
+  - 'DOMAIN-SUFFIX,twitchcdn.net,🎮 Twitch'
+  - 'DOMAIN-SUFFIX,jtvnw.net,🎮 Twitch'
+  - 'DOMAIN-SUFFIX,ttvnw.net,🎮 Twitch'
+  - 'DOMAIN-SUFFIX,twitchsvc.net,🎮 Twitch'
+  - 'DOMAIN-SUFFIX,ext-twitch.tv,🎮 Twitch'
+  - 'DOMAIN-SUFFIX,chatgpt.com,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,chat.com,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,openai.com,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,openai.org,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,sora.com,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,oaistatic.com,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,oaiusercontent.com,🤖 ChatGPT'
+  - 'DOMAIN,cdn.openaimerge.com,🤖 ChatGPT'
+  - 'DOMAIN,cdn.workos.com,🧩 验证与语音'
+  - 'DOMAIN,forwarder.workos.com,🧩 验证与语音'
+  - 'DOMAIN,images.workoscdn.com,🧩 验证与语音'
+  - 'DOMAIN,workos.imgix.net,🧩 验证与语音'
+  - 'DOMAIN,setup.workos.com,🧩 验证与语音'
+  - 'DOMAIN,ct.sendgrid.net,🧩 验证与语音'
+  - 'DOMAIN-SUFFIX,oaistatsig.com,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,intercomcdn.com,🧩 验证与语音'
+  - 'DOMAIN,rum.browser-intake-datadoghq.com,🧩 验证与语音'
+  - 'DOMAIN,challenges.cloudflare.com,🧩 验证与语音'
+  - 'DOMAIN-SUFFIX,livekit.cloud,🧩 验证与语音'
+  - 'DOMAIN-SUFFIX,featuregates.org,🧩 验证与语音'
+  - 'DOMAIN-SUFFIX,statsigapi.net,🧩 验证与语音'
+  - 'DOMAIN,api.statsig.com,🧩 验证与语音'
+  - 'DOMAIN-SUFFIX,auth0.com,🧩 验证与语音'
+  - 'RULE-SET,OpenAI_Domain,🤖 ChatGPT'
+  - 'DOMAIN-SUFFIX,gemini.google.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,aistudio.google.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,deepmind.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,deepmind.google,✨ Gemini'
+  - 'DOMAIN-SUFFIX,gemini.googleusercontent.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,makersuite.google.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,generativelanguage.googleapis.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,aiplatform.googleapis.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,geller-pa.googleapis.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,notebooklm.google.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,notebooklm.google,✨ Gemini'
+  - 'DOMAIN-SUFFIX,labs.google,✨ Gemini'
+  - 'DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,bard.google.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,accounts.google.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,myaccount.google.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,claude.ai,🧠 Claude'
+  - 'DOMAIN-SUFFIX,claude.com,🧠 Claude'
+  - 'DOMAIN-SUFFIX,anthropic.com,🧠 Claude'
+  - 'DOMAIN-SUFFIX,anthropic.io,🧠 Claude'
+  - 'DOMAIN-SUFFIX,claudeusercontent.com,🧠 Claude'
+  - 'DOMAIN-SUFFIX,claudeusercontent.com.cdn.cloudflare.net,🧠 Claude'
+  - 'DOMAIN-SUFFIX,grok.com,🚀 Grok'
+  - 'DOMAIN-SUFFIX,x.ai,🚀 Grok'
+  - 'RULE-SET,Grok_Domain,🚀 Grok'
+  - 'DOMAIN,login.live.com,Ⓜ️ 微软服务'
+  - 'DOMAIN,login.microsoftonline.com,Ⓜ️ 微软服务'
+  - 'RULE-SET,Copilot_Domain,🤖 Copilot'
+  - 'DOMAIN-SUFFIX,githubcopilot.com,🤖 Copilot'
+  - 'DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,🤖 Copilot'
+  - 'DOMAIN-SUFFIX,copilot-telemetry.githubusercontent.com,🤖 Copilot'
+  - 'DOMAIN-SUFFIX,1drv.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,1drv.ms,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,livefilestore.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,microsoftpersonalcontent.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,oneclient.sfx.ms,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,onedrive.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,onedrive.co,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,onedrive.co.uk,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,onedrive.eu,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,onedrive.live.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,onedrive.net,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,onedrive.org,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,photos.live.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,skydrive.wns.windows.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,storage.live.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,storage.msn.com,☁️ OneDrive'
+  - 'DOMAIN-SUFFIX,acompli.com,📧 Outlook'
+  - 'DOMAIN-SUFFIX,acompli.net,📧 Outlook'
+  - 'DOMAIN-SUFFIX,hotmail.com,📧 Outlook'
+  - 'DOMAIN-SUFFIX,hotmail.co,📧 Outlook'
+  - 'DOMAIN-SUFFIX,hotmail.eu,📧 Outlook'
+  - 'DOMAIN-SUFFIX,hotmail.net,📧 Outlook'
+  - 'DOMAIN-SUFFIX,hotmail.org,📧 Outlook'
+  - 'DOMAIN-SUFFIX,outlook.cn,📧 Outlook'
+  - 'DOMAIN-SUFFIX,outlook.com,📧 Outlook'
+  - 'DOMAIN-SUFFIX,outlookgroups.ms,📧 Outlook'
+  - 'DOMAIN-SUFFIX,outlookmobile.com,📧 Outlook'
+  - 'DOMAIN-SUFFIX,microsoftemail.com,📧 Outlook'
+  - 'DOMAIN-SUFFIX,apple.com.akadns.net,🍏 苹果服务'
+  - 'DOMAIN-SUFFIX,itunes-apple.com.akadns.net,🍏 苹果服务'
+  - 'DOMAIN-SUFFIX,ls-apple.com.akadns.net,🍏 苹果服务'
+  - 'DOMAIN-SUFFIX,apple.com.edgekey.net.globalredir.akadns.net,🍏 苹果服务'
+  - 'DOMAIN-SUFFIX,icloud.com.akadns.net,☁️ iCloud'
+  - 'DOMAIN,e16991.b.akamaiedge.net,🍏 苹果服务'
+  - 'DOMAIN,ls.apple.com.edgesuite.net,🍏 苹果服务'
+  - 'DOMAIN,appldnld.apple.com.edgesuite.net,🍏 苹果服务'
+  - 'RULE-SET,Microsoft,Ⓜ️ 微软服务'
+  - 'DOMAIN,mask.icloud.com,☁️ iCloud'
+  - 'DOMAIN,mask-h2.icloud.com,☁️ iCloud'
+  - 'DOMAIN,mask-api.icloud.com,☁️ iCloud'
+  - 'DOMAIN,probe.icloud.com,☁️ iCloud'
+  - 'DOMAIN,pong.icloud.com,☁️ iCloud'
+  - 'DOMAIN,metrics.icloud.com,☁️ iCloud'
+  - 'DOMAIN-SUFFIX,apple-dns.net,☁️ iCloud'
+  - 'RULE-SET,iCloud,☁️ iCloud'
+  - 'RULE-SET,Apple_Domain,🍏 苹果服务'
+  - 'DOMAIN-SUFFIX,amazon.com,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.co.uk,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.de,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.fr,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.it,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.es,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.co.jp,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.ca,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.com.au,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.in,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.com.mx,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.com.br,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.nl,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.pl,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.se,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.sg,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.ae,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.sa,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.com.tr,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.eg,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazon.co.za,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,images-amazon.com,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,ssl-images-amazon.com,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,media-amazon.com,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazonpay.com,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazonpay.in,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,amazonpay.com.br,📦 亚马逊'
+  - 'RULE-SET,Amazon_Domain,📦 亚马逊'
+  - 'DOMAIN-SUFFIX,gmail.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,colab.googleusercontent.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,googleusercontent.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,gstatic.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,colab.research.google.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,developerprofiles-pa.googleapis.com,✨ Gemini'
+  - 'DOMAIN-SUFFIX,googleapis.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,withgoogle.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.co.jp,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.hk,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.tw,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.co.uk,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.de,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.fr,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.sg,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.au,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.ca,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.co.kr,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.co.in,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.it,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.es,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.nl,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.br,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.mx,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.ch,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.se,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.no,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.fi,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.pl,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.ph,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.vn,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,google.com.my,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,goo.gl,🔍 谷歌服务'
+  - 'RULE-SET,Google_Domain,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,g.co,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,android.com,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,recaptcha.net,🔍 谷歌服务'
+  - 'DOMAIN-SUFFIX,whatsapp.com,💬 WhatsApp'
+  - 'DOMAIN-SUFFIX,whatsapp.net,💬 WhatsApp'
+  - 'DOMAIN-SUFFIX,wa.me,💬 WhatsApp'
+  - 'DOMAIN-SUFFIX,whatsapp.org,💬 WhatsApp'
+  - 'DOMAIN-SUFFIX,whatsapp.biz,💬 WhatsApp'
+  - 'DOMAIN-SUFFIX,whatsapp.info,💬 WhatsApp'
+  - 'DOMAIN-SUFFIX,facebook.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,facebook.net,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,fbcdn.net,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,fbsbx.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,fb.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,facebook-hardware.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,fb.me,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,fb.gg,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,fbcdn.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,instagram.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,cdninstagram.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,instagram.net,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,ig.me,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,threads.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,threads.net,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,threadsusercontent.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,messenger.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,messengerplatform.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,m.me,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,meta.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,meta.ai,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,metaaivm.com,👥 Meta服务'
+  - 'DOMAIN-SUFFIX,muse.ai,👥 Meta服务'
+  - 'IP-CIDR,157.240.0.0/16,👥 Meta服务,no-resolve'
+  - 'IP-CIDR,31.13.64.0/18,👥 Meta服务,no-resolve'
+  - 'IP-CIDR,69.171.224.0/19,👥 Meta服务,no-resolve'
+  - 'IP-CIDR,173.252.64.0/18,👥 Meta服务,no-resolve'
+  - 'DOMAIN-SUFFIX,x.com,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,twitter.com,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,t.co,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,twimg.com,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,tweetdeck.com,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,pscp.tv,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,periscope.tv,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,twtrdns.net,🐦 X (推特)'
+  - 'DOMAIN-SUFFIX,telegram.org,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,telegram.me,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,telegram.space,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,t.me,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,tdesktop.com,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,telegra.ph,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,telegram.dog,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,telesco.pe,✈️ 电报消息'
+  - 'DOMAIN-SUFFIX,line.me,💬 LINE'
+  - 'DOMAIN-SUFFIX,line-apps.com,💬 LINE'
+  - 'DOMAIN-SUFFIX,line-scdn.net,💬 LINE'
+  - 'DOMAIN-SUFFIX,line.naver.jp,💬 LINE'
+  - 'DOMAIN-SUFFIX,lin.ee,💬 LINE'
+  - 'DOMAIN-SUFFIX,line.biz,💬 LINE'
+  - 'DOMAIN-SUFFIX,linecorp.com,💬 LINE'
+  - 'DOMAIN-SUFFIX,line-website.com,💬 LINE'
+  - 'DOMAIN-SUFFIX,lineblog.me,💬 LINE'
+  - 'DOMAIN-SUFFIX,linetoday.com,💬 LINE'
+  - 'IP-CIDR,91.108.4.0/22,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR,91.108.8.0/22,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR,91.108.12.0/22,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR,91.108.16.0/22,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR,91.108.20.0/22,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR,91.108.56.0/22,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR,149.154.160.0/20,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR6,2001:b28:f23d::/48,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR6,2001:b28:f23f::/48,✈️ 电报消息,no-resolve'
+  - 'IP-CIDR6,2001:67c:4e8::/48,✈️ 电报消息,no-resolve'
+  - 'DOMAIN-SUFFIX,github.com,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,githubusercontent.com,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,githubassets.com,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,github.io,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,github.dev,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,githubstatus.com,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,ghcr.io,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,git.io,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,githubapp.com,🐙 GitHub'
+  - 'DOMAIN-SUFFIX,speedtest.net,⚡ 网络测速'
+  - 'DOMAIN-SUFFIX,speedtest.com,⚡ 网络测速'
+  - 'DOMAIN-SUFFIX,ookla.com,⚡ 网络测速'
+  - 'DOMAIN-SUFFIX,ooklaserver.net,⚡ 网络测速'
+  - 'DOMAIN-SUFFIX,ookla.net,⚡ 网络测速'
+  - 'DOMAIN-SUFFIX,speedtestcustom.com,⚡ 网络测速'
+  - 'DOMAIN-KEYWORD,mypikpak,🗂️ PikPak'
+  - 'DOMAIN-SUFFIX,pikpak.com,🗂️ PikPak'
+  - 'DOMAIN-SUFFIX,pikpak.me,🗂️ PikPak'
+  - 'DOMAIN-SUFFIX,hubciddata.sandai.net,🗂️ PikPak'
+  - 'DOMAIN-SUFFIX,hub5idx.v6.shub.sandai.net,🗂️ PikPak'
+  - 'DOMAIN-SUFFIX,hub5pnc.sandai.net,🗂️ PikPak'
+  - 'DOMAIN-SUFFIX,hub5pr.v6.phub.sandai.net,🗂️ PikPak'
+  - 'DOMAIN-SUFFIX,dlandroid.rcv.sandai.net,🗂️ PikPak'
+  - 'RULE-SET,ChinaMax_Domain,DIRECT'
+  - 'RULE-SET,ChinaMax_IP,DIRECT,no-resolve'
+  - 'GEOIP,CN,DIRECT,no-resolve'
+  - 'MATCH,🛡️ 兜底策略'
