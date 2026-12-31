@@ -36,10 +36,10 @@
   <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css" />
   <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/noto-sans-sc@5/index.css" />
   <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css" />
-  <link rel="stylesheet" href="styles.css?v=4a39c0e0" />
+  <link rel="stylesheet" href="styles.css?v=433bf22c" />
   <script src="qr.js?v=e880a85a" defer></script>
   <script src="data.js?v=927467a6" defer></script>
-  <script src="app.js?v=d9dc72b0" defer></script>
+  <script src="app.js?v=72f06507" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -230,35 +230,41 @@
 
           <div class="filter-drawer" id="explore-filter-drawer" hidden aria-label="高级筛选面板">
             <div class="filter-drawer-head">
-              <strong>高级筛选</strong>
+              <strong>资源筛选</strong>
               <div class="actions">
                 <button type="button" class="btn btn-sm btn-ghost" id="explore-filter-reset">重置筛选</button>
                 <button type="button" class="btn btn-sm" id="explore-filter-close">收起</button>
               </div>
             </div>
-            <div class="filter-section">
-              <div class="filter-section-head">
-                <span id="explore-source-heading">来源 / 仓库</span>
-                <input type="search" id="explore-source-search" class="search-input-plain search-input-sm filter-source-search" placeholder="筛选仓库…" aria-label="筛选上游来源仓库" />
-              </div>
-              <div class="filter-source-grid" id="explore-source-list"></div>
-              <button type="button" class="btn btn-sm btn-ghost filter-source-more" id="explore-source-more" hidden>展开全部来源</button>
-            </div>
-            <div class="filter-section filter-section-row">
-              <div class="filter-tech-group">
-                <span class="filter-section-label">MITM 需求</span>
-                <div class="segmented" id="explore-mitm-seg" role="group" aria-label="MITM 需求筛选">
-                  <button type="button" data-mitm="all" aria-pressed="true">全部</button>
-                  <button type="button" data-mitm="no" aria-pressed="false">免 MITM</button>
-                  <button type="button" data-mitm="yes" aria-pressed="false">需 MITM</button>
+            <div class="filter-drawer-grid">
+              <div class="filter-section filter-col-sources">
+                <div class="filter-section-head">
+                  <span id="explore-source-heading">来源 / 仓库</span>
+                  <input type="search" id="explore-source-search" class="search-input-plain search-input-sm filter-source-search" placeholder="筛选仓库…" aria-label="筛选上游来源仓库" />
                 </div>
+                <div class="filter-source-grid" id="explore-source-list"></div>
+                <button type="button" class="btn btn-sm btn-ghost filter-source-more" id="explore-source-more" hidden>展开全部来源</button>
               </div>
-              <div class="filter-tech-group">
-                <span class="filter-section-label">特征筛选</span>
-                <div class="chip-row">
-                  <button type="button" class="chip" id="explore-panel-toggle" aria-pressed="false">含面板 / 小组件</button>
-                  <button type="button" class="chip" id="explore-recent-toggle" aria-pressed="false">近 30 天更新</button>
-                  <button type="button" class="chip" id="explore-self-toggle" aria-pressed="false">仅本站自用</button>
+              <div class="filter-section filter-col-tags">
+                <span class="filter-section-label" id="explore-tag-heading">功能标签</span>
+                <div class="filter-tag-grid" id="explore-tag-list"></div>
+              </div>
+              <div class="filter-section filter-col-tech">
+                <div class="filter-tech-group">
+                  <span class="filter-section-label">MITM 需求</span>
+                  <div class="segmented" id="explore-mitm-seg" role="group" aria-label="MITM 需求筛选">
+                    <button type="button" data-mitm="all" aria-pressed="true">全部</button>
+                    <button type="button" data-mitm="no" aria-pressed="false">免 MITM</button>
+                    <button type="button" data-mitm="yes" aria-pressed="false">需 MITM</button>
+                  </div>
+                </div>
+                <div class="filter-tech-group">
+                  <span class="filter-section-label">特征筛选</span>
+                  <div class="chip-row">
+                    <button type="button" class="chip" id="explore-panel-toggle" aria-pressed="false">含面板 / 小组件</button>
+                    <button type="button" class="chip" id="explore-recent-toggle" aria-pressed="false">近 30 天更新</button>
+                    <button type="button" class="chip" id="explore-self-toggle" aria-pressed="false">仅本站自用</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -290,12 +296,19 @@
 
           <div class="res-grid" id="explore-grid"></div>
 
-          <div class="load-more-wrap" id="explore-load-more-wrap" hidden>
-            <button type="button" class="btn btn-lg" id="explore-load-more">加载更多</button>
-            <span class="load-more-hint" id="explore-load-more-hint"></span>
-          </div>
+          <nav class="pagination-bar" id="explore-pagination" aria-label="分页导航" hidden></nav>
         </div>
       </div>
+
+      <section class="cat-directory-section" id="explore-cat-directory" aria-labelledby="cat-dir-heading">
+        <div class="sub-section-head">
+          <div>
+            <h2 id="cat-dir-heading">分类导览</h2>
+            <p>选择一个功能分类快速缩小当前客户端范围，点击卡片立即筛选。</p>
+          </div>
+        </div>
+        <div class="cat-directory-grid" id="explore-cat-directory-grid"></div>
+      </section>
     </section>
 
     <!-- ==================== VIEW 2: SELF-HOSTED 8 CLIENTS (自用 8 端) ==================== -->
