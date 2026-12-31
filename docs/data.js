@@ -1098,5 +1098,1613 @@ window.PROXY_HUB_DATA = {
       "q": "Egern 怎么添加 Tailscale？",
       "a": "Egern 2.22 正式版未公开 Tailscale YAML 字段，请在 App「工具 → 代理 → + → Tailscale」中添加；前置代理留空直连，切换接受入站后手动重启 VPN。"
     }
-  ]
+  ],
+  "ecosystem": {
+    "categories": [
+      {
+        "id": "all",
+        "label": "全部"
+      },
+      {
+        "id": "rulesets",
+        "label": "规则与去广告源"
+      },
+      {
+        "id": "enhance",
+        "label": "增强与解锁模块"
+      },
+      {
+        "id": "adblock",
+        "label": "去广告模块与重写"
+      },
+      {
+        "id": "overrides",
+        "label": "覆写脚本与模板"
+      },
+      {
+        "id": "tools",
+        "label": "工具、转换与面板"
+      },
+      {
+        "id": "icons",
+        "label": "策略组与 App 图标"
+      },
+      {
+        "id": "clients",
+        "label": "客户端、内核与社区"
+      }
+    ],
+    "clientFilters": [
+      {
+        "id": "all",
+        "label": "全端"
+      },
+      {
+        "id": "surge",
+        "label": "Surge"
+      },
+      {
+        "id": "loon",
+        "label": "Loon"
+      },
+      {
+        "id": "egern",
+        "label": "Egern"
+      },
+      {
+        "id": "stash",
+        "label": "Stash"
+      },
+      {
+        "id": "qx",
+        "label": "Quantumult X"
+      },
+      {
+        "id": "shadowrocket",
+        "label": "Shadowrocket"
+      },
+      {
+        "id": "clash",
+        "label": "Clash / mihomo"
+      },
+      {
+        "id": "flclash",
+        "label": "FlClash"
+      },
+      {
+        "id": "singbox",
+        "label": "sing-box"
+      },
+      {
+        "id": "router",
+        "label": "OpenClash / 路由"
+      }
+    ],
+    "items": [
+      {
+        "id": "sukkaw-ruleset",
+        "name": "SukkaW Ruleset",
+        "author": "Sukka (@SukkaW)",
+        "category": "rulesets",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "clash",
+          "flclash",
+          "singbox"
+        ],
+        "summary": "分片极细、体积控制极佳的高性能分流与广告拦截规则集，按 domainset / non_ip / ip 分层以减少多余 DNS 解析。",
+        "note": "务必按 domainset → non_ip → ip 顺序加载；AGPL-3.0 协议。",
+        "repo": "SukkaW/Surge",
+        "homepage": "https://ruleset.skk.moe/",
+        "updatedAt": "2026-12-30",
+        "copyUrl": "https://ruleset.skk.moe/List/domainset/reject.conf",
+        "snippets": [
+          {
+            "label": "Surge 域名拦截",
+            "code": "DOMAIN-SET,https://ruleset.skk.moe/List/domainset/reject.conf,REJECT"
+          },
+          {
+            "label": "Mihomo / Clash AI 规则",
+            "code": "ai:\n  type: http\n  behavior: classical\n  format: text\n  interval: 43200\n  url: https://ruleset.skk.moe/Clash/non_ip/ai.txt\n  path: ./ruleset/sukka_ai.txt"
+          },
+          {
+            "label": "sing-box AI rule_set",
+            "code": "{\n  \"tag\": \"sukka-ai\",\n  \"type\": \"remote\",\n  \"format\": \"source\",\n  \"url\": \"https://ruleset.skk.moe/sing-box/non_ip/ai.json\"\n}"
+          }
+        ]
+      },
+      {
+        "id": "blackmatrix7-rules",
+        "name": "blackmatrix7 规则库",
+        "author": "blackmatrix7",
+        "category": "rulesets",
+        "clients": [
+          "surge",
+          "loon",
+          "egern",
+          "stash",
+          "qx",
+          "shadowrocket",
+          "clash",
+          "flclash",
+          "singbox",
+          "router"
+        ],
+        "summary": "全客户端覆盖最广的按 App / 服务拆分规则库，每日 CI 自动构建，几乎所有懒人配置都会引用。",
+        "note": "Clash 侧为 behavior: classical 格式，勿混配 .mrs。",
+        "repo": "blackmatrix7/ios_rule_script",
+        "updatedAt": "2026-10-27",
+        "copyUrl": "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OpenAI/OpenAI.yaml",
+        "snippets": [
+          {
+            "label": "Mihomo OpenAI (Classical)",
+            "code": "OpenAI:\n  type: http\n  behavior: classical\n  format: yaml\n  interval: 86400\n  url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OpenAI/OpenAI.yaml"
+          },
+          {
+            "label": "Surge OpenAI",
+            "code": "RULE-SET,https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/OpenAI/OpenAI.list,ChatGPT"
+          }
+        ]
+      },
+      {
+        "id": "metacubex-meta-rules-dat",
+        "name": "MetaCubeX meta-rules-dat",
+        "author": "MetaCubeX",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "flclash",
+          "stash",
+          "singbox",
+          "router"
+        ],
+        "summary": "官方维护的二进制规则集数据源，同时提供 mihomo .mrs 与 sing-box .srs 格式，内存占用远低于 YAML/Classical。",
+        "note": ".mrs 仅限 mihomo / Stash，.srs 仅限 sing-box，二者不可混用。",
+        "repo": "MetaCubeX/meta-rules-dat",
+        "updatedAt": "2026-12-24",
+        "copyUrl": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs",
+        "snippets": [
+          {
+            "label": "Mihomo / Stash (.mrs)",
+            "code": "geosite-cn:\n  type: http\n  behavior: domain\n  format: mrs\n  interval: 86400\n  url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
+          },
+          {
+            "label": "sing-box (.srs)",
+            "code": "{\n  \"tag\": \"geosite-cn\",\n  \"type\": \"remote\",\n  \"format\": \"binary\",\n  \"url\": \"https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/cn.srs\"\n}"
+          }
+        ]
+      },
+      {
+        "id": "loyalsoldier-clash-rules",
+        "name": "Loyalsoldier Clash Rules",
+        "author": "Loyalsoldier",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "flclash",
+          "stash",
+          "router"
+        ],
+        "summary": "Clash 生态最经典的域名与 CIDR 规则集，涵盖 direct / proxy / reject / apple / google / cncidr 等。",
+        "note": "域名集为 behavior: domain，ipcidr 集为 behavior: ipcidr。",
+        "repo": "Loyalsoldier/clash-rules",
+        "updatedAt": "2026-12-30",
+        "copyUrl": "https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release/proxy.txt",
+        "snippets": [
+          {
+            "label": "Mihomo Proxy (Domain)",
+            "code": "proxy:\n  type: http\n  behavior: domain\n  url: https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release/proxy.txt\n  interval: 86400"
+          }
+        ]
+      },
+      {
+        "id": "loyalsoldier-v2ray-rules-dat",
+        "name": "Loyalsoldier v2ray-rules-dat",
+        "author": "Loyalsoldier",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "flclash",
+          "router",
+          "singbox"
+        ],
+        "summary": "增强版 geoip.dat / geosite.dat 数据库，广泛用于 Xray、v2rayN、OpenClash 与 mihomo 内核。",
+        "repo": "Loyalsoldier/v2ray-rules-dat",
+        "updatedAt": "2026-12-30"
+      },
+      {
+        "id": "sagernet-sing-geosite",
+        "name": "SagerNet sing-geosite",
+        "author": "SagerNet",
+        "category": "rulesets",
+        "clients": [
+          "singbox"
+        ],
+        "summary": "sing-box 官方 GeoSite 规则集分支，cn 体积精简（约 56 KB），兼容 sing-box 1.12+ 远程 rule_set。",
+        "repo": "SagerNet/sing-geosite",
+        "updatedAt": "2024-09-12"
+      },
+      {
+        "id": "sagernet-sing-geoip",
+        "name": "SagerNet sing-geoip",
+        "author": "SagerNet",
+        "category": "rulesets",
+        "clients": [
+          "singbox"
+        ],
+        "summary": "sing-box 官方 GeoIP rule-set 数据源，提供轻量二进制 .srs 文件。",
+        "repo": "SagerNet/sing-geoip",
+        "updatedAt": "2024-10-09"
+      },
+      {
+        "id": "lyc8503-sb-rules",
+        "name": "lyc8503 sb-rules",
+        "author": "lyc8503",
+        "category": "rulesets",
+        "clients": [
+          "singbox"
+        ],
+        "summary": "基于 Loyalsoldier 增强数据每日构建的 sing-box .srs 规则集（原 sing-box-rules），适合追求完整分流覆盖的 sing-box 用户。",
+        "repo": "lyc8503/sb-rules",
+        "updatedAt": "2026-12-14",
+        "copyUrl": "https://raw.githubusercontent.com/lyc8503/sb-rules/rule-set-geosite/geosite-cn.srs",
+        "snippets": [
+          {
+            "label": "sing-box geosite-cn (.srs)",
+            "code": "{\n  \"tag\": \"geosite-cn\",\n  \"type\": \"remote\",\n  \"format\": \"binary\",\n  \"url\": \"https://raw.githubusercontent.com/lyc8503/sb-rules/rule-set-geosite/geosite-cn.srs\"\n}"
+          }
+        ]
+      },
+      {
+        "id": "dustinwin-ruleset",
+        "name": "DustinWin ruleset_geodata",
+        "author": "DustinWin",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "flclash",
+          "stash",
+          "singbox",
+          "router"
+        ],
+        "summary": "同时构建 mihomo .mrs 与 sing-box .srs 的日更综合规则仓库，涵盖 AI、流媒体、国内与代理域名集。",
+        "repo": "DustinWin/ruleset_geodata",
+        "updatedAt": "2026-12-31",
+        "copyUrl": "https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/ai.mrs",
+        "snippets": [
+          {
+            "label": "Mihomo AI (.mrs)",
+            "code": "ai:\n  type: http\n  behavior: domain\n  format: mrs\n  url: https://raw.githubusercontent.com/DustinWin/ruleset_geodata/mihomo-ruleset/ai.mrs\n  interval: 86400"
+          },
+          {
+            "label": "sing-box AI (.srs)",
+            "code": "{\n  \"tag\": \"ai\",\n  \"type\": \"remote\",\n  \"format\": \"binary\",\n  \"url\": \"https://raw.githubusercontent.com/DustinWin/ruleset_geodata/sing-box-ruleset/ai.srs\"\n}"
+          }
+        ]
+      },
+      {
+        "id": "217heidai-adblockfilters",
+        "name": "217heidai AdBlock Filters",
+        "author": "217heidai",
+        "category": "rulesets",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "qx",
+          "shadowrocket",
+          "clash",
+          "flclash",
+          "singbox",
+          "router"
+        ],
+        "summary": "每 8 小时自动聚合去重的多客户端广告拦截规则成品，输出 mihomo / sing-box / Surge / SmartDNS / AdGuardHome 等全格式。",
+        "note": "仅通过 GitHub Releases 发布，旧 raw / jsDelivr 链接已失效。",
+        "repo": "217heidai/adblockfilters",
+        "updatedAt": "2026-12-31",
+        "copyUrl": "https://github.com/217heidai/adblockfilters/releases/download/rule/adblockmihomo.mrs",
+        "snippets": [
+          {
+            "label": "Mihomo / Stash (.mrs)",
+            "code": "adblock:\n  type: http\n  behavior: domain\n  format: mrs\n  url: https://github.com/217heidai/adblockfilters/releases/download/rule/adblockmihomo.mrs\n  interval: 28800"
+          }
+        ]
+      },
+      {
+        "id": "cats-team-adrules",
+        "name": "Cats-Team AdRules",
+        "author": "Cats-Team",
+        "category": "rulesets",
+        "clients": [
+          "surge",
+          "loon",
+          "qx",
+          "clash",
+          "singbox",
+          "router"
+        ],
+        "summary": "长期维护的全端广告与追踪拦截规则集，覆盖 domainset、hosts、AdGuard 与代理客户端格式。",
+        "repo": "Cats-Team/AdRules",
+        "updatedAt": "2026-12-17",
+        "copyUrl": "https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt"
+      },
+      {
+        "id": "reiji007-adblock-clash",
+        "name": "REIJI007 AdBlock (Clash)",
+        "author": "REIJI007",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "flclash",
+          "stash",
+          "router"
+        ],
+        "summary": "每 20 分钟自动构建的 Clash / mihomo 广告拦截规则集，同步提供 .mrs / .yaml / .txt 格式。",
+        "note": "体积较大（mrs 约 11 MB），低内存 iOS 设备建议改用 SukkaW 轻量拦截集。",
+        "repo": "REIJI007/AdBlock_Rule_For_Clash",
+        "updatedAt": "2026-12-31",
+        "copyUrl": "https://raw.githubusercontent.com/REIJI007/AdBlock_Rule_For_Clash/main/adblock_reject.mrs"
+      },
+      {
+        "id": "reiji007-adblock-singbox",
+        "name": "REIJI007 AdBlock (sing-box)",
+        "author": "REIJI007",
+        "category": "rulesets",
+        "clients": [
+          "singbox"
+        ],
+        "summary": "每 20 分钟同步更新的 sing-box 二进制广告拦截规则集（.srs），适配桌面与路由器端。",
+        "note": "体积约 7 MB，适合内存充裕环境。",
+        "repo": "REIJI007/AdBlock_Rule_For_Sing-box",
+        "updatedAt": "2026-12-31",
+        "copyUrl": "https://raw.githubusercontent.com/REIJI007/AdBlock_Rule_For_Sing-box/main/adblock_reject.srs"
+      },
+      {
+        "id": "v2fly-dlc",
+        "name": "v2fly domain-list-community",
+        "author": "v2fly",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "singbox",
+          "router"
+        ],
+        "summary": "几乎所有 GeoSite / MRS / SRS 规则集的上游域名分类源码库，支持 include 与 attribute 规则标签。",
+        "repo": "v2fly/domain-list-community",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "acl4ssr",
+        "name": "ACL4SSR",
+        "author": "ACL4SSR",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "stash",
+          "surge",
+          "loon",
+          "qx",
+          "shadowrocket"
+        ],
+        "summary": "老牌全量分流与去广告规则仓库，兼容 Clash、Surge、Loon、QX、Shadowrocket 传统订阅模板。",
+        "repo": "ACL4SSR/ACL4SSR",
+        "updatedAt": "2026-12-27"
+      },
+      {
+        "id": "centralmatrix3-matrix-io",
+        "name": "Centralmatrix3 Matrix-io",
+        "author": "Centralmatrix3",
+        "category": "rulesets",
+        "clients": [
+          "clash",
+          "flclash",
+          "stash",
+          "surge",
+          "loon",
+          "qx",
+          "shadowrocket",
+          "singbox"
+        ],
+        "summary": "每日持续更新的多客户端分流、规则集与去广告聚合仓库。",
+        "repo": "Centralmatrix3/Matrix-io",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "iringo-weatherkit",
+        "name": "iRingo · WeatherKit 天气增强",
+        "author": "VirgilClyne / NSRingo",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "解锁 Apple 天气全部数据类型，替换空气质量数据源并添加未来一小时降水强度预测。",
+        "repo": "NSRingo/WeatherKit",
+        "homepage": "https://nsringo.github.io/",
+        "updatedAt": "2026-12-28",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.lpx"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.stoverride"
+          },
+          {
+            "client": "Egern",
+            "label": "导入 Egern",
+            "schemePrefix": "egern:/modules/new?name=iRingo.WeatherKit&url=",
+            "url": "https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.yaml"
+          }
+        ]
+      },
+      {
+        "id": "iringo-mapkit",
+        "name": "iRingo · MapKit 地图与定位",
+        "author": "VirgilClyne / NSRingo",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "融合国际版 Apple Maps 功能与自定义定位服务设置，支持个性化服务版本配置。",
+        "repo": "NSRingo/MapKit",
+        "homepage": "https://nsringo.github.io/",
+        "updatedAt": "2026-08-24",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/NSRingo/MapKit/releases/latest/download/iRingo.Maps.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://github.com/NSRingo/MapKit/releases/latest/download/iRingo.Maps.plugin"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://github.com/NSRingo/MapKit/releases/latest/download/iRingo.Maps.stoverride"
+          },
+          {
+            "client": "Egern",
+            "label": "导入 Egern",
+            "schemePrefix": "egern:/modules/new?name=iRingo.Maps&url=",
+            "url": "https://github.com/NSRingo/MapKit/releases/latest/download/iRingo.Maps.yaml"
+          }
+        ]
+      },
+      {
+        "id": "iringo-tvkit",
+        "name": "iRingo · TVKit Apple TV 增强",
+        "author": "VirgilClyne / NSRingo",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "定制 Apple TV app 首页卡片、品牌入口与多语言/地区设置。",
+        "repo": "NSRingo/TVKit",
+        "homepage": "https://nsringo.github.io/",
+        "updatedAt": "2026-12-29",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.plugin"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.stoverride"
+          },
+          {
+            "client": "Egern",
+            "label": "导入 Egern",
+            "schemePrefix": "egern:/modules/new?name=iRingo.TVKit&url=",
+            "url": "https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.yaml"
+          }
+        ]
+      },
+      {
+        "id": "iringo-siri-suite",
+        "name": "iRingo · Siri / News / TestFlight",
+        "author": "VirgilClyne / NSRingo",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "Apple 服务地域解锁全家桶（含 Siri 请求自定义、Apple News 与 TestFlight 多区切换），官网提供完整文档与偏好面板。",
+        "repo": "NSRingo/Siri",
+        "homepage": "https://nsringo.github.io/",
+        "updatedAt": "2024-12-24"
+      },
+      {
+        "id": "dualsubs-universal",
+        "name": "DualSubs · Universal 通用双语字幕",
+        "author": "VirgilClyne / DualSubs",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "通用流媒体双语与增强字幕解决方案，支持 Apple TV+、Disney+、Prime Video 等平台。",
+        "repo": "DualSubs/Universal",
+        "updatedAt": "2026-12-12",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/DualSubs/Universal/releases/latest/download/DualSubs.Universal.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://github.com/DualSubs/Universal/releases/latest/download/DualSubs.Universal.plugin"
+          }
+        ]
+      },
+      {
+        "id": "dualsubs-youtube",
+        "name": "DualSubs · YouTube 双语字幕",
+        "author": "VirgilClyne / DualSubs",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "为 YouTube 视频与音乐提供自动翻译与双语字幕叠加能力。",
+        "repo": "DualSubs/YouTube",
+        "updatedAt": "2026-10-16",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/DualSubs/YouTube/releases/latest/download/DualSubs.YouTube.sgmodule"
+          }
+        ]
+      },
+      {
+        "id": "dualsubs-streaming",
+        "name": "DualSubs · Netflix & Spotify",
+        "author": "VirgilClyne / DualSubs",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "专为 Netflix 字幕与 Spotify 歌词翻译增强打造的 DualSubs 官方系列仓库。",
+        "repo": "DualSubs/Netflix",
+        "updatedAt": "2026-10-16"
+      },
+      {
+        "id": "biliverse-enhanced",
+        "name": "Biliverse · 哔哩哔哩增强",
+        "author": "Biliverse",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "原 BiliUniverse/Enhanced，高度可定制的 B 站底栏、首页标签、顶栏与我的页精简增强模块。",
+        "repo": "Biliverse/Enhanced",
+        "updatedAt": "2026-11-16",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/Biliverse/Enhanced/releases/latest/download/Biliverse.Enhanced.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://github.com/Biliverse/Enhanced/releases/latest/download/Biliverse.Enhanced.plugin"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://github.com/Biliverse/Enhanced/releases/latest/download/Biliverse.Enhanced.stoverride"
+          },
+          {
+            "client": "Egern",
+            "label": "导入 Egern",
+            "schemePrefix": "egern:/modules/new?name=Biliverse.Enhanced&url=",
+            "url": "https://github.com/Biliverse/Enhanced/releases/latest/download/Biliverse.Enhanced.yaml"
+          }
+        ]
+      },
+      {
+        "id": "biliverse-adblock",
+        "name": "Biliverse · 哔哩哔哩去广告",
+        "author": "Biliverse",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "原 BiliUniverse/ADBlock，专项移除开屏、推荐流、动态、评论与播放页商业化广告。",
+        "repo": "Biliverse/ADBlock",
+        "updatedAt": "2026-10-17",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/Biliverse/ADBlock/releases/latest/download/BiliBili.ADBlock.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://github.com/Biliverse/ADBlock/releases/latest/download/BiliBili.ADBlock.plugin"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://github.com/Biliverse/ADBlock/releases/latest/download/BiliBili.ADBlock.stoverride"
+          },
+          {
+            "client": "Egern",
+            "label": "导入 Egern",
+            "schemePrefix": "egern:/modules/new?name=BiliBili.ADBlock&url=",
+            "url": "https://github.com/Biliverse/ADBlock/releases/latest/download/BiliBili.ADBlock.yaml"
+          }
+        ]
+      },
+      {
+        "id": "biliverse-global",
+        "name": "Biliverse · 哔哩哔哩漫游解锁",
+        "author": "Biliverse",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "原 BiliUniverse/Global，用于跨区番剧检索与地区策略解锁。",
+        "repo": "Biliverse/Global",
+        "updatedAt": "2026-10-17",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://github.com/Biliverse/Global/releases/latest/download/BiliBili.Global.sgmodule"
+          }
+        ]
+      },
+      {
+        "id": "maasea-youtube-enhance",
+        "name": "YouTube Enhance (Maasea)",
+        "author": "Maasea",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "口碑极高的 YouTube 增强模块，支持去广告、后台播放、画中画、字幕与歌词翻译及底部按钮开关。",
+        "repo": "Maasea/sgmodule",
+        "updatedAt": "2026-07-19",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://raw.githubusercontent.com/Maasea/sgmodule/master/YouTube.Enhance.sgmodule"
+          }
+        ]
+      },
+      {
+        "id": "getsomefries",
+        "name": "GetSomeFries 公共组件",
+        "author": "VirgilClyne",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "stash",
+          "egern"
+        ],
+        "summary": "iRingo 与 DualSubs 作者维护的通用辅助模块、网络工具与系统级偏好增强仓库。",
+        "repo": "VirgilClyne/GetSomeFries",
+        "updatedAt": "2026-05-06"
+      },
+      {
+        "id": "semporia-tiktok",
+        "name": "TikTok Unlock",
+        "author": "Semporia",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "qx",
+          "shadowrocket",
+          "stash"
+        ],
+        "summary": "经典的 TikTok 地区重写与分流规则仓库，适配多端 Apple 代理工具。",
+        "repo": "Semporia/TikTok-Unlock",
+        "updatedAt": "2026-07-08"
+      },
+      {
+        "id": "nobyda-script",
+        "name": "NobyDa Script",
+        "author": "NobyDa",
+        "category": "enhance",
+        "clients": [
+          "surge",
+          "loon",
+          "qx",
+          "shadowrocket"
+        ],
+        "summary": "经典 iOS 辅助脚本与模块仓库，含多端重写与实用工具示例。",
+        "repo": "NobyDa/Script",
+        "updatedAt": "2026-08-12"
+      },
+      {
+        "id": "nutrepo-hub",
+        "name": "松果库 (NutRepo)",
+        "author": "Egern Team",
+        "category": "adblock",
+        "clients": [
+          "egern",
+          "surge",
+          "loon",
+          "qx",
+          "stash"
+        ],
+        "summary": "Egern 开发者推出的线上模块中心，像 App Store 一样按分类浏览并一键安装多端开源模块。",
+        "note": "仅提供官方直达链接，按原站要求不做二次爬取分发。",
+        "homepage": "https://nutrepo.com/"
+      },
+      {
+        "id": "kelee-plugin-hub",
+        "name": "可莉 Loon 插件中心",
+        "author": "Kelee",
+        "category": "adblock",
+        "clients": [
+          "loon"
+        ],
+        "summary": "Loon 生态最活跃的第三方插件导航中心，涵盖 HTTPDNS 拦截、国内常用 App 净化与功能增强。",
+        "note": "尊重原站禁止爬取声明，本工作台仅提供官方直达入口。",
+        "homepage": "https://hub.kelee.one/"
+      },
+      {
+        "id": "ddgksf2013-rewrite",
+        "name": "墨鱼去广告重写 (Rewrite)",
+        "author": "ddgksf2013",
+        "category": "adblock",
+        "clients": [
+          "qx",
+          "surge",
+          "loon",
+          "shadowrocket",
+          "stash"
+        ],
+        "summary": "圈内老牌高产的 App 开屏广告、信息流与页面净化重写仓库，广泛被多端模块引用。",
+        "repo": "ddgksf2013/Rewrite",
+        "updatedAt": "2026-06-15"
+      },
+      {
+        "id": "ddgksf2013-scripts",
+        "name": "墨鱼去广告脚本 (Scripts)",
+        "author": "ddgksf2013",
+        "category": "adblock",
+        "clients": [
+          "qx",
+          "surge",
+          "loon",
+          "shadowrocket",
+          "stash"
+        ],
+        "summary": "配合 Rewrite 使用的响应体净化与实用工具脚本仓库。",
+        "repo": "ddgksf2013/Scripts",
+        "updatedAt": "2026-11-07"
+      },
+      {
+        "id": "fmz200-wool-scripts",
+        "name": "fmz200 wool_scripts",
+        "author": "fmz200",
+        "category": "adblock",
+        "clients": [
+          "qx",
+          "loon",
+          "surge",
+          "shadowrocket",
+          "egern"
+        ],
+        "summary": "极高频更新的去广告、重写规则与实用自动化脚本综合仓库，附活跃 QX 交流社区。",
+        "repo": "fmz200/wool_scripts",
+        "telegram": "https://t.me/QuantumultXCommunity",
+        "updatedAt": "2026-12-30"
+      },
+      {
+        "id": "app2smile-rules",
+        "name": "app2smile Rules",
+        "author": "app2smile",
+        "category": "adblock",
+        "clients": [
+          "surge",
+          "loon",
+          "qx",
+          "shadowrocket"
+        ],
+        "summary": "专注国内常见 iOS App 的精细化去广告重写与脚本规则仓库。",
+        "repo": "app2smile/rules",
+        "updatedAt": "2026-03-04"
+      },
+      {
+        "id": "luestr-proxy-resource",
+        "name": "luestr ProxyResource",
+        "author": "luestr",
+        "category": "adblock",
+        "clients": [
+          "loon",
+          "surge"
+        ],
+        "summary": "面向 Loon 的知名开源底包配置、分流规则集与精选去广告插件资源库。",
+        "repo": "luestr/ProxyResource",
+        "updatedAt": "2026-10-28"
+      },
+      {
+        "id": "qingrex-loonkisssurge",
+        "name": "QingRex LoonKissSurge",
+        "author": "QingRex",
+        "category": "adblock",
+        "clients": [
+          "loon",
+          "surge"
+        ],
+        "summary": "专注 Loon 与 Surge 双向兼容适配的去广告与效率模块合集。",
+        "repo": "QingRex/LoonKissSurge",
+        "updatedAt": "2026-04-19"
+      },
+      {
+        "id": "chxm1023-advertising",
+        "name": "chxm1023 Advertising",
+        "author": "chxm1023",
+        "category": "adblock",
+        "clients": [
+          "qx",
+          "loon",
+          "surge",
+          "shadowrocket",
+          "stash"
+        ],
+        "summary": "主流应用开屏广告拦截与页面净化重写规则仓库。",
+        "repo": "chxm1023/Advertising",
+        "updatedAt": "2026-11-17"
+      },
+      {
+        "id": "yiming918-proxy-app-rules",
+        "name": "YiMing918 proxy-app-rules",
+        "author": "YiMing918",
+        "category": "adblock",
+        "clients": [
+          "surge",
+          "loon",
+          "egern",
+          "stash",
+          "qx",
+          "shadowrocket",
+          "clash",
+          "flclash",
+          "singbox"
+        ],
+        "summary": "日更的跨家族大型聚合仓库，覆盖多款主流代理客户端配置与大量 App 净化模块。",
+        "repo": "YiMing918/proxy-app-rules",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "justin0406-modules-atlas",
+        "name": "modules-atlas 多上游索引",
+        "author": "justin0406",
+        "category": "adblock",
+        "clients": [
+          "surge",
+          "loon",
+          "egern",
+          "qx",
+          "stash",
+          "shadowrocket"
+        ],
+        "summary": "每日自动同步多个公开上游模块的搜索与跨端转换索引（基于 Script-Hub），附 CLI 工具。",
+        "repo": "justin0406/modules-atlas",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "aethersailor-openclash",
+        "name": "Custom_OpenClash_Rules",
+        "author": "Aethersailor",
+        "category": "overrides",
+        "clients": [
+          "router",
+          "clash",
+          "flclash"
+        ],
+        "summary": "中文 OpenClash / mihomo 圈最活跃的配置模板、订阅转换 ini、覆写模块与自动化脚本库。",
+        "note": "cfg/Custom_Clash.ini 为 subconverter 模板，不是直接导入的 mihomo YAML。",
+        "repo": "Aethersailor/Custom_OpenClash_Rules",
+        "updatedAt": "2026-12-31",
+        "copyUrl": "https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/cfg/Custom_Clash.ini"
+      },
+      {
+        "id": "powerfullz-override",
+        "name": "powerfullz override-rules",
+        "author": "powerfullz",
+        "category": "overrides",
+        "clients": [
+          "clash",
+          "flclash",
+          "router"
+        ],
+        "summary": "高活跃度 Clash / mihomo / FlClash 通用 JavaScript 覆写脚本与自动生成 YAML 模板。",
+        "repo": "powerfullz/override-rules",
+        "updatedAt": "2026-12-28",
+        "copyUrl": "https://cdn.jsdelivr.net/gh/powerfullz/override-rules/convert.min.js"
+      },
+      {
+        "id": "kiki-mrs-repo",
+        "name": "kiki-rgb-00 MRS 模板库",
+        "author": "kiki-rgb-00",
+        "category": "overrides",
+        "clients": [
+          "stash",
+          "clash",
+          "flclash"
+        ],
+        "summary": "高频日更的 MRS 二进制规则集与轻量化 Clash / Stash 分流配置来源（本库 MRS 线亦参考其架构）。",
+        "repo": "kiki-rgb-00/kiki",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "dahaha-yanet",
+        "name": "YaNet 规则与覆写",
+        "author": "dahaha-365",
+        "category": "overrides",
+        "clients": [
+          "clash",
+          "flclash",
+          "singbox",
+          "router"
+        ],
+        "summary": "面向 mihomo / Clash Verge Rev / sing-box 的现代分流规则与覆写脚本仓库。",
+        "repo": "dahaha-365/YaNet",
+        "updatedAt": "2026-12-06"
+      },
+      {
+        "id": "yyhhyyyyyy-selfproxy",
+        "name": "selfproxy 覆写与脚本",
+        "author": "yyhhyyyyyy",
+        "category": "overrides",
+        "clients": [
+          "clash",
+          "flclash",
+          "router"
+        ],
+        "summary": "长期维护的 Clash / mihomo / FlClash 覆写脚本、策略组与 DNS 调优仓库。",
+        "repo": "yyhhyyyyyy/selfproxy",
+        "updatedAt": "2026-12-17"
+      },
+      {
+        "id": "lanlan13-14-rules",
+        "name": "Lanlan13-14 Rules",
+        "author": "Lanlan13-14",
+        "category": "overrides",
+        "clients": [
+          "clash",
+          "flclash",
+          "singbox",
+          "surge",
+          "loon"
+        ],
+        "summary": "高频日更的多端分流规则集与 Clash / sing-box 配置参考仓库。",
+        "repo": "Lanlan13-14/Rules",
+        "updatedAt": "2026-12-30"
+      },
+      {
+        "id": "skullvek-routekit",
+        "name": "Mihomo-RouteKit",
+        "author": "skullvek",
+        "category": "overrides",
+        "clients": [
+          "clash",
+          "flclash"
+        ],
+        "summary": "保留机场节点、统一重建策略组 / 规则 / DNS 的 mihomo 通用覆写脚本，适配 Clash Verge Rev 与 Bettbox。",
+        "repo": "skullvek/Mihomo-RouteKit",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "rulekingx-ai-rules",
+        "name": "mihomo-ai-rules",
+        "author": "rulekingx",
+        "category": "overrides",
+        "clients": [
+          "clash",
+          "flclash"
+        ],
+        "summary": "针对 AI 工具（ChatGPT / Claude / Gemini / Cursor）、开发工具与 4K 流媒体的模块化 mihomo 覆写与规则。",
+        "repo": "rulekingx/mihomo-ai-rules",
+        "updatedAt": "2026-12-28"
+      },
+      {
+        "id": "loon-official-example",
+        "name": "Loon 官方示例配置",
+        "author": "Loon0x00",
+        "category": "overrides",
+        "clients": [
+          "loon"
+        ],
+        "summary": "Loon 官方团队维护的标准配置模板与语法参数参考仓库。",
+        "repo": "Loon0x00/LoonExampleConfig",
+        "updatedAt": "2026-09-18"
+      },
+      {
+        "id": "sub-store",
+        "name": "Sub-Store",
+        "author": "sub-store-org",
+        "category": "tools",
+        "clients": [
+          "surge",
+          "loon",
+          "egern",
+          "stash",
+          "qx",
+          "shadowrocket",
+          "clash",
+          "flclash",
+          "singbox"
+        ],
+        "summary": "当前最活跃的多端订阅聚合、重命名、地区/倍率过滤与格式转换工具，支持前端面板与本地运行。",
+        "repo": "sub-store-org/Sub-Store",
+        "homepage": "https://sub-store.vercel.app/",
+        "updatedAt": "2026-12-29",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Surge.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Loon.plugin"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Stash.stoverride"
+          },
+          {
+            "client": "Egern",
+            "label": "导入 Egern",
+            "schemePrefix": "egern:/modules/new?name=Sub-Store&url=",
+            "url": "https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Egern.yaml"
+          }
+        ]
+      },
+      {
+        "id": "script-hub",
+        "name": "Script-Hub",
+        "author": "Script-Hub-Org",
+        "category": "tools",
+        "clients": [
+          "surge",
+          "loon",
+          "egern",
+          "stash",
+          "qx",
+          "shadowrocket"
+        ],
+        "summary": "跨端重写规则与模块格式互转神器（Surge / Loon / Stash / QX / Egern / Shadowrocket 一键转换）。",
+        "repo": "Script-Hub-Org/Script-Hub",
+        "telegram": "https://t.me/zhetengsha",
+        "updatedAt": "2026-12-17",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.surge.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.loon.plugin"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.stash.stoverride"
+          }
+        ]
+      },
+      {
+        "id": "boxjs",
+        "name": "BoxJs",
+        "author": "chavyleung",
+        "category": "tools",
+        "clients": [
+          "surge",
+          "loon",
+          "egern",
+          "stash",
+          "qx",
+          "shadowrocket"
+        ],
+        "summary": "代理脚本数据持久化、参数可视化配置与多应用会话管理面板。",
+        "repo": "chavyleung/scripts",
+        "updatedAt": "2026-12-16",
+        "installs": [
+          {
+            "client": "Surge",
+            "label": "导入 Surge",
+            "schemePrefix": "surge:///install-module?url=",
+            "url": "https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.surge.sgmodule"
+          },
+          {
+            "client": "Loon",
+            "label": "导入 Loon",
+            "schemePrefix": "loon://import?plugin=",
+            "url": "https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.loon.plugin"
+          },
+          {
+            "client": "Stash",
+            "label": "导入 Stash",
+            "schemePrefix": "stash://install-override?url=",
+            "url": "https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.stash.stoverride"
+          }
+        ]
+      },
+      {
+        "id": "xream-scripts",
+        "name": "xream 节点处理脚本集",
+        "author": "xream",
+        "category": "tools",
+        "clients": [
+          "surge",
+          "loon",
+          "clash",
+          "flclash",
+          "singbox"
+        ],
+        "summary": "Sub-Store 核心作者维护的节点测速、去重、重命名与订阅预处理脚本集合。",
+        "repo": "xream/scripts",
+        "updatedAt": "2026-10-08"
+      },
+      {
+        "id": "zashboard",
+        "name": "Zashboard",
+        "author": "Zephyruso",
+        "category": "tools",
+        "clients": [
+          "clash",
+          "flclash",
+          "singbox",
+          "router"
+        ],
+        "summary": "设计现代、交互流畅的 mihomo / sing-box Web 控制台面板，广泛内置于各大桌面与路由客户端。",
+        "repo": "Zephyruso/zashboard",
+        "updatedAt": "2026-11-27"
+      },
+      {
+        "id": "metacubexd",
+        "name": "metacubexd",
+        "author": "MetaCubeX",
+        "category": "tools",
+        "clients": [
+          "clash",
+          "flclash",
+          "router"
+        ],
+        "summary": "MetaCubeX 官方维护的轻量 Clash / mihomo Web 管理面板。",
+        "repo": "MetaCubeX/metacubexd",
+        "updatedAt": "2026-12-22"
+      },
+      {
+        "id": "sublink-worker",
+        "name": "Sublink Worker",
+        "author": "7Sageer",
+        "category": "tools",
+        "clients": [
+          "clash",
+          "flclash",
+          "singbox",
+          "surge",
+          "shadowrocket"
+        ],
+        "summary": "可一键部署到 Cloudflare Workers 的免服务器订阅转换工具，支持 Clash / sing-box / Surge 等输出。",
+        "repo": "7Sageer/sublink-worker",
+        "updatedAt": "2026-12-01"
+      },
+      {
+        "id": "koolson-qure",
+        "name": "Koolson Qure 图标库",
+        "author": "Koolson",
+        "category": "icons",
+        "clients": [
+          "surge",
+          "loon",
+          "egern",
+          "stash",
+          "qx",
+          "shadowrocket",
+          "clash",
+          "flclash"
+        ],
+        "summary": "最经典的代理策略组图标库，提供 Color / Mini / Black 等多套高清风格，兼容几乎所有客户端。",
+        "repo": "Koolson/Qure",
+        "updatedAt": "2026-12-22"
+      },
+      {
+        "id": "orz-3-mini",
+        "name": "Orz-3 mini 图标集",
+        "author": "Orz-3",
+        "category": "icons",
+        "clients": [
+          "surge",
+          "loon",
+          "qx",
+          "shadowrocket",
+          "stash",
+          "clash"
+        ],
+        "summary": "极简扁平风格策略组与地区节点图标集合。",
+        "repo": "Orz-3/mini",
+        "updatedAt": "2025-10-10"
+      },
+      {
+        "id": "luestr-icon-resource",
+        "name": "luestr IconResource",
+        "author": "luestr",
+        "category": "icons",
+        "clients": [
+          "loon",
+          "surge",
+          "egern",
+          "stash",
+          "qx"
+        ],
+        "summary": "120px 高清圆角 App 与服务图标资源库（本工作台 Loon 插件大量引用）。",
+        "repo": "luestr/IconResource",
+        "updatedAt": "2026-09-20"
+      },
+      {
+        "id": "lige47-icon",
+        "name": "lige47 lige_icon",
+        "author": "lige47",
+        "category": "icons",
+        "clients": [
+          "qx",
+          "loon",
+          "surge",
+          "egern",
+          "stash"
+        ],
+        "summary": "高频更新的彩色应用与节点图标库（原 QuanX-icon-rule）。",
+        "repo": "lige47/lige_icon",
+        "updatedAt": "2026-12-27"
+      },
+      {
+        "id": "semporia-hand-painted",
+        "name": "Hand-Painted-icon",
+        "author": "Semporia",
+        "category": "icons",
+        "clients": [
+          "surge",
+          "loon",
+          "qx",
+          "stash",
+          "shadowrocket"
+        ],
+        "summary": "辨识度很高的手绘质感策略组图标资源库。",
+        "repo": "Semporia/Hand-Painted-icon",
+        "updatedAt": "2026-09-10"
+      },
+      {
+        "id": "shindgew-whatsinstash",
+        "name": "WHATSINStash",
+        "author": "shindgew",
+        "category": "icons",
+        "clients": [
+          "stash",
+          "clash",
+          "surge"
+        ],
+        "summary": "适配 Stash / Clash 的高清策略组图标、覆写与精选面板资源库。",
+        "repo": "shindgew/WHATSINStash",
+        "updatedAt": "2026-11-26"
+      },
+      {
+        "id": "surge-official",
+        "name": "Surge 官方手册",
+        "author": "NSSurge",
+        "category": "clients",
+        "clients": [
+          "surge"
+        ],
+        "summary": "iOS / macOS / tvOS 旗舰网络代理与调试工具官方文档，含完整配置、模块与 URL Scheme 规范。",
+        "homepage": "https://manual.nssurge.com/"
+      },
+      {
+        "id": "loon-official",
+        "name": "Loon 官网与社区",
+        "author": "Loon0x00",
+        "category": "clients",
+        "clients": [
+          "loon"
+        ],
+        "summary": "iOS / iPadOS / tvOS 轻量高效网络工具官网与官方 Telegram 交流群（4.5 万+ 成员）。",
+        "homepage": "https://nsloon.app/",
+        "telegram": "https://t.me/Loon0x00"
+      },
+      {
+        "id": "egern-official",
+        "name": "Egern 官网与社区",
+        "author": "Egern",
+        "category": "clients",
+        "clients": [
+          "egern"
+        ],
+        "summary": "现代 Swift 编写的 iOS / macOS 代理工具，支持 YAML 配置、Tailscale 与 Surge/Loon 模块兼容。",
+        "homepage": "https://egernapp.com/",
+        "telegram": "https://t.me/egern_app"
+      },
+      {
+        "id": "stash-official",
+        "name": "Stash 官方 Wiki 与频道",
+        "author": "Stash",
+        "category": "clients",
+        "clients": [
+          "stash"
+        ],
+        "summary": "iOS / macOS 兼容 Clash 与 MRS 规则集的原生客户端官方文档与更新频道。",
+        "homepage": "https://stash.wiki/",
+        "telegram": "https://t.me/StashFeed"
+      },
+      {
+        "id": "qx-official",
+        "name": "Quantumult X 官方仓库",
+        "author": "crossutility",
+        "category": "clients",
+        "clients": [
+          "qx"
+        ],
+        "summary": "Quantumult X 官方示例配置、规则过滤、重写与 JavaScript 脚本语法说明仓库。",
+        "repo": "crossutility/Quantumult-X",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "mihomo-core",
+        "name": "MetaCubeX mihomo 内核",
+        "author": "MetaCubeX",
+        "category": "clients",
+        "clients": [
+          "clash",
+          "flclash",
+          "router"
+        ],
+        "summary": "Clash Meta 继任内核与完整中文 Wiki，所有现代 Clash 桌面端与路由端均基于它构建。",
+        "repo": "MetaCubeX/mihomo",
+        "homepage": "https://wiki.metacubex.one/",
+        "updatedAt": "2025-02-21"
+      },
+      {
+        "id": "sing-box-core",
+        "name": "sing-box 通用代理内核",
+        "author": "SagerNet",
+        "category": "clients",
+        "clients": [
+          "singbox",
+          "router"
+        ],
+        "summary": "新一代高性能全平台通用代理平台与官方客户端，支持原生 .srs 规则集与全新 1.12+ 配置架构。",
+        "repo": "SagerNet/sing-box",
+        "homepage": "https://sing-box.sagernet.org/",
+        "updatedAt": "2026-12-28"
+      },
+      {
+        "id": "xray-core",
+        "name": "Xray-core",
+        "author": "XTLS",
+        "category": "clients",
+        "clients": [
+          "router"
+        ],
+        "summary": "VLESS / REALITY / XTLS 协议核心引擎仓库，支撑大量桌面与服务端部署。",
+        "repo": "XTLS/Xray-core",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "clash-verge-rev",
+        "name": "Clash Verge Rev",
+        "author": "clash-verge-rev",
+        "category": "clients",
+        "clients": [
+          "clash"
+        ],
+        "summary": "桌面端最活跃的 mihomo 图形客户端（Tauri），支持 Merge / Script 覆写，官方频道 9 万+ 订阅。",
+        "repo": "clash-verge-rev/clash-verge-rev",
+        "telegram": "https://t.me/clash_verge_re",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "clash-party",
+        "name": "Clash Party (原 Mihomo Party)",
+        "author": "mihomo-party-org",
+        "category": "clients",
+        "clients": [
+          "clash"
+        ],
+        "summary": "开箱即用的现代桌面端 mihomo 客户端，内置丰富的覆写与可视化配置选项。",
+        "repo": "mihomo-party-org/clash-party",
+        "telegram": "https://t.me/mihomo_party_group",
+        "updatedAt": "2026-12-29"
+      },
+      {
+        "id": "flclash-client",
+        "name": "FlClash",
+        "author": "concord-net",
+        "category": "clients",
+        "clients": [
+          "flclash",
+          "clash"
+        ],
+        "summary": "跨平台 Flutter 代理客户端（Windows / macOS / Linux / Android），支持 QuickJS main(config) 覆写脚本。",
+        "repo": "concord-net/FlClash",
+        "telegram": "https://t.me/FlClash",
+        "updatedAt": "2026-12-23"
+      },
+      {
+        "id": "clash-nyanpasu",
+        "name": "Clash Nyanpasu",
+        "author": "libnyanpasu",
+        "category": "clients",
+        "clients": [
+          "clash"
+        ],
+        "summary": "支持多内核切换与链式覆写的现代桌面端开源客户端。",
+        "repo": "libnyanpasu/clash-nyanpasu",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "openclash",
+        "name": "OpenClash",
+        "author": "vernesong",
+        "category": "clients",
+        "clients": [
+          "router",
+          "clash"
+        ],
+        "summary": "OpenWrt 软路由生态最主流的 Clash / mihomo 图形管理插件。",
+        "repo": "vernesong/OpenClash",
+        "telegram": "https://t.me/openclash_group",
+        "updatedAt": "2026-10-11"
+      },
+      {
+        "id": "shellcrash",
+        "name": "ShellCrash",
+        "author": "juewuy",
+        "category": "clients",
+        "clients": [
+          "router",
+          "clash",
+          "singbox"
+        ],
+        "summary": "面向路由器与 Linux 环境的轻量 Shell 管理工具，支持 mihomo / sing-box 内核。",
+        "repo": "juewuy/ShellCrash",
+        "telegram": "https://t.me/ShellCrash",
+        "updatedAt": "2026-12-26"
+      },
+      {
+        "id": "karing",
+        "name": "Karing",
+        "author": "KaringX",
+        "category": "clients",
+        "clients": [
+          "clash",
+          "singbox"
+        ],
+        "summary": "跨平台简洁代理客户端，同时兼容 Clash 与 sing-box 规则及多订阅管理。",
+        "repo": "KaringX/karing",
+        "updatedAt": "2026-12-25"
+      },
+      {
+        "id": "gui-for-singbox",
+        "name": "GUI.for.SingBox",
+        "author": "GUI-for-Cores",
+        "category": "clients",
+        "clients": [
+          "singbox"
+        ],
+        "summary": "高度插件化的桌面端 sing-box 图形客户端（同组织亦维护 GUI.for.Clash）。",
+        "repo": "GUI-for-Cores/GUI.for.SingBox",
+        "updatedAt": "2026-12-27"
+      },
+      {
+        "id": "v2rayn",
+        "name": "v2rayN",
+        "author": "2dust",
+        "category": "clients",
+        "clients": [
+          "singbox",
+          "clash"
+        ],
+        "summary": "Windows / Linux / macOS 老牌多内核客户端，支持 Xray、sing-box 与 mihomo 核心。",
+        "repo": "2dust/v2rayN",
+        "updatedAt": "2026-12-31"
+      },
+      {
+        "id": "hiddify",
+        "name": "Hiddify",
+        "author": "hiddify",
+        "category": "clients",
+        "clients": [
+          "singbox"
+        ],
+        "summary": "基于 sing-box 的全平台开源代理客户端，界面友好且支持多协议订阅。",
+        "repo": "hiddify/hiddify-app",
+        "updatedAt": "2026-12-31"
+      }
+    ]
+  }
 };

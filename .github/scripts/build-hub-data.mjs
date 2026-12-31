@@ -606,7 +606,8 @@ const payload = {
   surgeModules,
   surgeBundleItems: SURGE_BUNDLE_ITEMS,
   loonPlugins,
-  faqs: FAQS
+  faqs: FAQS,
+  ecosystem: JSON.parse(fs.readFileSync(path.join(ROOT, ".github", "scripts", "ecosystem-catalog.json"), "utf8"))
 };
 
 const generated =

@@ -75,8 +75,8 @@ Stash/          Stash.yaml（46 组 + 19 个 MRS 规则集，需 YAML 订阅）
 QuantumultX/    QuantumultX.conf（12 区块标准配置，原生 QX 规则源）
 Shadowrocket/   Shadowrocket.conf（49 组 + 410 规则，支持内置 TAILSCALE）
 Clash/          Clash-iOS.js 与 FlClash-Win11.js 覆写脚本
-docs/           在线配置中心（GitHub Pages: index.html）与 FAQ.md
-.github/        CI 自动化校验（隐私脱敏、编码、语法、YAML 与覆写干跑）
+docs/           在线全端生态与配置工作台（GitHub Pages: index.html）与 FAQ.md
+.github/        CI 自动化校验、docs/data.js 构建与全网生态链接测活（check-ecosystem.mjs）
 ```
 
 ## 致谢与声明

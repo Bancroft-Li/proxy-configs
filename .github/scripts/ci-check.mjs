@@ -147,7 +147,7 @@ function scanFile(fullPath, rel, name) {
   if (BINARY_EXTS.has(ext)) return;
 
   // 2. Encoding & trailing LF check for all client configs, modules, plugins, YAML, JS & web hub
-  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|app\.js|data\.js)$|^\.github\/scripts\/build-hub-data\.mjs$/.test(rel);
+  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|app\.js|data\.js)$|^\.github\/scripts\/(build-hub-data\.mjs|check-ecosystem\.mjs|ecosystem-catalog\.json)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -592,6 +592,9 @@ function scanFile(fullPath, rel, name) {
         for (const c of data.clients || []) if (c.path) checkExact(c.path, `clients:${c.id}`);
         for (const m of data.surgeModules || []) if (m.path) checkExact(m.path, `surgeModules:${m.id}`);
         for (const p of data.loonPlugins || []) if (p.path) checkExact(p.path, `loonPlugins:${p.file}`);
+        if (!data.ecosystem || !Array.isArray(data.ecosystem.items) || data.ecosystem.items.length < 60) {
+          addViolation(rel, 0, "Missing or incomplete data.ecosystem.items catalog (expected >= 60)");
+        }
       }
     } catch (err) {
       addViolation(rel, 0, `Failed to evaluate docs/data.js: ${err && err.message ? err.message : String(err)}`);

@@ -22,7 +22,7 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="topbar-left">
-        <a class="brand" href="#clients" id="brand-home">
+        <a class="brand" href="#ecosystem" id="brand-home">
           <span class="brand-mark" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 17l5.5-9.5L14 14l5.5-8" />
@@ -78,9 +78,9 @@
   <section class="hero">
     <div class="container">
       <div class="hero-main">
-        <h1>多端代理配置工作台</h1>
+        <h1>全端代理生态与配置工作台</h1>
         <p class="hero-lead">
-          覆盖 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash iOS 与 FlClash Windows 11 的线上配置、去广告模块、源码预览与纯本地生成器。
+          汇集 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash(mihomo)、FlClash、sing-box 与 OpenClash 全网活跃规则、模块、插件、覆写与官方社区，附自用 8 端配置、源码预览与纯本地配置助手。
         </p>
 
         <div class="hero-actions">
@@ -102,13 +102,15 @@
         </div>
 
         <div class="telemetry-row" aria-label="仓库规模">
-          <span><strong id="stat-clients">8</strong> 客户端 · <strong id="stat-configs">9</strong> 份配置</span>
+          <span><strong id="stat-eco">78</strong> 生态精选</span>
           <span class="sep" aria-hidden="true">/</span>
-          <span><strong id="stat-surge-items">30</strong> 合 1 去广告模块</span>
+          <span><strong id="stat-configs">9</strong> 份自用配置</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span><strong id="stat-surge-items">30</strong> 合 1 去广告</span>
           <span class="sep" aria-hidden="true">/</span>
           <span><strong id="stat-loon-plugins">26</strong> 套 Loon 插件</span>
           <span class="sep" aria-hidden="true">/</span>
-          <span>CI 脱敏与自动同步</span>
+          <span>全链测活 200</span>
         </div>
       </div>
 
@@ -125,7 +127,8 @@
   <nav class="tabs-shell" aria-label="工作台导航">
     <div class="container">
       <div class="tablist" role="tablist" aria-label="视图切换">
-        <button type="button" role="tab" id="tab-clients" class="tab-btn" data-hash="clients" aria-selected="true" tabindex="0">客户端配置</button>
+        <button type="button" role="tab" id="tab-ecosystem" class="tab-btn" data-hash="ecosystem" aria-selected="true" tabindex="0">全网生态库</button>
+        <button type="button" role="tab" id="tab-clients" class="tab-btn" data-hash="clients" aria-selected="false" tabindex="-1">自用 8 端配置</button>
         <button type="button" role="tab" id="tab-surge" class="tab-btn" data-hash="surge" aria-selected="false" tabindex="-1">Surge 模块</button>
         <button type="button" role="tab" id="tab-loon" class="tab-btn" data-hash="loon" aria-selected="false" tabindex="-1">Loon 插件</button>
         <button type="button" role="tab" id="tab-builder" class="tab-btn" data-hash="builder" aria-selected="false" tabindex="-1">本地配置助手</button>
@@ -135,8 +138,36 @@
   </nav>
 
   <main class="container">
+    <!-- Ecosystem View (Default) -->
+    <div role="tabpanel" id="panel-ecosystem" aria-labelledby="tab-ecosystem">
+      <div class="panel-body">
+        <section>
+          <div class="section-head">
+            <div>
+              <h2>全网活跃代理生态库</h2>
+              <p id="eco-count">正在加载已核验项目…</p>
+            </div>
+            <input type="search" id="eco-search" class="search-input" placeholder="搜索项目、客户端或功能（iRingo、MRS）" aria-label="搜索全网生态项目" />
+          </div>
+
+          <div class="eco-filters">
+            <div class="eco-filter-row">
+              <span class="eco-filter-label">按客户端</span>
+              <div class="chip-row" id="eco-client-chips" aria-label="按客户端筛选"></div>
+            </div>
+            <div class="eco-filter-row">
+              <span class="eco-filter-label">按分类</span>
+              <div class="chip-row" id="eco-cat-chips" aria-label="按分类筛选"></div>
+            </div>
+          </div>
+
+          <div class="eco-grid" id="eco-grid"></div>
+        </section>
+      </div>
+    </div>
+
     <!-- Clients View -->
-    <div role="tabpanel" id="panel-clients" aria-labelledby="tab-clients">
+    <div role="tabpanel" id="panel-clients" aria-labelledby="tab-clients" hidden>
       <div class="panel-body">
         <section>
           <div class="section-head">
@@ -373,6 +404,18 @@
       <button type="button" class="btn" id="info-open-builder">打开本地配置助手</button>
       <a class="btn btn-primary" id="info-open-github" href="#" target="_blank" rel="noopener">查看 GitHub 源码</a>
     </div>
+  </dialog>
+
+  <!-- Ecosystem Install & Config Snippets Modal -->
+  <dialog id="eco-dialog" class="info-dialog eco-dialog" closedby="any" aria-labelledby="eco-dialog-title">
+    <div class="dialog-head">
+      <h2 id="eco-dialog-title">一键安装与配置片段</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm">关闭</button>
+      </form>
+    </div>
+    <div class="dialog-body" id="eco-dialog-body"></div>
+    <div class="dialog-foot" id="eco-dialog-foot"></div>
   </dialog>
 </body>
 </html>

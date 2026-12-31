@@ -115,6 +115,10 @@
     return url;
   }
 
+  function resolveUpstreamUrl(url) {
+    return resolveIconUrl(url);
+  }
+
   function getGitHubBlobUrl(relPath) {
     return `${DATA.repo.githubUrl}/blob/${DATA.repo.branch}/${relPath}`;
   }
@@ -560,6 +564,303 @@
 
     infoOpenGithub.href = getGitHubBlobUrl(client.path);
     infoDialog.showModal();
+  }
+
+  // ---------- Render Ecosystem Directory ----------
+  const ECO_CAT_META = {
+    rulesets: { color: "#38bdf8", paths: ["M12 3l8 4v6c0 4.5-3.4 7.5-8 8-4.6-.5-8-3.5-8-8V7l8-4z"] },
+    enhance: { color: "#a78bfa", paths: ["M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4 6.7 19.1l1-5.8-4.2-4.1 5.9-.9L12 3z"] },
+    adblock: { color: "#fb7185", paths: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M9 9l6 6M15 9l-6 6"] },
+    overrides: { color: "#34d399", paths: ["M8 6l-6 6 6 6", "M16 6l6 6-6 6", "M14 4l-4 16"] },
+    tools: { color: "#fbbf24", paths: ["M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"] },
+    icons: { color: "#f472b6", paths: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"] },
+    clients: { color: "#60a5fa", paths: ["M3 5h18v12H3z", "M8 21h8M12 17v4"] }
+  };
+
+  function createEcoIcon(catId) {
+    const meta = ECO_CAT_META[catId] || ECO_CAT_META.clients;
+    return svgEl(
+      "svg",
+      { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+      meta.paths.map((d) => svgEl("path", { d }))
+    );
+  }
+
+  const ecoDialog = document.getElementById("eco-dialog");
+  const ecoDialogTitle = document.getElementById("eco-dialog-title");
+  const ecoDialogBody = document.getElementById("eco-dialog-body");
+  const ecoDialogFoot = document.getElementById("eco-dialog-foot");
+  attachDialogFallback(ecoDialog);
+
+  function openEcoDialog(item) {
+    ecoDialogTitle.textContent = item.name;
+    ecoDialogBody.replaceChildren();
+    ecoDialogFoot.replaceChildren();
+
+    ecoDialogBody.append(
+      el("p", { textContent: item.summary, style: { margin: 0, fontSize: "13px", color: "var(--ink-2)" } })
+    );
+    if (item.note) {
+      ecoDialogBody.append(el("p", { className: "eco-note", textContent: item.note }));
+    }
+
+    if (item.installs && item.installs.length) {
+      ecoDialogBody.append(
+        el("div", { className: "dialog-block" }, [
+          el("h3", { textContent: `多端一键安装（当前源：${DATA.repo.sources[currentSource].shortLabel}）` }),
+          el(
+            "div",
+            { style: { display: "flex", flexDirection: "column", gap: "8px" } },
+            item.installs.map((ins) => {
+              const resolved = resolveUpstreamUrl(ins.url);
+              return el("div", { className: "eco-install-row" }, [
+                el("div", { className: "eco-install-info" }, [
+                  el("strong", { textContent: ins.client }),
+                  el("code", { textContent: resolved, title: resolved })
+                ]),
+                el("div", { className: "actions" }, [
+                  ins.schemePrefix
+                    ? el("a", {
+                        className: "btn btn-sm btn-primary",
+                        dataset: { schemePrefix: ins.schemePrefix, rawUrl: ins.url },
+                        href: ins.schemePrefix + encodeURIComponent(resolved),
+                        textContent: ins.label
+                      })
+                    : null,
+                  makeCopyControl(() => resolveUpstreamUrl(ins.url), "复制", `复制 ${item.name} ${ins.client} 链接`)
+                ])
+              ]);
+            })
+          )
+        ])
+      );
+    }
+
+    if (item.copyUrl && !(item.installs && item.installs.length)) {
+      ecoDialogBody.append(
+        el("div", { className: "dialog-block" }, [
+          el("h3", { textContent: "直链地址" }),
+          el("div", { className: "url-box" }, [
+            el("code", { textContent: resolveUpstreamUrl(item.copyUrl) }),
+            makeCopyControl(() => resolveUpstreamUrl(item.copyUrl), "复制", `复制 ${item.name} 直链`)
+          ])
+        ])
+      );
+    }
+
+    if (item.snippets && item.snippets.length) {
+      ecoDialogBody.append(
+        el("div", { className: "dialog-block" }, [
+          el("h3", { textContent: "即用配置片段" }),
+          el(
+            "div",
+            { style: { display: "flex", flexDirection: "column", gap: "10px" } },
+            item.snippets.map((sn) =>
+              el("div", { className: "snippet-box" }, [
+                el("div", { className: "snippet-head" }, [
+                  el("span", { textContent: sn.label }),
+                  makeCopyControl(() => sn.code, "复制", `复制 ${sn.label}`)
+                ]),
+                el("pre", { className: "snippet-pre" }, [el("code", { textContent: sn.code })])
+              ])
+            )
+          )
+        ])
+      );
+    }
+
+    if (item.telegram) {
+      ecoDialogFoot.append(el("a", { className: "btn btn-sm", href: item.telegram, target: "_blank", rel: "noopener", textContent: "Telegram 社区" }));
+    }
+    if (item.homepage) {
+      ecoDialogFoot.append(el("a", { className: "btn btn-sm", href: item.homepage, target: "_blank", rel: "noopener", textContent: "官方网站" }));
+    }
+    if (item.repo) {
+      ecoDialogFoot.append(el("a", { className: "btn btn-sm btn-primary", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", textContent: "GitHub 仓库" }));
+    }
+    ecoDialog.showModal();
+  }
+
+  let ecoClient = "all";
+  let ecoCat = "all";
+  let ecoQuery = "";
+
+  const ECO_CLIENT_SHORT = {
+    surge: "Surge",
+    loon: "Loon",
+    egern: "Egern",
+    stash: "Stash",
+    qx: "QX",
+    shadowrocket: "Rocket",
+    clash: "Clash",
+    flclash: "FlClash",
+    singbox: "sing-box",
+    router: "OpenClash"
+  };
+
+  function ecoCatLabel(catId) {
+    return (DATA.ecosystem.categories.find((c) => c.id === catId) || {}).label || catId;
+  }
+
+  function renderEcoGrid() {
+    const grid = document.getElementById("eco-grid");
+    const countEl = document.getElementById("eco-count");
+    const items = DATA.ecosystem.items || [];
+    const q = normSearch(ecoQuery);
+    const filtered = items.filter((it) => {
+      if (ecoClient !== "all" && !(it.clients || []).includes(ecoClient)) return false;
+      if (ecoCat !== "all" && it.category !== ecoCat) return false;
+      if (q && !normSearch(it.name + it.author + (it.repo || "") + it.summary + (it.note || "") + (it.clients || []).join(" ") + ecoCatLabel(it.category)).includes(q)) {
+        return false;
+      }
+      return true;
+    });
+
+    countEl.textContent = `显示 ${filtered.length} / ${items.length} 个已测活活跃项目 · 上游直链不二次搬运，定期 CI 巡检 HTTP 200`;
+    if (!filtered.length) {
+      grid.replaceChildren(el("div", { className: "empty-state", textContent: "未找到匹配的生态项目，请更换关键词或切换客户端/分类筛选。" }));
+      return;
+    }
+
+    grid.replaceChildren(
+      ...filtered.map((item) => {
+        const meta = ECO_CAT_META[item.category] || ECO_CAT_META.clients;
+        const footBtns = [];
+
+        if (item.installs && item.installs.length === 1) {
+          const ins = item.installs[0];
+          footBtns.push(
+            el("a", {
+              className: "btn btn-sm btn-primary",
+              dataset: { schemePrefix: ins.schemePrefix, rawUrl: ins.url },
+              href: ins.schemePrefix + encodeURIComponent(resolveUpstreamUrl(ins.url)),
+              textContent: ins.label
+            })
+          );
+          footBtns.push(makeCopyControl(() => resolveUpstreamUrl(ins.url), "复制", `复制 ${item.name} 链接`));
+        } else if (item.installs && item.installs.length > 1) {
+          const b = el("button", { type: "button", className: "btn btn-sm btn-primary", textContent: `一键安装 (${item.installs.length} 端)` });
+          b.addEventListener("click", () => openEcoDialog(item));
+          footBtns.push(b);
+        }
+
+        if (item.snippets && item.snippets.length) {
+          const b = el("button", { type: "button", className: `btn btn-sm${!(item.installs && item.installs.length) ? " btn-primary" : ""}`, textContent: "用法 / 片段" });
+          b.addEventListener("click", () => openEcoDialog(item));
+          footBtns.push(b);
+        }
+
+        if (item.copyUrl && !(item.installs && item.installs.length === 1)) {
+          footBtns.push(makeCopyControl(() => resolveUpstreamUrl(item.copyUrl), "复制直链", `复制 ${item.name} 直链`));
+        }
+
+        if (item.repo) {
+          footBtns.push(el("a", { className: "btn btn-sm", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", textContent: "GitHub" }));
+        }
+        if (item.homepage) {
+          const hasPrimary = footBtns.some((n) => n.classList?.contains("btn-primary"));
+          footBtns.push(el("a", { className: `btn btn-sm${!hasPrimary ? " btn-primary" : ""}`, href: item.homepage, target: "_blank", rel: "noopener", textContent: "官网" }));
+        }
+        if (item.telegram) {
+          footBtns.push(el("a", { className: "btn btn-sm", href: item.telegram, target: "_blank", rel: "noopener", textContent: "TG" }));
+        }
+
+        const clientTags = (item.clients || []).slice(0, 6).map((cid) => {
+          const tag = el("button", {
+            type: "button",
+            className: "eco-tag",
+            textContent: ECO_CLIENT_SHORT[cid] || cid,
+            title: `筛选 ${ECO_CLIENT_SHORT[cid] || cid}`
+          });
+          tag.addEventListener("click", () => {
+            ecoClient = cid;
+            syncEcoFilterChips();
+            renderEcoGrid();
+          });
+          return tag;
+        });
+        if ((item.clients || []).length > 6) {
+          clientTags.push(el("span", { className: "eco-tag", textContent: `+${item.clients.length - 6}`, style: { cursor: "default" } }));
+        }
+
+        return el("article", { className: "eco-card" }, [
+          el("div", { className: "eco-head" }, [
+            el("div", { className: "eco-icon", style: { "--eco-color": meta.color } }, [createEcoIcon(item.category)]),
+            el("div", { className: "eco-title-wrap" }, [
+              el("h3", { textContent: item.name }),
+              el("div", { className: "eco-sub", textContent: item.repo ? `${item.author} · ${item.repo}` : item.author, title: item.repo || item.author })
+            ])
+          ]),
+          el("div", { className: "eco-meta-row" }, [
+            el("span", { className: "badge", textContent: ecoCatLabel(item.category) }),
+            item.updatedAt ? el("span", { className: "eco-date", textContent: item.updatedAt, title: "最近提交日期" }) : null
+          ]),
+          el("p", { className: "eco-desc", textContent: item.summary }),
+          item.note ? el("p", { className: "eco-note", textContent: item.note }) : null,
+          el("div", { className: "eco-clients" }, clientTags),
+          el("div", { className: "eco-foot" }, footBtns)
+        ]);
+      })
+    );
+  }
+
+  function syncEcoFilterChips() {
+    document.querySelectorAll("#eco-client-chips .chip").forEach((ch) => {
+      ch.setAttribute("aria-pressed", ch.dataset.val === ecoClient ? "true" : "false");
+    });
+    document.querySelectorAll("#eco-cat-chips .chip").forEach((ch) => {
+      ch.setAttribute("aria-pressed", ch.dataset.val === ecoCat ? "true" : "false");
+    });
+  }
+
+  function initEcosystem() {
+    if (!DATA.ecosystem) return;
+    const cChips = document.getElementById("eco-client-chips");
+    cChips.replaceChildren(
+      ...DATA.ecosystem.clientFilters.map((cf) => {
+        const b = el("button", {
+          type: "button",
+          className: "chip",
+          dataset: { val: cf.id },
+          "aria-pressed": cf.id === "all" ? "true" : "false",
+          textContent: cf.label
+        });
+        b.addEventListener("click", () => {
+          ecoClient = cf.id;
+          syncEcoFilterChips();
+          renderEcoGrid();
+        });
+        return b;
+      })
+    );
+
+    const catChips = document.getElementById("eco-cat-chips");
+    catChips.replaceChildren(
+      ...DATA.ecosystem.categories.map((cat) => {
+        const cnt = cat.id === "all"
+          ? DATA.ecosystem.items.length
+          : DATA.ecosystem.items.filter((x) => x.category === cat.id).length;
+        const b = el("button", {
+          type: "button",
+          className: "chip",
+          dataset: { val: cat.id },
+          "aria-pressed": cat.id === "all" ? "true" : "false",
+          textContent: `${cat.label} (${cnt})`
+        });
+        b.addEventListener("click", () => {
+          ecoCat = cat.id;
+          syncEcoFilterChips();
+          renderEcoGrid();
+        });
+        return b;
+      })
+    );
+
+    document.getElementById("eco-search").addEventListener("input", (e) => {
+      ecoQuery = e.target.value;
+      renderEcoGrid();
+    });
+    renderEcoGrid();
   }
 
   // ---------- Render Clients View ----------
@@ -1478,6 +1779,30 @@
 
   function buildCommandCatalog() {
     const items = [];
+    for (const ec of (DATA.ecosystem?.items || [])) {
+      items.push({
+        group: "全网生态库",
+        title: ec.name,
+        sub: `${ec.author} · ${ecoCatLabel(ec.category)}${ec.updatedAt ? " · " + ec.updatedAt : ""}`,
+        keywords: `${ec.name} ${ec.author} ${ec.repo || ""} ${ec.summary} ${(ec.clients || []).join(" ")} ${ecoCatLabel(ec.category)} ${ec.telegram ? "tg telegram" : ""}`,
+        badge: ec.installs?.length ? "可直装" : ec.snippets?.length ? "片段" : "生态",
+        run: () => {
+          if ((ec.installs && ec.installs.length) || (ec.snippets && ec.snippets.length) || ec.copyUrl) {
+            openEcoDialog(ec);
+          } else {
+            activateTab(document.getElementById("tab-ecosystem"), true);
+            const inp = document.getElementById("eco-search");
+            ecoClient = "all";
+            ecoCat = "all";
+            ecoQuery = ec.name;
+            inp.value = ec.name;
+            syncEcoFilterChips();
+            renderEcoGrid();
+            inp.scrollIntoView({ block: "center" });
+          }
+        }
+      });
+    }
     for (const c of DATA.clients) {
       items.push({
         group: "客户端配置",
@@ -1682,6 +2007,9 @@
     document.querySelectorAll("a[data-scheme-prefix][data-target-path]").forEach((a) => {
       a.href = a.dataset.schemePrefix + encodeURIComponent(getUrl(a.dataset.targetPath));
     });
+    document.querySelectorAll("a[data-scheme-prefix][data-raw-url]").forEach((a) => {
+      a.href = a.dataset.schemePrefix + encodeURIComponent(resolveUpstreamUrl(a.dataset.rawUrl));
+    });
     document.querySelectorAll("img[data-raw-icon]").forEach((img) => {
       const raw = img.dataset.rawIcon;
       img.dataset.fallbackTried = "0";
@@ -1751,7 +2079,7 @@
 
   document.getElementById("brand-home").addEventListener("click", (e) => {
     e.preventDefault();
-    activateTab(document.getElementById("tab-clients"), true);
+    activateTab(document.getElementById("tab-ecosystem"), true);
     window.scrollTo({ top: 0, behavior: "instant" });
   });
 
@@ -1760,10 +2088,14 @@
   document.getElementById("cmd-kbd").textContent = kbdLabel;
   document.getElementById("hero-kbd").textContent = kbdLabel;
   document.getElementById("repo-updated-text").textContent = `同步于 ${DATA.repo.updatedAt}`;
+  if (DATA.ecosystem?.items) {
+    document.getElementById("stat-eco").textContent = String(DATA.ecosystem.items.length);
+  }
   document.getElementById("stat-configs").textContent = String(DATA.clients.length);
   document.getElementById("stat-surge-items").textContent = String(DATA.surgeBundleItems.length);
   document.getElementById("stat-loon-plugins").textContent = String(DATA.loonPlugins.length);
 
+  initEcosystem();
   renderTrackFilters();
   renderClientsGrid();
   renderTracks();
