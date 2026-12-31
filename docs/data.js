@@ -4,7 +4,7 @@ window.PROXY_HUB_DATA = {
     "owner": "Bancroft-Li",
     "name": "proxy-configs",
     "branch": "main",
-    "updatedAt": "2026-12-31",
+    "updatedAt": "2027-01-01",
     "githubUrl": "https://github.com/Bancroft-Li/proxy-configs",
     "pagesUrl": "https://bancroft-li.github.io/proxy-configs/",
     "issuesUrl": "https://github.com/Bancroft-Li/proxy-configs/issues",

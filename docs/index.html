@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <meta name="google" content="notranslate" />
   <script>
@@ -32,10 +32,10 @@
   <meta name="description" content="Bancroft_Li 维护的全端代理资源广场：独立归档 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash(mihomo)、FlClash、sing-box 与 OpenClash 模块、插件、覆写与分流规则集，内置离线扫码、分流测试、图标广场、订阅转换与配置工坊。" />
   <link rel="icon" type="image/png" href="assets/brand/crest-64.png" />
   <link rel="apple-touch-icon" href="assets/brand/crest.jpg" />
-  <link rel="stylesheet" href="styles.css?v=d4d56cc7" />
+  <link rel="stylesheet" href="styles.css?v=b35566ec" />
   <script src="qr.js?v=e880a85a" defer></script>
-  <script src="data.js?v=546d2029" defer></script>
-  <script src="app.js?v=d11eb635" defer></script>
+  <script src="data.js?v=952b0aec" defer></script>
+  <script src="app.js?v=de238103" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -113,18 +113,34 @@
     <section id="view-explore" role="tabpanel" aria-labelledby="nav-explore" class="workspace-view">
       <div class="brand-hero">
         <div class="brand-hero-inner">
-          <img class="brand-hero-crest hero-stagger" src="assets/brand/crest.jpg" alt="Bancroft 徽章" width="76" height="76" decoding="async" />
-          <div class="brand-hero-copy">
-            <h1 class="hero-stagger"><span class="notranslate" translate="no">Bancroft</span> · 全端代理资源广场</h1>
-            <p class="brand-hero-tagline hero-stagger"><span id="explore-subtitle">按客户端独立归档模块、插件、覆写、小组件与原生分流规则集，纯本地工具零上传。</span></p>
-            <div class="brand-hero-meta hero-stagger">
-              <span class="meta-pill meta-pill-hero"><span class="live-dot" aria-hidden="true"></span><span id="explore-sync-text">正在读取索引…</span></span>
-              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-overview-btn">10 端总览</button>
-              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-sources-btn">上游来源</button>
-              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-updates-btn">更新动态</button>
-              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="kpi-rulesets-btn">分流规则集</button>
-              <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="open-tools-from-explore">实用工具</button>
+          <div class="brand-hero-main">
+            <img class="brand-hero-crest hero-stagger" src="assets/brand/crest.jpg" alt="Bancroft 徽章" width="62" height="62" decoding="async" />
+            <div class="brand-hero-copy">
+              <h1 class="hero-stagger"><span class="brand-wordmark notranslate" translate="no">Bancroft</span><span class="hero-title-sep" aria-hidden="true">/</span><span class="hero-title-sub">全端代理资源广场</span></h1>
+              <p class="brand-hero-tagline hero-stagger"><span id="explore-subtitle">按客户端独立归档模块、插件、覆写、小组件与原生分流规则集，纯本地工具零上传。</span></p>
+              <div class="brand-hero-meta hero-stagger">
+                <span class="meta-pill meta-pill-hero"><span class="live-dot" aria-hidden="true"></span><span id="explore-sync-text">正在读取索引…</span></span>
+                <button type="button" class="meta-pill meta-pill-hero meta-pill-btn" id="open-tools-from-explore">实用工具</button>
+              </div>
             </div>
+          </div>
+          <div class="hero-kpi-cluster hero-stagger" role="group" aria-label="生态数据快览">
+            <button type="button" class="hero-kpi-cell" id="kpi-overview-btn">
+              <strong class="hero-kpi-val">10 端</strong>
+              <small class="hero-kpi-lbl">全端总览</small>
+            </button>
+            <button type="button" class="hero-kpi-cell" id="kpi-sources-btn">
+              <strong class="hero-kpi-val">—</strong>
+              <small class="hero-kpi-lbl">上游来源</small>
+            </button>
+            <button type="button" class="hero-kpi-cell" id="kpi-updates-btn">
+              <strong class="hero-kpi-val">最新</strong>
+              <small class="hero-kpi-lbl">更新动态</small>
+            </button>
+            <button type="button" class="hero-kpi-cell" id="kpi-rulesets-btn">
+              <strong class="hero-kpi-val">1,183</strong>
+              <small class="hero-kpi-lbl">分流规则集</small>
+            </button>
           </div>
         </div>
       </div>
@@ -143,9 +159,57 @@
         </aside>
 
         <div class="store-main">
+          <!-- Row 1: Unified Command Bar -->
+          <div class="explore-command-bar">
+            <div class="search-field">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input type="search" id="explore-search" placeholder="搜索当前客户端的模块、规则、作者或 App…" aria-label="搜索当前客户端资源" />
+              <kbd class="search-kbd" id="explore-search-kbd" aria-hidden="true">/</kbd>
+              <button type="button" class="clear-btn" id="explore-search-clear" hidden aria-label="清除搜索">清除</button>
+            </div>
+            <div class="store-toolbar-right">
+              <button type="button" class="filter-toggle-btn" id="explore-filter-toggle" aria-expanded="false" aria-controls="explore-filter-drawer" title="展开来源仓库、MITM 与面板筛选">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6h16M7 12h10M10 18h4" />
+                </svg>
+                <span>筛选</span>
+                <span class="inline-count-badge" id="explore-filter-badge" hidden>0</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost bundle-nav-btn" id="explore-bundle-btn" title="打开多模块合集拼装器">
+                <span>合集</span>
+                <span class="inline-count-badge" id="explore-bundle-count" hidden>0</span>
+              </button>
+              <button type="button" class="fav-filter-btn" id="explore-fav-toggle" aria-pressed="false">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 7 5c2.2 0 3.8 1.2 5 2.8C13.2 6.2 14.8 5 17 5c3.8 0 6 3.8 4.2 7.3C19 16.5 12 21 12 21z" />
+                </svg>
+                <span>收藏</span>
+                <span class="fav-count" id="explore-fav-count">0</span>
+              </button>
+              <div class="segmented seg-sort" id="explore-sort-seg" role="group" aria-label="排序方式">
+                <button type="button" data-sort="featured" aria-pressed="true">推荐</button>
+                <button type="button" data-sort="updated" aria-pressed="false">最新</button>
+                <button type="button" data-sort="name" aria-pressed="false">名称</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Type Pills + Result Meta -->
+          <div class="store-controls">
+            <div class="type-pills" id="explore-type-pills" role="group" aria-label="资源类型"></div>
+            <div class="store-meta-right">
+              <div class="result-count" id="explore-result-count">加载中…</div>
+              <button type="button" class="btn btn-sm btn-ghost btn-meta-link" id="explore-fav-manage" title="导出/导入收藏备份或添加自定义条目">备份/自添</button>
+            </div>
+          </div>
+
+          <!-- Row 3: Borderless Phone App Strip -->
           <div class="app-strip-wrap" id="explore-app-strip-wrap">
             <div class="app-strip-head">
-              <span class="app-strip-label">手机应用</span>
+              <span class="app-strip-label">应用</span>
               <div class="app-strip-scroll" id="explore-app-strip" role="group" aria-label="热门手机应用快选"></div>
               <button type="button" class="btn btn-sm btn-ghost app-drawer-toggle" id="explore-app-drawer-toggle" aria-expanded="false">全部应用</button>
             </div>
@@ -159,49 +223,6 @@
           </div>
 
           <div class="active-app-banner" id="explore-active-app-banner" hidden></div>
-
-          <div class="store-controls">
-            <div class="type-pills" id="explore-type-pills" role="group" aria-label="资源类型"></div>
-            <div class="store-toolbar-right">
-              <button type="button" class="btn btn-sm btn-ghost bundle-nav-btn" id="explore-bundle-btn" title="打开多模块合集拼装器">
-                <span>合集</span>
-                <span class="inline-count-badge" id="explore-bundle-count" hidden>0</span>
-              </button>
-              <button type="button" class="filter-toggle-btn" id="explore-filter-toggle" aria-expanded="false" aria-controls="explore-filter-drawer" title="展开来源仓库、MITM 与面板筛选">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M4 6h16M7 12h10M10 18h4" />
-                </svg>
-                <span>筛选</span>
-                <span class="inline-count-badge" id="explore-filter-badge" hidden>0</span>
-              </button>
-              <button type="button" class="fav-filter-btn" id="explore-fav-toggle" aria-pressed="false">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 7 5c2.2 0 3.8 1.2 5 2.8C13.2 6.2 14.8 5 17 5c3.8 0 6 3.8 4.2 7.3C19 16.5 12 21 12 21z" />
-                </svg>
-                <span>收藏</span>
-                <span class="fav-count" id="explore-fav-count">0</span>
-              </button>
-              <button type="button" class="btn btn-sm btn-ghost" id="explore-fav-manage" title="导出/导入收藏备份或添加自定义条目">备份/自添</button>
-              <div class="segmented seg-sort" id="explore-sort-seg" role="group" aria-label="排序方式">
-                <button type="button" data-sort="featured" aria-pressed="true">推荐</button>
-                <button type="button" data-sort="updated" aria-pressed="false">最近更新</button>
-                <button type="button" data-sort="name" aria-pressed="false">名称</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="search-bar-row">
-            <div class="search-field">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <input type="search" id="explore-search" placeholder="搜索当前客户端的模块、规则、作者或 App…" aria-label="搜索当前客户端资源" />
-              <kbd class="search-kbd" id="explore-search-kbd" aria-hidden="true">/</kbd>
-              <button type="button" class="clear-btn" id="explore-search-clear" hidden aria-label="清除搜索">清除</button>
-            </div>
-            <div class="result-count" id="explore-result-count">加载中…</div>
-          </div>
 
           <div class="filter-drawer" id="explore-filter-drawer" hidden aria-label="高级筛选面板">
             <div class="filter-drawer-head">

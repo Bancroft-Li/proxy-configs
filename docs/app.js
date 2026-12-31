@@ -1419,17 +1419,28 @@
   function renderExploreKpis(all) {
     const srcSet = new Set();
     let rsCount = 0;
+    let latestDate = "";
     for (const it of all) {
-      if (it.k === "ruleset") rsCount++;
+      if (it.k === "ruleset") {
+        rsCount++;
+      } else if (it.dt && it.dt > latestDate) {
+        latestDate = it.dt;
+      }
       const rk = getItemRepoKey(it);
       if (rk && it.k !== "ruleset") srcSet.add(rk);
     }
-    const ovBtn = document.getElementById("kpi-overview-btn");
-    const srcBtn = document.getElementById("kpi-sources-btn");
-    const rsBtn = document.getElementById("kpi-rulesets-btn");
-    if (ovBtn) ovBtn.textContent = `10 端总览`;
-    if (srcBtn) srcBtn.textContent = `${srcSet.size} 个上游来源`;
-    if (rsBtn) rsBtn.textContent = `规则集 ${rsCount.toLocaleString()}`;
+    const setKpi = (id, val, lbl) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.replaceChildren(
+        el("strong", { class: "hero-kpi-val", text: val }),
+        el("small", { class: "hero-kpi-lbl", text: lbl })
+      );
+    };
+    setKpi("kpi-overview-btn", all.length.toLocaleString(), "当前端总览");
+    setKpi("kpi-sources-btn", String(srcSet.size), "上游来源");
+    setKpi("kpi-updates-btn", latestDate ? latestDate.slice(5) : "日志", "更新动态");
+    setKpi("kpi-rulesets-btn", rsCount.toLocaleString(), "分流规则集");
   }
 
   function renderExploreFilterDrawer(all) {
@@ -1901,7 +1912,7 @@
     if (item.custom) badges.push(el("span", { class: "tag-pill tag-pill-custom", text: "本机自建" }));
     else if (item.self) badges.push(el("span", { class: "tag-pill tag-pill-self", text: "本站自用" }));
     else badges.push(el("span", { class: "tag-pill", text: item.k === "ruleset" ? "规则集" : (CAT_LABELS[item.c] || KIND_LABELS[item.k] || "资源") }));
-    if (item.v && !String(item.n || "").includes(`v${item.v}`)) {
+    if (item.v && item.v !== "1.0.0" && !String(item.n || "").includes(`v${item.v}`)) {
       badges.push(el("span", { class: "tag-pill tag-pill-ver", text: `v${item.v}` }));
     }
     if (item.m) badges.push(el("span", { class: "tag-pill tag-pill-mitm notranslate", translate: "no", text: "MITM" }));
@@ -1923,7 +1934,7 @@
       const inB = isInBundle(clientId, bUrl);
       const bBtn = el("button", {
         type: "button",
-        class: "btn btn-sm btn-ghost btn-bundle-add",
+        class: "btn btn-sm btn-card-quiet btn-bundle-add",
         "aria-pressed": String(inB),
         "aria-label": inB ? `从合集移出 ${item.n}` : `加入合集 ${item.n}`,
         title: inB ? "已加入合集，点击移出" : "加入多模块合集拼装",
@@ -1940,14 +1951,14 @@
     }
     if (isFetchableRaw(item.localPath ? `../${item.localPath}` : item.u)) {
       actions.push(el("button", {
-        type: "button", class: "btn btn-sm btn-ghost", text: "源码",
+        type: "button", class: "btn btn-sm btn-card-quiet", text: "源码",
         onClick: () => openDrawerForItem(item)
       }));
     }
     if (schemeUrl) {
       actions.push(el("button", {
         type: "button",
-        class: "btn btn-sm btn-ghost btn-icon-sm",
+        class: "btn btn-sm btn-card-quiet btn-icon-sm",
         "aria-label": `扫码导入 ${item.n}`,
         title: "手机扫码直装（离线二维码）",
         onClick: () => openQrDialog(item.n, schemeUrl, activeUrl)
@@ -1957,7 +1968,7 @@
     if (item.k === "ruleset") {
       actions.push(
         el("button", {
-          type: "button", class: "btn btn-sm btn-copy", text: "链接",
+          type: "button", class: "btn btn-sm btn-card-quiet btn-copy", text: "链接",
           title: "复制规则集直链",
           onClick: (e) => copyText(activeUrl, e.currentTarget, "已复制")
         }),
@@ -1972,7 +1983,7 @@
       );
     } else {
       actions.push(el("button", {
-        type: "button", class: "btn btn-sm btn-copy", text: "复制",
+        type: "button", class: "btn btn-sm btn-card-quiet btn-copy", text: "复制",
         onClick: (e) => copyText(activeUrl, e.currentTarget, "已复制")
       }));
       if (item.k === "override" && ["clash", "flclash", "openclash"].includes(clientId)) {
