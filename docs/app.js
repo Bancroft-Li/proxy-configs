@@ -1,2109 +1,1862 @@
-(function () {
+(() => {
   "use strict";
 
   const DATA = window.PROXY_HUB_DATA;
-  const SOURCE_KEY = "proxy-hub-source";
-  const DRAWER_INITIAL_LINES = 600;
-  const IS_MAC = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+  if (!DATA) return;
 
-  let currentSource = "cdn";
-  try {
-    const saved = localStorage.getItem(SOURCE_KEY);
-    if (saved === "raw" || saved === "cdn") currentSource = saved;
-  } catch {}
+  // Repos verified to return 403/50MB limit on jsDelivr file CDN — keep raw.githubusercontent.com
+  const NO_JSDELIVR_REPOS = new Set([
+    "repcz/tool",
+    "fmz200/wool_scripts",
+    "molix/resources",
+    "moli-x/resources",
+    "centralmatrix3/matrix-io"
+  ]);
 
-  const templateCache = new Map(); // path -> { text, origin }
-  let lastAnnounced = "";
-  const copyTimers = new WeakMap();
+  const CLIENTS = [
+    { id: "surge", name: "Surge", sub: "iOS / macOS", bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", accent: "#2563eb" },
+    { id: "loon", name: "Loon", sub: "iOS / iPadOS", bg: "linear-gradient(135deg,#8b5cf6,#6366f1)", accent: "#7c3aed" },
+    { id: "egern", name: "Egern", sub: "iOS / macOS", bg: "linear-gradient(135deg,#f59e0b,#ea580c)", accent: "#d97706" },
+    { id: "stash", name: "Stash", sub: "iOS / macOS", bg: "linear-gradient(135deg,#06b6d4,#0284c7)", accent: "#0284c7" },
+    { id: "qx", name: "Quantumult X", sub: "iOS", bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", accent: "#db2777" },
+    { id: "shadowrocket", name: "Shadowrocket", sub: "iOS", bg: "linear-gradient(135deg,#38bdf8,#0ea5e9)", accent: "#0284c7" },
+    { id: "clash", name: "Clash / Mihomo", sub: "桌面多端", bg: "linear-gradient(135deg,#10b981,#059669)", accent: "#059669" },
+    { id: "flclash", name: "FlClash", sub: "Win / Android", bg: "linear-gradient(135deg,#14b8a6,#0d9488)", accent: "#0d9488" },
+    { id: "singbox", name: "sing-box", sub: "全平台内核", bg: "linear-gradient(135deg,#6366f1,#4338ca)", accent: "#4f46e5" },
+    { id: "openclash", name: "OpenClash / 路由", sub: "OpenWrt", bg: "linear-gradient(135deg,#475569,#1e293b)", accent: "#334155" }
+  ];
+  const CLIENT_MAP = Object.fromEntries(CLIENTS.map((c) => [c.id, c]));
 
-  const normSearch = (s) => String(s || "").toLowerCase().replace(/\s+/g, "");
+  const CAT_LABELS = {
+    all: "全部资源",
+    self: "本站自用",
+    adblock: "去广告",
+    clean: "应用净化",
+    unlock: "解锁增强",
+    media: "影音字幕",
+    ai: "AI 服务",
+    apple: "Apple / 系统",
+    tools: "网络工具",
+    scripts: "定时与脚本",
+    network: "基础分流",
+    dev: "开发与面板",
+    social: "社交社区",
+    shopping: "生活电商",
+    game: "游戏平台",
+    config: "配置与覆写",
+    theme: "配色与图标"
+  };
 
-  // ---------- Safe DOM Helper ----------
-  function el(tag, attrs = {}, children = []) {
+  const CAT_ORDER = [
+    "all", "self", "adblock", "clean", "unlock", "media", "ai", "apple",
+    "scripts", "tools", "network", "social", "shopping", "game", "dev", "config", "theme"
+  ];
+
+  const KIND_LABELS = {
+    all: "全部",
+    module: "功能模块",
+    plugin: "插件",
+    override: "覆写",
+    rewrite: "重写",
+    widget: "小组件",
+    ruleset: "规则集",
+    config: "配置",
+    theme: "配色",
+    tool: "工具",
+    self: "本站自用"
+  };
+
+  const MONOGRAM_COLORS = [
+    "#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777",
+    "#0891b2", "#4f46e5", "#dc2626", "#0d9488", "#65a30d"
+  ];
+
+  const PAGE_SIZE = 36;
+  const DRAWER_CHUNK = 600;
+  const STORAGE_FAV = "proxy-hub-favs-v1";
+  const STORAGE_SRC = "proxy-hub-source-v1";
+  const STORAGE_THEME = "color-scheme";
+
+  const isLocalServe = location.protocol === "http:" || location.protocol === "https:";
+  const isLocalhost = /^(127\.0\.0\.1|localhost|\[\:\:1\])$/i.test(location.hostname);
+
+  const state = {
+    view: "explore",
+    selfTab: "configs",
+    selfTrack: "all",
+    source: loadStorage(STORAGE_SRC) === "raw" ? "raw" : "cdn",
+    client: readInitialClient(),
+    category: "all",
+    kind: "all",
+    search: "",
+    sort: "featured",
+    favOnly: false,
+    limit: PAGE_SIZE,
+    favs: new Set(loadFavs()),
+    surgeCat: "全部",
+    surgeSearch: "",
+    surgeZeroJs: false,
+    loonCat: "全部",
+    loonSearch: "",
+    loonZeroJs: false,
+    hubCat: "all",
+    hubSearch: "",
+    builderClientId: "surge",
+    builderTemplate: "",
+    builderOriginText: "",
+    builderFields: {},
+    builderOptions: {},
+    builderShowFull: false,
+    drawerText: "",
+    drawerLines: [],
+    drawerFilename: "",
+    drawerHits: [],
+    drawerHitIdx: 0,
+    drawerExpanded: false,
+    cmdActiveIdx: 0,
+    cmdActions: []
+  };
+
+  const shardCache = new Map();
+  let rulesetsCoreCache = null;
+
+  // ==================== DOM & UTILS ====================
+  function loadStorage(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function saveStorage(key, val) {
+    try { localStorage.setItem(key, val); } catch {}
+  }
+  function loadFavs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_FAV);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+  function saveFavs() {
+    saveStorage(STORAGE_FAV, JSON.stringify([...state.favs]));
+  }
+  function normSearch(s) {
+    return String(s || "").toLowerCase().replace(/\s+/g, "");
+  }
+  function hashColor(str) {
+    let h = 0;
+    const s = String(str || "x");
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return MONOGRAM_COLORS[h % MONOGRAM_COLORS.length];
+  }
+  function getInitial(name) {
+    const clean = String(name || "?").replace(/[^\p{L}\p{N}]+/gu, "").trim();
+    if (!clean) return "?";
+    return clean.slice(0, 1).toUpperCase();
+  }
+
+  function el(tag, attrs, ...children) {
     const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v === undefined || v === null || v === false) continue;
-      if (k === "className") node.className = v;
-      else if (k === "textContent") node.textContent = v;
-      else if (k === "dataset") Object.assign(node.dataset, v);
-      else if (k === "style" && typeof v === "object") {
-        for (const [sk, sv] of Object.entries(v)) {
-          if (sk.startsWith("--")) node.style.setProperty(sk, String(sv));
-          else node.style[sk] = sv;
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === undefined || v === null || v === false) continue;
+        if (k === "style" && typeof v === "object") {
+          for (const [sk, sv] of Object.entries(v)) {
+            if (sk.startsWith("--")) node.style.setProperty(sk, String(sv));
+            else node.style[sk] = String(sv);
+          }
+        } else if (k.startsWith("on") && typeof v === "function") {
+          node.addEventListener(k.slice(2).toLowerCase(), v);
+        } else if (k === "class") {
+          node.className = v;
+        } else if (k === "text") {
+          node.textContent = String(v);
+        } else if (v === true) {
+          node.setAttribute(k, "");
+        } else {
+          node.setAttribute(k, String(v));
         }
       }
-      else if (k === "checked" && "checked" in node) node.checked = Boolean(v);
-      else if (k === "value" && "value" in node) node.value = String(v);
-      else node.setAttribute(k, String(v));
     }
-    for (const c of Array.isArray(children) ? children : [children]) {
-      if (c === null || c === undefined || c === false) continue;
-      node.append(typeof c === "string" ? document.createTextNode(c) : c);
+    for (const ch of children.flat()) {
+      if (ch === null || ch === undefined || ch === false) continue;
+      node.appendChild(typeof ch === "string" || typeof ch === "number" ? document.createTextNode(String(ch)) : ch);
     }
     return node;
   }
 
-  function svgEl(tag, attrs = {}, children = []) {
+  function svgEl(tag, attrs, ...children) {
     const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      node.setAttribute(k, String(v));
-    }
-    for (const c of children) node.append(c);
-    return node;
-  }
-
-  function createClientEmblem(id) {
-    const base = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
-    switch (id) {
-      case "surge":
-        return svgEl("svg", base, [svgEl("path", { d: "M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z" })]);
-      case "loon":
-      case "loon-lite":
-        return svgEl("svg", base, [
-          svgEl("path", { d: "M12 3a6 6 0 0 0-6 6c0 3.8 3.2 7 6 9 2.8-2 6-5.2 6-9a6 6 0 0 0-6-6z" }),
-          svgEl("path", { d: "M10.5 21h3" })
-        ]);
-      case "egern":
-        return svgEl("svg", base, [
-          svgEl("path", { d: "M4 17L12 5l8 12-8-3-8 3z" })
-        ]);
-      case "stash":
-        return svgEl("svg", base, [
-          svgEl("path", { d: "M12 3l9 4.5-9 4.5-9-4.5L12 3z" }),
-          svgEl("path", { d: "M3 12l9 4.5 9-4.5" }),
-          svgEl("path", { d: "M3 16.5L12 21l9-4.5" })
-        ]);
-      case "qx":
-        return svgEl("svg", base, [
-          svgEl("rect", { x: 4, y: 4, width: 16, height: 16, rx: 4 }),
-          svgEl("path", { d: "M9 9l6 6M15 9l-6 6" })
-        ]);
-      case "shadowrocket":
-        return svgEl("svg", base, [
-          svgEl("path", { d: "M5 19l4-4M14 4c3 0 6 3 6 6-3 3-6 6-9 7l-4-4c1-3 4-6 7-9z" }),
-          svgEl("circle", { cx: 14.5, cy: 9.5, r: 1.5, fill: "currentColor", stroke: "none" })
-        ]);
-      case "clash-ios":
-        return svgEl("svg", base, [
-          svgEl("path", { d: "M12 3l8 4v5c0 4.8-3.4 8.2-8 9-4.6-.8-8-4.2-8-9V7l8-4z" }),
-          svgEl("path", { d: "M9.5 12.2l1.8 1.8 3.6-4" })
-        ]);
-      case "flclash":
-      default:
-        return svgEl("svg", base, [
-          svgEl("rect", { x: 3, y: 4, width: 18, height: 13, rx: 2.5 }),
-          svgEl("path", { d: "M8 21h8M12 17v4" }),
-          svgEl("path", { d: "M12.8 7.5l-2.6 3.5h2l-.8 3 2.6-3.5h-2l.8-3z" })
-        ]);
-    }
-  }
-
-  function getUrl(pathOrExternal) {
-    if (!pathOrExternal) return "";
-    if (/^https?:\/\//.test(pathOrExternal)) return pathOrExternal;
-    return DATA.repo.sources[currentSource].baseUrl + pathOrExternal;
-  }
-
-  function resolveIconUrl(url) {
-    if (!url) return "";
-    if (currentSource === "cdn") {
-      const m = url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/);
-      if (m) {
-        return `https://fastly.jsdelivr.net/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`;
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v !== undefined && v !== null && v !== false) node.setAttribute(k, String(v));
       }
     }
-    return url;
+    for (const ch of children.flat()) {
+      if (ch) node.appendChild(ch);
+    }
+    return node;
   }
 
-  function resolveUpstreamUrl(url) {
-    return resolveIconUrl(url);
+  function makeClientIcon(clientId, size = 19) {
+    const map = {
+      surge: [svgEl("path", { d: "M3 16l5-8 4 5 4-6 5 9", fill: "none", stroke: "#fff", "stroke-width": 2.3, "stroke-linecap": "round", "stroke-linejoin": "round" })],
+      loon: [svgEl("path", { d: "M12 3a6 6 0 0 0-6 6c0 4 6 9 6 9s6-5 6-9a6 6 0 0 0-6-6Z", fill: "none", stroke: "#fff", "stroke-width": 2 }), svgEl("path", { d: "M10 21h4", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round" })],
+      egern: [svgEl("path", { d: "M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4Z", fill: "none", stroke: "#fff", "stroke-width": 2, "stroke-linejoin": "round" }), svgEl("circle", { cx: 12, cy: 11.5, r: 2.3, fill: "#fff" })],
+      stash: [svgEl("path", { d: "M12 3L4 7.5v9L12 21l8-4.5v-9L12 3Z", fill: "none", stroke: "#fff", "stroke-width": 2, "stroke-linejoin": "round" }), svgEl("path", { d: "M4 7.5L12 12l8-4.5M12 12v9", fill: "none", stroke: "#fff", "stroke-width": 1.8 })],
+      qx: [svgEl("path", { d: "M5 5l14 14M19 5L5 19", stroke: "#fff", "stroke-width": 2.4, "stroke-linecap": "round" }), svgEl("circle", { cx: 12, cy: 12, r: 3.5, fill: "none", stroke: "#fff", "stroke-width": 1.8 })],
+      shadowrocket: [svgEl("path", { d: "M14 4c3 0 6 3 6 6-3 3-7 7-10 9l-5-5c2-3 6-7 9-10Z", fill: "none", stroke: "#fff", "stroke-width": 2, "stroke-linejoin": "round" }), svgEl("circle", { cx: 14.5, cy: 9.5, r: 1.5, fill: "#fff" })],
+      clash: [svgEl("circle", { cx: 12, cy: 12, r: 8, fill: "none", stroke: "#fff", "stroke-width": 2 }), svgEl("path", { d: "M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16", fill: "none", stroke: "#fff", "stroke-width": 1.5 })],
+      flclash: [svgEl("path", { d: "M13 3L5 14h6l-1 7 9-11h-6l0-7Z", fill: "#fff", stroke: "none" })],
+      singbox: [svgEl("rect", { x: 4, y: 4, width: 16, height: 16, rx: 4, fill: "none", stroke: "#fff", "stroke-width": 2 }), svgEl("path", { d: "M8.5 12h7M12 8.5v7", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round" })],
+      openclash: [svgEl("rect", { x: 4, y: 12, width: 16, height: 7, rx: 2, fill: "none", stroke: "#fff", "stroke-width": 2 }), svgEl("path", { d: "M8 12V8M16 12V6M8 15.5h.01M12 15.5h.01", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round" })]
+    };
+    const key = clientId === "loon-lite" ? "loon" : clientId === "clash-ios" ? "clash" : clientId;
+    return svgEl("svg", { width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true" }, ...(map[key] || map.clash));
   }
 
-  function getGitHubBlobUrl(relPath) {
+  function makeCatIcon(catId) {
+    const paths = {
+      all: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+      self: "M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8L12 3z",
+      adblock: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 9l6 6M15 9l-6 6",
+      clean: "M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z",
+      unlock: "M7 11V7a5 5 0 0 1 9.9-1M5 11h14v10H5z",
+      media: "M5 4l15 8-15 8V4z",
+      ai: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10h.01M15 10h.01M9 15c1 1 5 1 6 0",
+      apple: "M12 3c2 0 4 1.5 4 4-2 0-4-1.5-4-4zm0 5c3.5 0 6 2.5 6 6.5S15 21 12 21s-6-2.5-6-6.5S8.5 8 12 8z",
+      scripts: "M8 9l-3 3 3 3M16 9l3 3-3 3M14 6l-4 12",
+      tools: "M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2 2.5-2.5z",
+      network: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20",
+      social: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+      shopping: "M6 7h12l1 13H5L6 7zM9 7V5a3 3 0 0 1 6 0v2",
+      game: "M6 11h4M8 9v4M15 11h.01M17 13h.01M5 7h14a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3z",
+      dev: "M4 6h16v12H4zM8 10l3 2-3 2M13 14h3",
+      config: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+      theme: "M12 22a10 10 0 1 1 0-20 10 10 0 0 1 10 10c0 2-1.5 3-3 3h-2a2 2 0 0 0-2 2c0 1.5-1 5-3 5z"
+    };
+    return svgEl("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.85, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svgEl("path", { d: paths[catId] || paths.tools })
+    );
+  }
+
+  function heartSvg() {
+    return svgEl("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.9, "stroke-linejoin": "round", "aria-hidden": "true" },
+      svgEl("path", { d: "M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 7 5c2.2 0 3.8 1.2 5 2.8C13.2 6.2 14.8 5 17 5c3.8 0 6 3.8 4.2 7.3C19 16.5 12 21 12 21z" })
+    );
+  }
+
+  function showToast(msg) {
+    const region = document.getElementById("toast-region");
+    if (!region) return;
+    const t = el("div", { class: "toast", text: msg });
+    region.appendChild(t);
+    setTimeout(() => t.remove(), 2200);
+  }
+
+  function rewriteMirrorUrl(url) {
+    if (!url || typeof url !== "string") return "";
+    if (state.source !== "cdn") return url;
+    const m = url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/);
+    if (!m) return url;
+    const [, owner, repo, branch, rest] = m;
+    if (NO_JSDELIVR_REPOS.has(`${owner}/${repo}`.toLowerCase())) return url;
+    return `https://fastly.jsdelivr.net/gh/${owner}/${repo}@${branch}/${rest}`;
+  }
+
+  function repoFileUrl(relPath) {
+    const src = DATA.repo.sources[state.source] || DATA.repo.sources.cdn;
+    return src.baseUrl + relPath;
+  }
+
+  function repoRawUrl(relPath) {
+    return DATA.repo.sources.raw.baseUrl + relPath;
+  }
+
+  function githubBlobUrl(relPath) {
     return `${DATA.repo.githubUrl}/blob/${DATA.repo.branch}/${relPath}`;
   }
 
-  // ---------- Smart File Loader (local repo -> active mirror -> fallback) ----------
-  async function loadRepoFile(relPath, forceReload = false) {
-    if (!forceReload && templateCache.has(relPath)) {
-      return templateCache.get(relPath);
+  function buildInstallScheme(clientId, item, activeUrl) {
+    const enc = encodeURIComponent(activeUrl);
+    if (item.k === "ruleset") {
+      if (clientId === "egern") return `egern:/rules/new?type=rule_set&match=${enc}&policy=PROXY`;
+      return "";
     }
-
-    const candidates = [];
-    // When served from repo root `/docs/` or similar, ../<path> works even for Private repos!
-    if (/^https?:$/i.test(location.protocol) && /\/docs(?:\/|$)/i.test(location.pathname)) {
-      candidates.push({ url: `../${relPath}`, origin: "本地仓库" });
+    if (item.k === "config") {
+      if (clientId === "surge") return `surge:///install-config?url=${enc}`;
+      if (clientId === "loon") return `loon://import?sub=${enc}`;
+      if (clientId === "egern") return `egern:/profiles/new?name=${encodeURIComponent(item.n)}&url=${enc}`;
+      if (clientId === "stash") return `stash://install-config?url=${enc}`;
+      return "";
     }
-    const primarySource = currentSource;
-    const secondarySource = primarySource === "cdn" ? "raw" : "cdn";
-    candidates.push({
-      url: DATA.repo.sources[primarySource].baseUrl + relPath,
-      origin: DATA.repo.sources[primarySource].shortLabel
-    });
-    candidates.push({
-      url: DATA.repo.sources[secondarySource].baseUrl + relPath,
-      origin: DATA.repo.sources[secondarySource].shortLabel
-    });
-
-    let lastErr = null;
-    for (const c of candidates) {
-      try {
-        const res = await fetch(c.url, { cache: forceReload ? "reload" : "default" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        if (/^\s*<!doctype html/i.test(text) && !relPath.endsWith(".html")) {
-          throw new Error("Unexpected HTML response");
-        }
-        const entry = { text, origin: c.origin };
-        templateCache.set(relPath, entry);
-        return entry;
-      } catch (err) {
-        lastErr = err;
-      }
+    if (item.k === "module" || item.k === "plugin" || item.k === "override" || item.k === "widget") {
+      if (clientId === "surge") return `surge:///install-module?url=${enc}`;
+      if (clientId === "loon") return `loon://import?plugin=${enc}`;
+      if (clientId === "egern") return `egern:/modules/new?name=${encodeURIComponent(item.n)}&url=${enc}`;
+      if (clientId === "stash") return `stash://install-override?url=${enc}`;
+      if (clientId === "shadowrocket") return `shadowrocket://install?module=${enc}`;
     }
-    throw new Error(
-      `无法拉取 ${relPath}（若仓库为 Private，请切回 Public 或点击「载入本地文件」）。${lastErr ? " " + lastErr.message : ""}`
-    );
+    return "";
   }
 
-  // ---------- Light-dismiss fallback for <dialog closedby="any"> ----------
-  function attachDialogFallback(dlg) {
-    if (!("closedBy" in HTMLDialogElement.prototype)) {
-      const outside = (e) => {
-        const r = dlg.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      let pressedOutside = false;
-      dlg.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
-      dlg.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e)) dlg.close(); });
-    }
-    dlg.addEventListener("close", () => { dlg.returnValue = ""; });
+  function isFetchableRaw(url) {
+    return /^https:\/\/(raw\.githubusercontent\.com|fastly\.jsdelivr\.net|yfamilys\.com|egern\.pages\.dev|ruleset\.skk\.moe)\//i.test(url) ||
+      url.startsWith("../");
   }
 
-  // ---------- Theme Toggle (dark-first) ----------
-  function syncThemeMeta() {
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    try {
-      const stored = localStorage.getItem("color-scheme");
-      meta.content = stored === "light" || stored === "dark" ? stored : "dark";
-    } catch {
-      meta.content = "dark";
-    }
-  }
-
-  function toggleTheme() {
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    const next = meta.content === "dark" ? "light" : "dark";
-    meta.content = next;
-    try { localStorage.setItem("color-scheme", next); } catch {}
-  }
-
-  document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
-
-  window.addEventListener("storage", (e) => {
-    if (e.key === "color-scheme") syncThemeMeta();
-    if (e.key === SOURCE_KEY && (e.newValue === "cdn" || e.newValue === "raw")) {
-      setSource(e.newValue, false);
-    }
-  });
-
-  // ---------- Copy Utility ----------
-  function legacyCopy(text) {
-    const prev = document.activeElement;
-    const field = Object.assign(document.createElement("textarea"), { value: text });
-    field.setAttribute("readonly", "");
-    field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
-    document.body.append(field);
-    field.select();
-    try {
-      return document.execCommand("copy");
-    } finally {
-      field.remove();
-      prev?.focus({ preventScroll: true });
-    }
-  }
-
-  function reportCopy(button, ok) {
-    const status = button.nextElementSibling;
-    clearTimeout(copyTimers.get(button));
-    button.removeAttribute("data-copied");
-    button.removeAttribute("data-failed");
-    let msg = ok ? "已复制" : "复制失败";
-    if (msg === lastAnnounced) msg += "\u00A0";
-    lastAnnounced = msg;
-
-    if (!button.dataset.origLabel) button.dataset.origLabel = button.textContent;
-    button.setAttribute(ok ? "data-copied" : "data-failed", "");
-    button.textContent = ok ? "已复制" : "失败";
-    if (status) {
-      status.textContent = "";
-      requestAnimationFrame(() => { status.textContent = msg; });
-    }
-
-    copyTimers.set(
-      button,
-      setTimeout(() => {
-        button.removeAttribute("data-copied");
-        button.removeAttribute("data-failed");
-        button.textContent = button.dataset.origLabel;
-        if (status) status.textContent = "";
-      }, 1700)
-    );
-  }
-
-  async function performCopy(button, text) {
-    if (!text) return;
+  async function copyText(text, btn, okLabel = "已复制") {
     try {
       await navigator.clipboard.writeText(text);
-      reportCopy(button, true);
     } catch {
-      reportCopy(button, legacyCopy(text));
+      const ta = el("textarea", { style: { position: "fixed", opacity: "0" } });
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast(okLabel);
+    if (btn) {
+      const orig = btn.dataset.origLabel || btn.textContent;
+      btn.dataset.origLabel = orig;
+      btn.textContent = okLabel;
+      btn.classList.add("is-copied");
+      clearTimeout(btn._cpTimer);
+      btn._cpTimer = setTimeout(() => {
+        btn.textContent = orig;
+        btn.classList.remove("is-copied");
+      }, 1500);
     }
   }
 
-  function makeCopyControl(getText, label = "复制", ariaLabel = "复制链接", small = true) {
-    const btn = el("button", {
-      type: "button",
-      className: `btn btn-copy${small ? " btn-sm" : ""}`,
-      "aria-label": ariaLabel,
-      textContent: label
-    });
-    const status = el("span", { className: "sr-only", role: "status" });
-    btn.addEventListener("click", () => performCopy(btn, getText()));
-    return el("span", { className: "copy-wrap" }, [btn, status]);
-  }
-
-  function downloadTextFile(filename, content) {
+  function downloadBlob(filename, content) {
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = el("a", { href: url, download: filename });
-    document.body.append(a);
+    const a = el("a", { href: URL.createObjectURL(blob), download: filename });
+    document.body.appendChild(a);
     a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
   }
 
-  // ---------- Safe Syntax Highlighter (zero innerHTML) ----------
-  function appendTokenizedLine(container, lineText) {
-    const trimmed = lineText.trim();
-    if (!trimmed) {
-      container.append(document.createTextNode(" "));
-      return;
-    }
-    if (trimmed.startsWith("#!")) {
-      container.append(el("span", { className: "tok-meta", textContent: lineText }));
-      return;
-    }
-    if (trimmed.startsWith("#") || trimmed.startsWith(";") || trimmed.startsWith("//")) {
-      container.append(el("span", { className: "tok-cmt", textContent: lineText }));
-      return;
-    }
-    if (/^\[[^\]]+\]\s*$/.test(trimmed)) {
-      container.append(el("span", { className: "tok-sec", textContent: lineText }));
-      return;
-    }
-
-    const tokenRe = /(REPLACE_WITH_[A-Z0-9_]+|https?:\/\/[^\s,"')]+)/g;
-    let lastIdx = 0;
-    let m;
-    while ((m = tokenRe.exec(lineText)) !== null) {
-      if (m.index > lastIdx) {
-        container.append(document.createTextNode(lineText.slice(lastIdx, m.index)));
-      }
-      const val = m[0];
-      const cls = val.startsWith("REPLACE_WITH_") ? "tok-ph" : "tok-url";
-      container.append(el("span", { className: cls, textContent: val }));
-      lastIdx = m.index + val.length;
-    }
-    if (lastIdx < lineText.length) {
-      container.append(document.createTextNode(lineText.slice(lastIdx)));
-    }
-  }
-
-  // ---------- Source Code Inspector Drawer ----------
-  const drawer = document.getElementById("drawer-dialog");
-  const drawerTitle = document.getElementById("drawer-title");
-  const drawerMeta = document.getElementById("drawer-meta");
-  const drawerBody = document.getElementById("drawer-body");
-  const drawerSearch = document.getElementById("drawer-search");
-  const drawerMatchCount = document.getElementById("drawer-match-count");
-  const drawerPrev = document.getElementById("drawer-prev-match");
-  const drawerNext = document.getElementById("drawer-next-match");
-  const drawerCopyBtn = document.getElementById("drawer-copy-btn");
-  const drawerDownloadBtn = document.getElementById("drawer-download-btn");
-  const drawerCustomizeBtn = document.getElementById("drawer-customize-btn");
-  const drawerGithubLink = document.getElementById("drawer-github-link");
-
-  attachDialogFallback(drawer);
-
-  let drawerState = {
-    path: "",
-    fileName: "",
-    text: "",
-    lines: [],
-    expanded: false,
-    clientId: "",
-    matches: [],
-    matchCursor: -1
-  };
-
-  function renderDrawerCode() {
-    drawerBody.replaceChildren();
-    const lines = drawerState.lines;
-    const q = drawerSearch.value.trim().toLowerCase();
-    const shouldExpand = drawerState.expanded || Boolean(q) || lines.length <= DRAWER_INITIAL_LINES;
-    const visibleCount = shouldExpand ? lines.length : DRAWER_INITIAL_LINES;
-
-    drawerState.matches = [];
-    if (q) {
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].toLowerCase().includes(q)) drawerState.matches.push(i);
-      }
-    }
-    const matchSet = new Set(drawerState.matches);
-    if (drawerState.matches.length === 0) {
-      drawerState.matchCursor = -1;
-      drawerMatchCount.textContent = q ? "0 命中" : "";
-    } else {
-      if (drawerState.matchCursor < 0 || drawerState.matchCursor >= drawerState.matches.length) {
-        drawerState.matchCursor = 0;
-      }
-      drawerMatchCount.textContent = `${drawerState.matchCursor + 1}/${drawerState.matches.length}`;
-    }
-
-    const codeWrap = el("div", { className: "code-lines" });
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < visibleCount; i++) {
-      const isMatch = matchSet.has(i);
-      const isActive = isMatch && drawerState.matches[drawerState.matchCursor] === i;
-      const lineNode = el("div", {
-        className: `code-line${isMatch ? " match" : ""}${isActive ? " match-active" : ""}`,
-        dataset: { lineIdx: String(i) }
-      });
-      lineNode.append(el("span", { className: "ln", textContent: String(i + 1) }));
-      const lc = el("span", { className: "lc" });
-      appendTokenizedLine(lc, lines[i]);
-      lineNode.append(lc);
-      frag.append(lineNode);
-    }
-    codeWrap.append(frag);
-    drawerBody.append(codeWrap);
-
-    if (!shouldExpand && lines.length > DRAWER_INITIAL_LINES) {
-      const bar = el("div", { className: "expand-code-bar" }, [
-        el("span", { textContent: `已显示前 ${DRAWER_INITIAL_LINES} 行（共 ${lines.length} 行）` }),
-        (() => {
-          const btn = el("button", { type: "button", className: "btn btn-sm btn-primary", textContent: `展开全部 ${lines.length} 行` });
-          btn.addEventListener("click", () => {
-            drawerState.expanded = true;
-            renderDrawerCode();
-          });
-          return btn;
-        })()
-      ]);
-      drawerBody.append(bar);
-    }
-  }
-
-  function jumpDrawerMatch(delta) {
-    if (!drawerState.matches.length) return;
-    drawerState.matchCursor = (drawerState.matchCursor + delta + drawerState.matches.length) % drawerState.matches.length;
-    drawerMatchCount.textContent = `${drawerState.matchCursor + 1}/${drawerState.matches.length}`;
-    drawerBody.querySelectorAll(".code-line.match-active").forEach((n) => n.classList.remove("match-active"));
-    const lineIdx = drawerState.matches[drawerState.matchCursor];
-    const target = drawerBody.querySelector(`.code-line[data-line-idx="${lineIdx}"]`);
-    if (target) {
-      target.classList.add("match-active");
-      target.scrollIntoView({ block: "center" });
-    }
-  }
-
-  drawerSearch.addEventListener("input", () => {
-    drawerState.matchCursor = 0;
-    renderDrawerCode();
-    if (drawerState.matches.length) {
-      const lineIdx = drawerState.matches[0];
-      drawerBody.querySelector(`.code-line[data-line-idx="${lineIdx}"]`)?.scrollIntoView({ block: "center" });
-    }
-  });
-  drawerPrev.addEventListener("click", () => jumpDrawerMatch(-1));
-  drawerNext.addEventListener("click", () => jumpDrawerMatch(1));
-  drawerCopyBtn.addEventListener("click", () => performCopy(drawerCopyBtn, drawerState.text));
-  drawerDownloadBtn.addEventListener("click", () => {
-    if (drawerState.text) downloadTextFile(drawerState.fileName, drawerState.text);
-  });
-  drawerCustomizeBtn.addEventListener("click", () => {
-    const cid = drawerState.clientId;
-    drawer.close();
-    if (cid) openBuilderForClient(cid);
-  });
-
-  async function openSourceDrawer(opts) {
-    // opts: { path, fileName, clientId?, updatedAt?, sizeKB?, initialText?, originLabel? }
-    drawerState = {
-      path: opts.path,
-      fileName: opts.fileName || opts.path.split("/").pop(),
-      text: "",
-      lines: [],
-      expanded: false,
-      clientId: opts.clientId || "",
-      matches: [],
-      matchCursor: -1
+  function makeIconNode(iconUrl, name) {
+    const wrap = el("div", { class: "res-icon-wrap" });
+    const fallback = () => {
+      wrap.replaceChildren(el("span", { class: "res-monogram", style: { background: hashColor(name) }, text: getInitial(name) }));
     };
+    if (!iconUrl) {
+      fallback();
+      return wrap;
+    }
+    const finalUrl = rewriteMirrorUrl(iconUrl);
+    const img = el("img", {
+      class: "res-icon-img",
+      src: finalUrl,
+      alt: "",
+      loading: "lazy",
+      decoding: "async",
+      referrerpolicy: "no-referrer"
+    });
+    img.addEventListener("error", () => {
+      if (img.dataset.retried !== "1" && finalUrl !== iconUrl) {
+        img.dataset.retried = "1";
+        img.src = iconUrl;
+      } else {
+        fallback();
+      }
+    });
+    wrap.appendChild(img);
+    return wrap;
+  }
 
-    drawerTitle.textContent = opts.path;
-    drawerSearch.value = "";
-    drawerMatchCount.textContent = "";
-    drawerGithubLink.href = getGitHubBlobUrl(opts.path);
-    drawerCustomizeBtn.hidden = !opts.clientId;
-    drawerCopyBtn.disabled = true;
-    drawerDownloadBtn.disabled = true;
-    drawerMeta.replaceChildren(el("span", { textContent: "正在加载源码…" }));
-    drawerBody.replaceChildren(el("div", { className: "drawer-state", textContent: "正在读取文件内容…" }));
-
-    if (!drawer.open) drawer.showModal();
-
+  function readInitialClient() {
     try {
-      let text;
-      let origin;
-      if (typeof opts.initialText === "string") {
-        text = opts.initialText;
-        origin = opts.originLabel || "本地生成预览";
+      const c = new URLSearchParams(location.search).get("client");
+      if (c && CLIENT_MAP[c]) return c;
+    } catch {}
+    return "surge";
+  }
+
+  function syncUrlState() {
+    try {
+      const url = new URL(location.href);
+      if (state.view === "explore") {
+        url.searchParams.set("client", state.client);
       } else {
-        const res = await loadRepoFile(opts.path);
-        text = res.text;
-        origin = res.origin;
+        url.searchParams.delete("client");
       }
-      drawerState.text = text;
-      drawerState.lines = text.split("\n");
-      const kb = (new Blob([text]).size / 1024).toFixed(1);
-      drawerMeta.replaceChildren(
-        el("span", { className: "badge badge-ok", textContent: `来源：${origin}` }),
-        el("span", { textContent: `${drawerState.lines.length} 行` }),
-        el("span", { textContent: `${kb} KB` }),
-        opts.updatedAt ? el("span", { textContent: `更新于 ${opts.updatedAt}` }) : null
-      );
-      drawerCopyBtn.disabled = false;
-      drawerDownloadBtn.disabled = false;
-      renderDrawerCode();
-    } catch (err) {
-      drawerMeta.replaceChildren(el("span", { className: "badge badge-warn", textContent: "未能在线读取" }));
-      drawerBody.replaceChildren(
-        el("div", { className: "drawer-state" }, [
-          el("p", { textContent: err.message, style: { margin: 0 } }),
-          el("a", { className: "btn btn-primary btn-sm", href: getGitHubBlobUrl(opts.path), target: "_blank", rel: "noopener", textContent: "前往 GitHub 查看" })
-        ])
-      );
-    }
+      url.hash = state.view;
+      history.replaceState(null, "", url);
+    } catch {}
   }
 
-  // ---------- Info Dialog ----------
-  const infoDialog = document.getElementById("info-dialog");
-  const infoTitle = document.getElementById("info-dialog-title");
-  const infoBody = document.getElementById("info-dialog-body");
-  const infoOpenBuilder = document.getElementById("info-open-builder");
-  const infoOpenGithub = document.getElementById("info-open-github");
-  let infoClientId = "";
-
-  attachDialogFallback(infoDialog);
-  infoOpenBuilder.addEventListener("click", () => {
-    infoDialog.close();
-    if (infoClientId) openBuilderForClient(infoClientId);
-  });
-
-  function openClientInfoDialog(client) {
-    infoClientId = client.id;
-    infoTitle.textContent = `${client.name} · 导入说明`;
-    infoBody.replaceChildren();
-
-    infoBody.append(
-      el("div", { className: "dialog-block" }, [
-        el("h3", { textContent: `当前地址（${DATA.repo.sources[currentSource].label}）` }),
-        el("div", { className: "url-box" }, [
-          el("code", { textContent: getUrl(client.path) }),
-          makeCopyControl(() => getUrl(client.path), "复制", `复制 ${client.name} 链接`)
-        ])
-      ])
-    );
-
-    if (client.placeholders && client.placeholders.length) {
-      infoBody.append(
-        el("div", { className: "dialog-block" }, [
-          el("h3", { textContent: "必填项与占位符" }),
-          el(
-            "ul",
-            { className: "kv-list" },
-            client.placeholders.map((p) =>
-              el("li", {}, [
-                el("strong", { textContent: p.key }),
-                " → ",
-                el("code", { textContent: p.value }),
-                el("div", { textContent: p.note, style: { color: "var(--ink-2)", marginBlockStart: "3px" } })
-              ])
-            )
-          )
-        ])
-      );
-    }
-
-    infoBody.append(
-      el("div", { className: "dialog-block" }, [
-        el("h3", { textContent: "导入步骤" }),
-        el("ol", { className: "step-list" }, client.steps.map((s) => el("li", { textContent: s })))
-      ])
-    );
-
-    if (client.notes) {
-      infoBody.append(
-        el("div", { className: "dialog-block" }, [
-          el("h3", { textContent: "补充说明" }),
-          el("p", { textContent: client.notes, style: { margin: 0, fontSize: "13px", color: "var(--ink-2)" } })
-        ])
-      );
-    }
-
-    infoOpenGithub.href = getGitHubBlobUrl(client.path);
-    infoDialog.showModal();
+  // ==================== THEME & MIRROR ====================
+  function applyTheme(mode) {
+    const next = mode === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = next;
+    saveStorage(STORAGE_THEME, next);
   }
 
-  // ---------- Render Ecosystem Directory ----------
-  const ECO_CAT_META = {
-    rulesets: { color: "#38bdf8", paths: ["M12 3l8 4v6c0 4.5-3.4 7.5-8 8-4.6-.5-8-3.5-8-8V7l8-4z"] },
-    enhance: { color: "#a78bfa", paths: ["M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4 6.7 19.1l1-5.8-4.2-4.1 5.9-.9L12 3z"] },
-    adblock: { color: "#fb7185", paths: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M9 9l6 6M15 9l-6 6"] },
-    overrides: { color: "#34d399", paths: ["M8 6l-6 6 6 6", "M16 6l6 6-6 6", "M14 4l-4 16"] },
-    tools: { color: "#fbbf24", paths: ["M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"] },
-    icons: { color: "#f472b6", paths: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"] },
-    clients: { color: "#60a5fa", paths: ["M3 5h18v12H3z", "M8 21h8M12 17v4"] }
-  };
-
-  function createEcoIcon(catId) {
-    const meta = ECO_CAT_META[catId] || ECO_CAT_META.clients;
-    return svgEl(
-      "svg",
-      { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
-      meta.paths.map((d) => svgEl("path", { d }))
-    );
+  function setSource(src) {
+    if (src !== "cdn" && src !== "raw") return;
+    state.source = src;
+    saveStorage(STORAGE_SRC, src);
+    document.querySelectorAll("[data-source-btn]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.sourceBtn === src));
+    });
+    if (state.view === "explore") renderExploreGrid();
+    if (state.view === "self") {
+      renderSelfClients();
+      renderSelfSurge();
+      renderSelfLoon();
+    }
+    showToast(src === "cdn" ? "已切换至 jsDelivr 国内加速" : "已切换至 GitHub Raw 直链");
   }
 
-  const ecoDialog = document.getElementById("eco-dialog");
-  const ecoDialogTitle = document.getElementById("eco-dialog-title");
-  const ecoDialogBody = document.getElementById("eco-dialog-body");
-  const ecoDialogFoot = document.getElementById("eco-dialog-foot");
-  attachDialogFallback(ecoDialog);
-
-  function openEcoDialog(item) {
-    ecoDialogTitle.textContent = item.name;
-    ecoDialogBody.replaceChildren();
-    ecoDialogFoot.replaceChildren();
-
-    ecoDialogBody.append(
-      el("p", { textContent: item.summary, style: { margin: 0, fontSize: "13px", color: "var(--ink-2)" } })
-    );
-    if (item.note) {
-      ecoDialogBody.append(el("p", { className: "eco-note", textContent: item.note }));
+  // ==================== VIEW ROUTING ====================
+  function switchView(view) {
+    const valid = ["explore", "self", "builder", "hubs"];
+    state.view = valid.includes(view) ? view : "explore";
+    for (const v of valid) {
+      const panel = document.getElementById(`view-${v}`);
+      if (panel) panel.hidden = v !== state.view;
     }
-
-    if (item.installs && item.installs.length) {
-      ecoDialogBody.append(
-        el("div", { className: "dialog-block" }, [
-          el("h3", { textContent: `多端一键安装（当前源：${DATA.repo.sources[currentSource].shortLabel}）` }),
-          el(
-            "div",
-            { style: { display: "flex", flexDirection: "column", gap: "8px" } },
-            item.installs.map((ins) => {
-              const resolved = resolveUpstreamUrl(ins.url);
-              return el("div", { className: "eco-install-row" }, [
-                el("div", { className: "eco-install-info" }, [
-                  el("strong", { textContent: ins.client }),
-                  el("code", { textContent: resolved, title: resolved })
-                ]),
-                el("div", { className: "actions" }, [
-                  ins.schemePrefix
-                    ? el("a", {
-                        className: "btn btn-sm btn-primary",
-                        dataset: { schemePrefix: ins.schemePrefix, rawUrl: ins.url },
-                        href: ins.schemePrefix + encodeURIComponent(resolved),
-                        textContent: ins.label
-                      })
-                    : null,
-                  makeCopyControl(() => resolveUpstreamUrl(ins.url), "复制", `复制 ${item.name} ${ins.client} 链接`)
-                ])
-              ]);
-            })
-          )
-        ])
-      );
-    }
-
-    if (item.copyUrl && !(item.installs && item.installs.length)) {
-      ecoDialogBody.append(
-        el("div", { className: "dialog-block" }, [
-          el("h3", { textContent: "直链地址" }),
-          el("div", { className: "url-box" }, [
-            el("code", { textContent: resolveUpstreamUrl(item.copyUrl) }),
-            makeCopyControl(() => resolveUpstreamUrl(item.copyUrl), "复制", `复制 ${item.name} 直链`)
-          ])
-        ])
-      );
-    }
-
-    if (item.snippets && item.snippets.length) {
-      ecoDialogBody.append(
-        el("div", { className: "dialog-block" }, [
-          el("h3", { textContent: "即用配置片段" }),
-          el(
-            "div",
-            { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-            item.snippets.map((sn) =>
-              el("div", { className: "snippet-box" }, [
-                el("div", { className: "snippet-head" }, [
-                  el("span", { textContent: sn.label }),
-                  makeCopyControl(() => sn.code, "复制", `复制 ${sn.label}`)
-                ]),
-                el("pre", { className: "snippet-pre" }, [el("code", { textContent: sn.code })])
-              ])
-            )
-          )
-        ])
-      );
-    }
-
-    if (item.telegram) {
-      ecoDialogFoot.append(el("a", { className: "btn btn-sm", href: item.telegram, target: "_blank", rel: "noopener", textContent: "Telegram 社区" }));
-    }
-    if (item.homepage) {
-      ecoDialogFoot.append(el("a", { className: "btn btn-sm", href: item.homepage, target: "_blank", rel: "noopener", textContent: "官方网站" }));
-    }
-    if (item.repo) {
-      ecoDialogFoot.append(el("a", { className: "btn btn-sm btn-primary", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", textContent: "GitHub 仓库" }));
-    }
-    ecoDialog.showModal();
-  }
-
-  let ecoClient = "all";
-  let ecoCat = "all";
-  let ecoQuery = "";
-
-  const ECO_CLIENT_SHORT = {
-    surge: "Surge",
-    loon: "Loon",
-    egern: "Egern",
-    stash: "Stash",
-    qx: "QX",
-    shadowrocket: "Rocket",
-    clash: "Clash",
-    flclash: "FlClash",
-    singbox: "sing-box",
-    router: "OpenClash"
-  };
-
-  function ecoCatLabel(catId) {
-    return (DATA.ecosystem.categories.find((c) => c.id === catId) || {}).label || catId;
-  }
-
-  function renderEcoGrid() {
-    const grid = document.getElementById("eco-grid");
-    const countEl = document.getElementById("eco-count");
-    const items = DATA.ecosystem.items || [];
-    const q = normSearch(ecoQuery);
-    const filtered = items.filter((it) => {
-      if (ecoClient !== "all" && !(it.clients || []).includes(ecoClient)) return false;
-      if (ecoCat !== "all" && it.category !== ecoCat) return false;
-      if (q && !normSearch(it.name + it.author + (it.repo || "") + it.summary + (it.note || "") + (it.clients || []).join(" ") + ecoCatLabel(it.category)).includes(q)) {
-        return false;
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      const active = btn.dataset.view === state.view;
+      if (btn.getAttribute("role") === "tab") {
+        btn.setAttribute("aria-selected", String(active));
+        btn.tabIndex = active ? 0 : -1;
+      } else {
+        btn.setAttribute("aria-pressed", String(active));
       }
-      return true;
     });
-
-    countEl.textContent = `显示 ${filtered.length} / ${items.length} 个已测活活跃项目 · 上游直链不二次搬运，定期 CI 巡检 HTTP 200`;
-    if (!filtered.length) {
-      grid.replaceChildren(el("div", { className: "empty-state", textContent: "未找到匹配的生态项目，请更换关键词或切换客户端/分类筛选。" }));
-      return;
+    syncUrlState();
+    if (state.view === "explore") ensureExploreLoaded();
+    if (state.view === "self") {
+      renderSelfClients();
+      renderSelfSurge();
+      renderSelfLoon();
+      renderTracks();
     }
-
-    grid.replaceChildren(
-      ...filtered.map((item) => {
-        const meta = ECO_CAT_META[item.category] || ECO_CAT_META.clients;
-        const footBtns = [];
-
-        if (item.installs && item.installs.length === 1) {
-          const ins = item.installs[0];
-          footBtns.push(
-            el("a", {
-              className: "btn btn-sm btn-primary",
-              dataset: { schemePrefix: ins.schemePrefix, rawUrl: ins.url },
-              href: ins.schemePrefix + encodeURIComponent(resolveUpstreamUrl(ins.url)),
-              textContent: ins.label
-            })
-          );
-          footBtns.push(makeCopyControl(() => resolveUpstreamUrl(ins.url), "复制", `复制 ${item.name} 链接`));
-        } else if (item.installs && item.installs.length > 1) {
-          const b = el("button", { type: "button", className: "btn btn-sm btn-primary", textContent: `一键安装 (${item.installs.length} 端)` });
-          b.addEventListener("click", () => openEcoDialog(item));
-          footBtns.push(b);
-        }
-
-        if (item.snippets && item.snippets.length) {
-          const b = el("button", { type: "button", className: `btn btn-sm${!(item.installs && item.installs.length) ? " btn-primary" : ""}`, textContent: "用法 / 片段" });
-          b.addEventListener("click", () => openEcoDialog(item));
-          footBtns.push(b);
-        }
-
-        if (item.copyUrl && !(item.installs && item.installs.length === 1)) {
-          footBtns.push(makeCopyControl(() => resolveUpstreamUrl(item.copyUrl), "复制直链", `复制 ${item.name} 直链`));
-        }
-
-        if (item.repo) {
-          footBtns.push(el("a", { className: "btn btn-sm", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", textContent: "GitHub" }));
-        }
-        if (item.homepage) {
-          const hasPrimary = footBtns.some((n) => n.classList?.contains("btn-primary"));
-          footBtns.push(el("a", { className: `btn btn-sm${!hasPrimary ? " btn-primary" : ""}`, href: item.homepage, target: "_blank", rel: "noopener", textContent: "官网" }));
-        }
-        if (item.telegram) {
-          footBtns.push(el("a", { className: "btn btn-sm", href: item.telegram, target: "_blank", rel: "noopener", textContent: "TG" }));
-        }
-
-        const clientTags = (item.clients || []).slice(0, 6).map((cid) => {
-          const tag = el("button", {
-            type: "button",
-            className: "eco-tag",
-            textContent: ECO_CLIENT_SHORT[cid] || cid,
-            title: `筛选 ${ECO_CLIENT_SHORT[cid] || cid}`
-          });
-          tag.addEventListener("click", () => {
-            ecoClient = cid;
-            syncEcoFilterChips();
-            renderEcoGrid();
-          });
-          return tag;
-        });
-        if ((item.clients || []).length > 6) {
-          clientTags.push(el("span", { className: "eco-tag", textContent: `+${item.clients.length - 6}`, style: { cursor: "default" } }));
-        }
-
-        return el("article", { className: "eco-card" }, [
-          el("div", { className: "eco-head" }, [
-            el("div", { className: "eco-icon", style: { "--eco-color": meta.color } }, [createEcoIcon(item.category)]),
-            el("div", { className: "eco-title-wrap" }, [
-              el("h3", { textContent: item.name }),
-              el("div", { className: "eco-sub", textContent: item.repo ? `${item.author} · ${item.repo}` : item.author, title: item.repo || item.author })
-            ])
-          ]),
-          el("div", { className: "eco-meta-row" }, [
-            el("span", { className: "badge", textContent: ecoCatLabel(item.category) }),
-            item.updatedAt ? el("span", { className: "eco-date", textContent: item.updatedAt, title: "最近提交日期" }) : null
-          ]),
-          el("p", { className: "eco-desc", textContent: item.summary }),
-          item.note ? el("p", { className: "eco-note", textContent: item.note }) : null,
-          el("div", { className: "eco-clients" }, clientTags),
-          el("div", { className: "eco-foot" }, footBtns)
-        ]);
-      })
-    );
+    if (state.view === "builder") ensureBuilderReady();
+    if (state.view === "hubs") renderHubs();
   }
 
-  function syncEcoFilterChips() {
-    document.querySelectorAll("#eco-client-chips .chip").forEach((ch) => {
-      ch.setAttribute("aria-pressed", ch.dataset.val === ecoClient ? "true" : "false");
-    });
-    document.querySelectorAll("#eco-cat-chips .chip").forEach((ch) => {
-      ch.setAttribute("aria-pressed", ch.dataset.val === ecoCat ? "true" : "false");
-    });
-  }
-
-  function initEcosystem() {
-    if (!DATA.ecosystem) return;
-    const cChips = document.getElementById("eco-client-chips");
-    cChips.replaceChildren(
-      ...DATA.ecosystem.clientFilters.map((cf) => {
-        const b = el("button", {
-          type: "button",
-          className: "chip",
-          dataset: { val: cf.id },
-          "aria-pressed": cf.id === "all" ? "true" : "false",
-          textContent: cf.label
-        });
-        b.addEventListener("click", () => {
-          ecoClient = cf.id;
-          syncEcoFilterChips();
-          renderEcoGrid();
-        });
-        return b;
-      })
-    );
-
-    const catChips = document.getElementById("eco-cat-chips");
-    catChips.replaceChildren(
-      ...DATA.ecosystem.categories.map((cat) => {
-        const cnt = cat.id === "all"
-          ? DATA.ecosystem.items.length
-          : DATA.ecosystem.items.filter((x) => x.category === cat.id).length;
-        const b = el("button", {
-          type: "button",
-          className: "chip",
-          dataset: { val: cat.id },
-          "aria-pressed": cat.id === "all" ? "true" : "false",
-          textContent: `${cat.label} (${cnt})`
-        });
-        b.addEventListener("click", () => {
-          ecoCat = cat.id;
-          syncEcoFilterChips();
-          renderEcoGrid();
-        });
-        return b;
-      })
-    );
-
-    document.getElementById("eco-search").addEventListener("input", (e) => {
-      ecoQuery = e.target.value;
-      renderEcoGrid();
-    });
-    renderEcoGrid();
-  }
-
-  // ---------- Render Clients View ----------
-  let activeTrack = "all";
-
-  function renderTrackFilters() {
-    const root = document.getElementById("track-filter-chips");
-    const counts = {
-      all: DATA.clients.length,
-      apple: DATA.clients.filter((c) => c.track === "apple").length,
-      mrs: DATA.clients.filter((c) => c.track === "mrs").length,
-      win: DATA.clients.filter((c) => c.track === "win").length
-    };
-    const items = [
-      { id: "all", label: `全部 (${counts.all})` },
-      { id: "apple", label: `Apple 原生线 (${counts.apple})` },
-      { id: "mrs", label: `MRS 低内存线 (${counts.mrs})` },
-      { id: "win", label: `Windows 桌面线 (${counts.win})` }
-    ];
-    root.replaceChildren(
-      ...items.map((it) => {
-        const b = el("button", {
-          type: "button",
-          className: "chip",
-          "aria-pressed": activeTrack === it.id ? "true" : "false",
-          textContent: it.label
-        });
-        b.addEventListener("click", () => {
-          activeTrack = it.id;
-          root.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-          renderClientsGrid();
-        });
-        return b;
-      })
-    );
-  }
-
-  function renderClientsGrid() {
-    const grid = document.getElementById("clients-grid");
-    const list = activeTrack === "all" ? DATA.clients : DATA.clients.filter((c) => c.track === activeTrack);
-    grid.replaceChildren(
-      ...list.map((c) => {
-        const footActions = [];
-        if (c.schemePrefix) {
-          footActions.push(
-            el("a", {
-              className: "btn btn-sm btn-primary",
-              dataset: { schemePrefix: c.schemePrefix, targetPath: c.path },
-              href: c.schemePrefix + encodeURIComponent(getUrl(c.path)),
-              textContent: c.schemeLabel
-            })
-          );
-        } else {
-          const cfgBtn = el("button", { type: "button", className: "btn btn-sm btn-primary", textContent: "配置助手" });
-          cfgBtn.addEventListener("click", () => openBuilderForClient(c.id));
-          footActions.push(cfgBtn);
-        }
-
-        footActions.push(makeCopyControl(() => getUrl(c.path), "复制", `复制 ${c.name} 链接`));
-
-        const srcBtn = el("button", { type: "button", className: "btn btn-sm", textContent: "源码" });
-        srcBtn.addEventListener("click", () =>
-          openSourceDrawer({ path: c.path, fileName: c.fileName, clientId: c.id, updatedAt: c.updatedAt, sizeKB: c.sizeKB })
-        );
-        footActions.push(srcBtn);
-
-        if (c.schemePrefix) {
-          const cfgBtn = el("button", { type: "button", className: "btn btn-sm", textContent: "定制" });
-          cfgBtn.addEventListener("click", () => openBuilderForClient(c.id));
-          footActions.push(cfgBtn);
-        } else {
-          const infoBtn = el("button", { type: "button", className: "btn btn-sm", textContent: "说明" });
-          infoBtn.addEventListener("click", () => openClientInfoDialog(c));
-          footActions.push(infoBtn);
-        }
-
-        return el("article", { className: "client-card" }, [
-          el("div", { className: "client-card-head" }, [
-            el("div", { className: "client-emblem", style: { "--emblem-color": c.accent } }, [createClientEmblem(c.id)]),
-            el("div", { className: "client-title-block" }, [
-              el("h3", {}, [
-                c.name,
-                el("span", { className: "badge", textContent: c.format })
-              ]),
-              el("div", { className: "client-platform", textContent: c.platform })
-            ])
-          ]),
-          el("div", { className: "client-metrics" }, [
-            el("span", { textContent: `${c.groups} 组 · ${c.rules}` }),
-            el("span", { className: "dot-sep", "aria-hidden": "true" }),
-            el("span", { textContent: `${c.sizeKB} KB` }),
-            el("span", { className: "dot-sep", "aria-hidden": "true" }),
-            el("span", { textContent: c.updatedAt })
-          ]),
-          el("div", { className: "spec-box" }, [
-            el("div", { className: "spec-item" }, [
-              el("span", { className: "spec-k", textContent: "DNS" }),
-              el("span", { className: "spec-v", textContent: c.dns, title: c.dns })
-            ]),
-            el("div", { className: "spec-item" }, [
-              el("span", { className: "spec-k", textContent: "Tailscale" }),
-              el("span", { className: "spec-v", textContent: c.tailscale, title: c.tailscale })
-            ]),
-            el("div", { className: "spec-item full" }, [
-              el("span", { className: "spec-k", textContent: "订阅位置" }),
-              el("span", { className: "spec-v", textContent: c.subLocation, title: c.subLocation })
-            ])
-          ]),
-          el("div", { className: "client-card-foot" }, footActions)
-        ]);
-      })
-    );
-  }
-
-  function renderTracks() {
-    const root = document.getElementById("tracks-grid");
-    root.replaceChildren(
-      ...DATA.tracks.map((t) =>
-        el("div", { className: "track-item" }, [
-          el("div", { className: "track-top" }, [
-            el("span", { className: "track-title", textContent: t.title }),
-            el("span", { className: "track-count", textContent: t.count })
-          ]),
-          el("p", { className: "track-desc", textContent: t.summary })
-        ])
-      )
-    );
-  }
-
-  // ---------- Render Surge View ----------
-  function renderSurgeModules() {
-    const grid = document.getElementById("surge-modules-grid");
-    grid.replaceChildren(
-      ...DATA.surgeModules.map((m) => {
-        const actions = [
-          el("a", {
-            className: "btn btn-sm btn-primary",
-            dataset: { schemePrefix: "surge:///install-module?url=", targetPath: m.path },
-            href: "surge:///install-module?url=" + encodeURIComponent(getUrl(m.path)),
-            textContent: "导入 Surge"
-          })
-        ];
-        if (m.egernName) {
-          const ep = `egern:/modules/new?name=${encodeURIComponent(m.egernName)}&url=`;
-          actions.push(
-            el("a", {
-              className: "btn btn-sm",
-              dataset: { schemePrefix: ep, targetPath: m.path },
-              href: ep + encodeURIComponent(getUrl(m.path)),
-              textContent: "导入 Egern"
-            })
-          );
-        }
-        actions.push(makeCopyControl(() => getUrl(m.path), "复制", `复制 ${m.name} 模块链接`));
-        const srcBtn = el("button", { type: "button", className: "btn btn-sm", textContent: "源码" });
-        srcBtn.addEventListener("click", () =>
-          openSourceDrawer({ path: m.path, fileName: m.fileName, updatedAt: m.updatedAt, sizeKB: m.sizeKB })
-        );
-        actions.push(srcBtn);
-
-        return el("article", { className: "module-card" }, [
-          el("div", { className: "module-card-head" }, [
-            el("h3", { textContent: m.name }),
-            el("div", { className: "module-badges" }, [
-              el("span", { className: "badge", textContent: m.badge }),
-              m.requiresMitm
-                ? el("span", { className: "badge badge-warn", textContent: "需 MITM" })
-                : el("span", { className: "badge badge-ok", textContent: "零 MITM" }),
-              m.version ? el("span", { className: "badge", textContent: `v${m.version}` }) : null
-            ])
-          ]),
-          el("p", { className: "module-desc", textContent: m.summary }),
-          el("div", { className: "module-meta", textContent: `${m.sizeKB} KB · ${m.lines} 行 · 更新于 ${m.updatedAt}` }),
-          el("div", { className: "module-card-foot" }, actions)
-        ]);
-      })
-    );
-  }
-
-  let surgeCat = "全部";
-  let surgeZeroOnly = false;
-  let surgeQuery = "";
-
-  function renderSurgeBundleGrid() {
-    const grid = document.getElementById("surge-bundle-grid");
-    const countEl = document.getElementById("surge-bundle-count");
-    const q = normSearch(surgeQuery);
-    const filtered = DATA.surgeBundleItems.filter((item) => {
-      if (surgeCat !== "全部" && item.category !== surgeCat) return false;
-      if (surgeZeroOnly && !item.zeroJs) return false;
-      if (q && !normSearch(item.name + item.category + item.counts + item.summary + (item.keywords || "")).includes(q)) return false;
-      return true;
-    });
-
-    countEl.textContent = `显示 ${filtered.length} / ${DATA.surgeBundleItems.length} 项`;
-    if (!filtered.length) {
-      grid.replaceChildren(el("div", { className: "empty-state", textContent: "没有匹配的子模块，请更换关键词或清除筛选条件。" }));
-      return;
-    }
-    grid.replaceChildren(
-      ...filtered.map((item) =>
-        el("article", { className: "bundle-card" }, [
-          el("div", { className: "bundle-card-top" }, [
-            el("strong", { textContent: item.name }),
-            el("div", { className: "actions" }, [
-              el("span", { className: "badge", textContent: item.category }),
-              item.zeroJs
-                ? el("span", { className: "badge badge-ok", textContent: "零 JS 原生" })
-                : el("span", { className: "badge", textContent: "规则 + 脚本" })
-            ])
-          ]),
-          el("p", { textContent: item.summary }),
-          el("div", { className: "bundle-counts", textContent: item.counts })
-        ])
-      )
-    );
-  }
-
-  function initSurgeFilters() {
-    const cats = ["全部", ...new Set(DATA.surgeBundleItems.map((x) => x.category))];
-    const chips = document.getElementById("surge-cat-chips");
-    chips.replaceChildren(
-      ...cats.map((c) => {
-        const b = el("button", { type: "button", className: "chip", "aria-pressed": c === "全部" ? "true" : "false", textContent: c });
-        b.addEventListener("click", () => {
-          surgeCat = c;
-          chips.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-          renderSurgeBundleGrid();
-        });
-        return b;
-      })
-    );
-    const zeroCount = DATA.surgeBundleItems.filter((x) => x.zeroJs).length;
-    const zeroBtn = document.getElementById("surge-zerojs-toggle");
-    zeroBtn.textContent = `仅看零 JS 原生 (${zeroCount})`;
-    zeroBtn.addEventListener("click", () => {
-      surgeZeroOnly = !surgeZeroOnly;
-      zeroBtn.setAttribute("aria-pressed", String(surgeZeroOnly));
-      renderSurgeBundleGrid();
-    });
-    document.getElementById("surge-search").addEventListener("input", (e) => {
-      surgeQuery = e.target.value;
-      renderSurgeBundleGrid();
-    });
-    renderSurgeBundleGrid();
-  }
-
-  // ---------- Render Loon View ----------
-  let loonCat = "全部";
-  let loonZeroOnly = false;
-  let loonQuery = "";
-
-  function makeAppIconNode(plugin) {
-    const box = el("div", { className: "app-icon-box" });
-    const fallbackChar = (plugin.name || "L").trim().slice(0, 1);
-    const fallback = el("span", { className: "app-icon-fallback", textContent: fallbackChar, "aria-hidden": "true" });
-
-    if (plugin.icon) {
-      const img = el("img", {
-        src: resolveIconUrl(plugin.icon),
-        alt: "",
-        loading: "lazy",
-        decoding: "async",
-        referrerpolicy: "no-referrer",
-        dataset: { rawIcon: plugin.icon }
-      });
-      img.addEventListener("error", () => {
-        if (img.dataset.fallbackTried !== "1" && img.src !== plugin.icon) {
-          img.dataset.fallbackTried = "1";
-          img.src = plugin.icon;
-        } else {
-          box.replaceChildren(fallback);
-        }
-      });
-      box.append(img);
-    } else {
-      box.append(fallback);
-    }
-    return box;
-  }
-
-  function renderLoonPlugins() {
-    const grid = document.getElementById("loon-plugins-grid");
-    const countEl = document.getElementById("loon-plugin-count");
-    const q = normSearch(loonQuery);
-    const filtered = DATA.loonPlugins.filter((p) => {
-      if (loonCat !== "全部" && p.category !== loonCat) return false;
-      if (loonZeroOnly && !p.zeroJs) return false;
-      if (q && !normSearch(p.name + p.file + p.category + p.summary + (p.author || "") + (p.keywords || "")).includes(q)) return false;
-      return true;
-    });
-
-    countEl.textContent = `显示 ${filtered.length} / ${DATA.loonPlugins.length} 套 · 自动读取 #!icon、作者与规则统计`;
-    if (!filtered.length) {
-      grid.replaceChildren(el("div", { className: "empty-state", textContent: "没有匹配的插件，请更换关键词或清除筛选条件。" }));
-      return;
-    }
-
-    grid.replaceChildren(
-      ...filtered.map((p) => {
-        const target = p.externalUrl || p.path;
-        const footBtns = [
-          el("a", {
-            className: "btn btn-sm btn-primary",
-            dataset: { schemePrefix: "loon://import?plugin=", targetPath: target },
-            href: "loon://import?plugin=" + encodeURIComponent(getUrl(target)),
-            textContent: "导入 Loon"
-          }),
-          makeCopyControl(() => getUrl(target), "复制", `复制 ${p.name} 插件链接`)
-        ];
-        if (!p.isExternal && p.path) {
-          const srcBtn = el("button", { type: "button", className: "btn btn-sm", textContent: "源码" });
-          srcBtn.addEventListener("click", () =>
-            openSourceDrawer({ path: p.path, fileName: p.file, updatedAt: p.date || p.updatedAt, sizeKB: p.sizeKB })
-          );
-          footBtns.push(srcBtn);
-        } else if (p.externalUrl) {
-          footBtns.push(el("a", { className: "btn btn-sm", href: p.externalUrl, target: "_blank", rel: "noopener", textContent: "上游" }));
-        }
-
-        return el("article", { className: "plugin-card" }, [
-          el("div", { className: "plugin-head" }, [
-            makeAppIconNode(p),
-            el("div", { className: "plugin-title-wrap" }, [
-              el("h3", { textContent: p.name, title: p.name }),
-              el("div", { className: "plugin-file", textContent: p.file, title: p.file })
-            ])
-          ]),
-          el("div", { className: "module-badges" }, [
-            el("span", { className: "badge", textContent: p.category }),
-            p.zeroJs ? el("span", { className: "badge badge-ok", textContent: "零 JS" }) : null,
-            p.isExternal ? el("span", { className: "badge badge-accent", textContent: "官方活仓" }) : null
-          ]),
-          el("p", { className: "plugin-desc", textContent: p.summary }),
-          el("div", { className: "plugin-meta" }, [
-            el("span", { textContent: p.counts, title: p.counts }),
-            el("span", { textContent: p.date || p.author || "", title: p.author || "" })
-          ]),
-          el("div", { className: "plugin-foot" }, footBtns)
-        ]);
-      })
-    );
-  }
-
-  function initLoonFilters() {
-    const cats = ["全部", ...new Set(DATA.loonPlugins.map((x) => x.category))];
-    const chips = document.getElementById("loon-cat-chips");
-    chips.replaceChildren(
-      ...cats.map((c) => {
-        const b = el("button", { type: "button", className: "chip", "aria-pressed": c === "全部" ? "true" : "false", textContent: c });
-        b.addEventListener("click", () => {
-          loonCat = c;
-          chips.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-          renderLoonPlugins();
-        });
-        return b;
-      })
-    );
-    const zeroCount = DATA.loonPlugins.filter((x) => x.zeroJs).length;
-    const zeroBtn = document.getElementById("loon-zerojs-toggle");
-    zeroBtn.textContent = `仅看零 JS (${zeroCount})`;
-    zeroBtn.addEventListener("click", () => {
-      loonZeroOnly = !loonZeroOnly;
-      zeroBtn.setAttribute("aria-pressed", String(loonZeroOnly));
-      renderLoonPlugins();
-    });
-    document.getElementById("loon-search").addEventListener("input", (e) => {
-      loonQuery = e.target.value;
-      renderLoonPlugins();
-    });
-    renderLoonPlugins();
-  }
-
-  // ---------- Render FAQ ----------
-  function renderFaq() {
-    const root = document.getElementById("faq-list");
-    root.replaceChildren(
-      ...DATA.faqs.map((item) => {
-        const chevron = svgEl("svg", {
-          width: 16,
-          height: 16,
-          viewBox: "0 0 24 24",
-          fill: "none",
-          stroke: "currentColor",
-          "stroke-width": "2",
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          class: "faq-chevron",
-          "aria-hidden": "true"
-        }, [svgEl("path", { d: "m6 9 6 6 6-6" })]);
-        return el("details", {}, [
-          el("summary", {}, [el("span", { textContent: item.q }), chevron]),
-          el("p", { className: "faq-answer", textContent: item.a })
-        ]);
-      })
-    );
-  }
-
-  // ---------- Local Config Builder (100% Client-Side) ----------
-  const builderSelect = document.getElementById("builder-client-select");
-  const builderStatus = document.getElementById("builder-template-status");
-  const builderStatusText = document.getElementById("builder-status-text");
-  const builderControls = document.getElementById("builder-controls");
-  const builderSteps = document.getElementById("builder-steps-list");
-  const builderOutputName = document.getElementById("builder-output-name");
-  const builderDiffBadge = document.getElementById("builder-diff-badge");
-  const builderDiffView = document.getElementById("builder-diff-view");
-  const builderCopyBtn = document.getElementById("builder-copy-output");
-  const builderDownloadBtn = document.getElementById("builder-download-btn");
-  const builderPreviewFullBtn = document.getElementById("builder-preview-full");
-  const builderReloadBtn = document.getElementById("builder-reload-btn");
-  const builderLocalFile = document.getElementById("builder-local-file");
-
-  let builderState = {
-    clientId: "surge",
-    templateText: "",
-    origin: "",
-    outputText: "",
-    form: {
-      subUrl: "",
-      backupSubUrl: "",
-      apiKey: "",
-      removeTailscale: false,
-      caPassphrase: "",
-      caP12: "",
-      loonParser: false,
-      qxParser: false,
-      srMitm: false,
-      clashCompactGroups: false,
-      clashDnsIPv6: false,
-      clashBlockAds: true,
-      clashBlockTrackers: false,
-      clashBlockProgramAds: false,
-      clashForceFp: false,
-      flIPv6: false,
-      flBlockQuic: true,
-      flSmartGroup: false,
-      flRuleMirror: "raw"
-    }
-  };
-
-  function randomApiKey(len = 24) {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-    const arr = new Uint8Array(len);
-    crypto.getRandomValues(arr);
-    return [...arr].map((n) => chars[n % chars.length]).join("");
-  }
-
-  function currentBuilderClient() {
-    return DATA.clients.find((c) => c.id === builderState.clientId) || DATA.clients[0];
-  }
-
-  function applyBuilderTransform(clientId, srcText, f) {
-    if (!srcText) return "";
-    let out = srcText.replace(/\r\n/g, "\n");
-    const sub = f.subUrl.trim();
-    const backup = f.backupSubUrl.trim();
-
+  // ==================== SELF-HOSTED ITEMS ADAPTER ====================
+  function getSelfItemsForClient(clientId) {
+    const out = [];
     if (clientId === "surge") {
-      if (sub) {
-        out = out.replace(
-          /policy-path\s*=\s*REPLACE_WITH_SUBSCRIPTION_URL/,
-          (m) => m.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub)
-        );
+      const cfg = DATA.clients.find((c) => c.id === "surge");
+      if (cfg) out.push({
+        _id: `self:${cfg.path}`, n: `${cfg.name} 主配置`, d: `${cfg.groups} 策略组 · ${cfg.rules} · ${cfg.dns}（本站审计脱敏）`,
+        u: repoRawUrl(cfg.path), localPath: cfg.path, i: "", a: "Bancroft-Li", s: "本站自用", c: "self", k: "config", self: 1, dt: cfg.updatedAt, builderId: cfg.id
+      });
+      for (const m of DATA.surgeModules || []) {
+        const iconName = m.id === "adblock-bundle" ? "Advertising.png" : m.id === "node-audit" ? "Speedtest.png" : "Global.png";
+        out.push({
+          _id: `self:${m.path}`, n: m.name, d: m.summary,
+          u: repoRawUrl(m.path), localPath: m.path, i: `https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/${iconName}`,
+          a: m.author || "Bancroft-Li", s: "本站自用", c: m.id === "adblock-bundle" ? "adblock" : "tools", k: "module", m: m.requiresMitm ? 1 : 0, self: 1, dt: m.updatedAt
+        });
       }
-      if (f.apiKey.trim()) {
-        out = out.replace(/^(http-api\s*=\s*)REPLACE_WITH_HTTP_API_KEY(@)/m, `$1${f.apiKey.trim()}$2`);
+    } else if (clientId === "loon") {
+      for (const cid of ["loon", "loon-lite"]) {
+        const cfg = DATA.clients.find((c) => c.id === cid);
+        if (cfg) out.push({
+          _id: `self:${cfg.path}`, n: cfg.name, d: `${cfg.groups} 策略组 · ${cfg.rules} · ${cfg.dns}`,
+          u: repoRawUrl(cfg.path), localPath: cfg.path, i: "", a: "Bancroft-Li", s: "本站自用", c: "self", k: "config", self: 1, dt: cfg.updatedAt, builderId: cfg.id
+        });
       }
-      if (f.caPassphrase.trim()) {
-        out = out.replace(/^(ca-passphrase\s*=\s*)REPLACE_WITH_CA_PASSPHRASE$/m, `$1${f.caPassphrase.trim()}`);
+      for (const p of DATA.loonPlugins || []) {
+        out.push({
+          _id: `self:${p.path || p.externalUrl}`, n: p.name, d: p.summary,
+          u: p.path ? repoRawUrl(p.path) : p.externalUrl, localPath: p.path || "",
+          i: p.icon || "", a: p.author || "Bancroft-Li", s: p.isExternal ? "官方活仓" : "本站自用",
+          c: "self", k: "plugin", self: 1, dt: p.date || p.updatedAt
+        });
       }
-      if (f.caP12.trim()) {
-        out = out.replace(/^(ca-p12\s*=\s*)REPLACE_WITH_CA_P12_BASE64$/m, `$1${f.caP12.trim()}`);
-      }
-      if (f.removeTailscale) {
-        out = out.replace(/^Tailnet\s*=\s*tailscale.*\n/m, "");
-        out = out.replace(/\n?\[Tailscale home\][\s\S]*?(?=\n\[|$)/m, "\n");
-      }
-    } else if (clientId === "loon" || clientId === "loon-lite") {
-      if (sub) {
-        out = out.replace(
-          /^(Subscription\s*=\s*)https:\/\/example\.com\/REPLACE_WITH_SUBSCRIPTION_URL(.*?)enabled=false/m,
-          (_, p1, mid) => {
-            let m = mid;
-            if (f.loonParser) m = m.replace(/parser-enabled=false/, "parser-enabled=true");
-            return `${p1}${sub}${m}enabled=true`;
-          }
-        );
-      } else if (f.loonParser) {
-        out = out.replace(/^(Subscription\s*=.*?)parser-enabled=false/m, "$1parser-enabled=true");
-      }
-      if (backup) {
-        const lineMatch = out.match(/^Subscription\s*=.*$/m);
-        if (lineMatch) {
-          const secondLine = lineMatch[0]
-            .replace(/^Subscription\s*=\s*[^,]+/, `Subscription2 = ${backup}`)
-            .replace(/enabled=false/, "enabled=true");
-          out = out.replace(lineMatch[0], `${lineMatch[0]}\n${secondLine}`);
-        }
-      }
-    } else if (clientId === "egern") {
-      if (sub) {
-        out = out.replace(/"REPLACE_WITH_SUBSCRIPTION_URL"/, `"${sub}"`);
-      }
-    } else if (clientId === "stash") {
-      if (sub) {
-        out = out.replace(/'https:\/\/example\.com\/REPLACE_WITH_SUBSCRIPTION_URL'/, `'${sub}'`);
-      }
-    } else if (clientId === "qx") {
-      if (sub) {
-        out = out.replace(
-          /^https:\/\/example\.com\/REPLACE_WITH_QX_SUBSCRIPTION(.*?)enabled=false/m,
-          (_, mid) => {
-            let m = mid;
-            if (f.qxParser) m = m.replace(/opt-parser=false/, "opt-parser=true");
-            return `${sub}${m}enabled=true`;
-          }
-        );
-      } else if (f.qxParser) {
-        out = out.replace(/^(https:\/\/example\.com\/REPLACE_WITH_QX_SUBSCRIPTION.*?)opt-parser=false/m, "$1opt-parser=true");
-      }
-    } else if (clientId === "shadowrocket") {
-      if (f.srMitm) {
-        out = out.replace(/(\[MITM\][\s\S]*?^enable\s*=\s*)false/m, "$1true");
-      }
-    } else if (clientId === "clash-ios") {
-      const boolSet = (key, val) => {
-        out = out.replace(new RegExp(`^(\\s*${key}\\s*:\\s*)(?:true|false)`, "m"), `$1${val}`);
-      };
-      boolSet("compactGroups", f.clashCompactGroups);
-      boolSet("dnsIPv6", f.clashDnsIPv6);
-      boolSet("blockAds", f.clashBlockAds);
-      boolSet("blockTrackers", f.clashBlockTrackers);
-      boolSet("blockProgramAds", f.clashBlockProgramAds);
-      boolSet("forceClientFingerprint", f.clashForceFp);
-    } else if (clientId === "flclash") {
-      const boolSet = (key, val) => {
-        out = out.replace(new RegExp(`^(\\s*${key}\\s*:\\s*)(?:true|false)`, "m"), `$1${val}`);
-      };
-      boolSet("enableIPv6", f.flIPv6);
-      boolSet("blockProxyQuic", f.flBlockQuic);
-      boolSet("useSmartGroup", f.flSmartGroup);
-      const rawRuleBase = "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash";
-      const cdnRuleBase = "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash";
-      if (f.flRuleMirror === "cdn") {
-        out = out.replace(`ruleBaseUrl: '${rawRuleBase}',`, `ruleBaseUrl: '${cdnRuleBase}',`);
-      } else {
-        out = out.replace(`ruleBaseUrl: '${cdnRuleBase}',`, `ruleBaseUrl: '${rawRuleBase}',`);
+    } else {
+      const cidMap = { clash: "clash-ios", flclash: "flclash", egern: "egern", stash: "stash", qx: "qx", shadowrocket: "shadowrocket" };
+      const mapped = cidMap[clientId];
+      const cfg = mapped ? DATA.clients.find((c) => c.id === mapped) : null;
+      if (cfg) {
+        out.push({
+          _id: `self:${cfg.path}`, n: `${cfg.name} 主配置`, d: `${cfg.groups} 策略组 · ${cfg.rules} · ${cfg.dns}（本站审计脱敏）`,
+          u: repoRawUrl(cfg.path), localPath: cfg.path, i: "", a: "Bancroft-Li", s: "本站自用", c: "self", k: cfg.format.includes("JS") ? "override" : "config", self: 1, dt: cfg.updatedAt, builderId: cfg.id
+        });
       }
     }
-
     return out;
   }
 
-  function computeLineDiff(beforeText, afterText) {
-    const a = beforeText.replace(/\r\n/g, "\n").split("\n");
-    const b = afterText.replace(/\r\n/g, "\n").split("\n");
-    if (beforeText === afterText) return [];
-
-    // Fast O(N) anchor-based line diff so edits spanning 1,000+ lines stay pinpoint-accurate
-    const posA = new Map();
-    const posB = new Map();
-    for (let k = 0; k < a.length; k++) {
-      if (!posA.has(a[k])) posA.set(a[k], []);
-      posA.get(a[k]).push(k);
-    }
-    for (let k = 0; k < b.length; k++) {
-      if (!posB.has(b[k])) posB.set(b[k], []);
-      posB.get(b[k]).push(k);
-    }
-    const nextPos = (map, line, minIdx) => {
-      const arr = map.get(line);
-      if (!arr) return -1;
-      for (let t = 0; t < arr.length; t++) {
-        if (arr[t] >= minIdx) return arr[t];
-      }
-      return -1;
-    };
-
-    const entries = [];
-    let i = 0;
-    let j = 0;
-    while (i < a.length || j < b.length) {
-      if (i < a.length && j < b.length && a[i] === b[j]) {
-        entries.push({ type: "ctx", ln: j + 1, text: b[j] });
-        i++;
-        j++;
-        continue;
-      }
-      // 1-to-1 line replacement fast path
-      if (i + 1 < a.length && j + 1 < b.length && a[i + 1] === b[j + 1]) {
-        entries.push({ type: "rem", ln: i + 1, text: a[i] });
-        entries.push({ type: "add", ln: j + 1, text: b[j] });
-        i++;
-        j++;
-        continue;
-      }
-      // Find nearest non-empty re-sync anchor for deletions (b[j] later in a) or insertions (a[i] later in b)
-      const syncA = j < b.length && b[j] !== "" ? nextPos(posA, b[j], i + 1) : -1;
-      const syncB = i < a.length && a[i] !== "" ? nextPos(posB, a[i], j + 1) : -1;
-      const dA = syncA !== -1 && syncA - i <= 80 ? syncA - i : Infinity;
-      const dB = syncB !== -1 && syncB - j <= 80 ? syncB - j : Infinity;
-
-      if (dA < dB && dA !== Infinity) {
-        while (i < syncA) { entries.push({ type: "rem", ln: i + 1, text: a[i] }); i++; }
-      } else if (dB <= dA && dB !== Infinity) {
-        while (j < syncB) { entries.push({ type: "add", ln: j + 1, text: b[j] }); j++; }
-      } else {
-        if (i < a.length) { entries.push({ type: "rem", ln: i + 1, text: a[i] }); i++; }
-        if (j < b.length) { entries.push({ type: "add", ln: j + 1, text: b[j] }); j++; }
-      }
-    }
-
-    const show = new Array(entries.length).fill(false);
-    entries.forEach((e, idx) => {
-      if (e.type !== "ctx") {
-        for (let k = Math.max(0, idx - 1); k <= Math.min(entries.length - 1, idx + 1); k++) show[k] = true;
-      }
-    });
-    const hunks = [];
-    let cur = null;
-    for (let idx = 0; idx < entries.length; idx++) {
-      if (!show[idx]) {
-        cur = null;
-        continue;
-      }
-      if (!cur) {
-        cur = { line: entries[idx].ln, lines: [] };
-        hunks.push(cur);
-      }
-      cur.lines.push(entries[idx]);
-    }
-    return hunks;
+  // ==================== CATALOG LOADING (SHARDED) ====================
+  async function loadRulesetsCore() {
+    if (rulesetsCoreCache) return rulesetsCoreCache;
+    const res = await fetch("catalog/rulesets-core.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    rulesetsCoreCache = await res.json();
+    return rulesetsCoreCache;
   }
 
-  function updateBuilderOutput() {
-    const client = currentBuilderClient();
-    builderOutputName.textContent = client.fileName;
-    if (!builderState.templateText) {
-      builderDiffBadge.textContent = "等待模板";
-      builderDiffBadge.className = "badge";
-      builderCopyBtn.disabled = true;
-      builderDownloadBtn.disabled = true;
-      builderPreviewFullBtn.disabled = true;
-      return;
+  async function loadClientShard(clientId) {
+    if (shardCache.has(clientId)) return shardCache.get(clientId);
+    const res = await fetch(`catalog/${clientId}.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const arr = await res.json();
+    shardCache.set(clientId, arr);
+    return arr;
+  }
+
+  async function getMergedClientItems(clientId) {
+    const [core, shard] = await Promise.all([loadRulesetsCore(), loadClientShard(clientId)]);
+    const selfItems = getSelfItemsForClient(clientId);
+    const template = core.meta?.templates?.[clientId] || "";
+    const rulesetItems = template
+      ? (core.items || []).map((r) => ({
+          _id: `rs:${clientId}:${r.id}`,
+          n: r.n || r.id,
+          d: `${CLIENT_MAP[clientId]?.name || clientId} 原生格式分流规则集（${r.id}，每日自动同步）`,
+          u: template.replace("{id}", encodeURIComponent(r.id)),
+          i: r.i || "",
+          a: "MultiClientProxyCore",
+          s: "MCPC 规则集",
+          c: r.c || "network",
+          k: "ruleset",
+          dt: core.meta?.syncedAt || ""
+        }))
+      : [];
+    const normalizedShard = (shard || []).map((it, idx) => ({
+      ...it,
+      _id: `${clientId}:${idx}:${it.u}`
+    }));
+    return [...selfItems, ...normalizedShard, ...rulesetItems];
+  }
+
+  // ==================== EXPLORE VIEW (资源广场) ====================
+  function renderClientDock() {
+    const dock = document.getElementById("client-dock");
+    if (!dock) return;
+    const manifest = DATA.catalogManifest?.clients || {};
+    dock.replaceChildren(
+      ...CLIENTS.map((c) => {
+        const info = manifest[c.id];
+        const selfCount = getSelfItemsForClient(c.id).length;
+        const countLabel = info ? `${(info.total + selfCount).toLocaleString()} 项` : c.sub;
+        const btn = el("button", {
+          type: "button",
+          class: "dock-tile",
+          style: { "--client-accent": c.accent },
+          "aria-pressed": String(state.client === c.id),
+          onClick: () => selectClient(c.id)
+        },
+          el("span", { class: "client-emblem", style: { "--client-bg": c.bg } }, makeClientIcon(c.id, 19)),
+          el("span", { class: "dock-meta" },
+            el("span", { class: "dock-name", text: c.name }),
+            el("span", { class: "dock-count", text: countLabel })
+          )
+        );
+        return btn;
+      })
+    );
+  }
+
+  function selectClient(clientId) {
+    if (!CLIENT_MAP[clientId]) return;
+    state.client = clientId;
+    state.category = "all";
+    state.kind = "all";
+    state.limit = PAGE_SIZE;
+    renderClientDock();
+    syncUrlState();
+    ensureExploreLoaded();
+  }
+
+  let exploreLoadToken = 0;
+  async function ensureExploreLoaded() {
+    const token = ++exploreLoadToken;
+    const grid = document.getElementById("explore-grid");
+    const countEl = document.getElementById("explore-result-count");
+    const syncEl = document.getElementById("explore-sync-text");
+    const manifest = DATA.catalogManifest;
+    if (syncEl && manifest) {
+      syncEl.textContent = `${manifest.totalUniqueItems.toLocaleString()} 唯一资源 · 同步于 ${manifest.syncedAt}`;
     }
-
-    builderState.outputText = applyBuilderTransform(builderState.clientId, builderState.templateText, builderState.form);
-    builderCopyBtn.disabled = false;
-    builderDownloadBtn.disabled = false;
-    builderPreviewFullBtn.disabled = false;
-
-    const hunks = computeLineDiff(builderState.templateText, builderState.outputText);
-    const changeCount = hunks.reduce((sum, h) => sum + h.lines.filter((l) => l.type !== "ctx").length, 0);
-
-    builderDiffView.replaceChildren();
-    if (!changeCount) {
-      builderDiffBadge.textContent = "原始模板（未改动）";
-      builderDiffBadge.className = "badge";
-
-      const lines = builderState.templateText.split("\n");
-      const keyLines = [];
-      for (let i = 0; i < lines.length; i++) {
-        const t = lines[i].trim();
-        if (!t || t.startsWith("#") || t.startsWith(";")) continue;
-        if (/REPLACE_WITH_|^(compactGroups|dnsIPv6|blockAds|blockTrackers|blockProgramAds|forceClientFingerprint|enableIPv6|blockProxyQuic|useSmartGroup|ruleBaseUrl)\s*:|^enable\s*=\s*false/.test(t)) {
-          keyLines.push({ ln: i + 1, text: lines[i] });
-        }
-      }
-      builderDiffView.append(
-        el("div", { className: "diff-empty", textContent: "在左侧填写订阅链接或切换开关，此处将实时显示精准 Diff 变更。以下为模板内检测到的可定制行：" })
-      );
-      if (keyLines.length) {
-        for (const kl of keyLines.slice(0, 18)) {
-          builderDiffView.append(
-            el("div", { className: "diff-line ctx" }, [
-              el("span", { className: "diff-ln", textContent: String(kl.ln) }),
-              el("span", { className: "diff-sig", textContent: "·" }),
-              (() => {
-                const span = el("span");
-                appendTokenizedLine(span, kl.text);
-                return span;
-              })()
-            ])
-          );
-        }
-      }
-      return;
+    if (!shardCache.has(state.client) || !rulesetsCoreCache) {
+      if (countEl) countEl.textContent = "加载分片中…";
+      if (grid) grid.replaceChildren(el("div", { class: "empty-state" }, el("strong", { text: `正在加载 ${CLIENT_MAP[state.client]?.name || state.client} 资源…` })));
     }
-
-    builderDiffBadge.textContent = `已修改 ${changeCount} 行`;
-    builderDiffBadge.className = "badge badge-ok";
-    for (const h of hunks) {
-      builderDiffView.append(el("div", { className: "diff-hunk-head", textContent: `@@ 第 ${h.line} 行附近 @@` }));
-      for (const l of h.lines) {
-        const sig = l.type === "add" ? "+" : l.type === "rem" ? "-" : " ";
-        builderDiffView.append(
-          el("div", { className: `diff-line ${l.type}` }, [
-            el("span", { className: "diff-ln", textContent: String(l.ln) }),
-            el("span", { className: "diff-sig", textContent: sig }),
-            el("span", { textContent: l.text })
-          ])
+    try {
+      await getMergedClientItems(state.client);
+      if (token !== exploreLoadToken) return;
+      renderExploreAll();
+    } catch (err) {
+      if (token !== exploreLoadToken) return;
+      if (grid) {
+        grid.replaceChildren(
+          el("div", { class: "empty-state" },
+            el("strong", { text: "资源分片加载失败" }),
+            el("span", { text: `请确认通过 HTTP 服务访问本页（${err.message}）。` }),
+            el("button", { type: "button", class: "btn btn-sm", text: "重试", onClick: () => ensureExploreLoaded() })
+          )
         );
       }
     }
   }
 
-  function makeToggleRow(title, desc, checked, onChange) {
-    const cb = el("input", { type: "checkbox", checked });
-    cb.addEventListener("change", () => {
-      onChange(cb.checked);
-      updateBuilderOutput();
-    });
-    return el("label", { className: "toggle-row" }, [
-      el("span", { className: "toggle-text" }, [
-        el("strong", { textContent: title }),
-        el("span", { textContent: desc })
-      ]),
-      cb
-    ]);
-  }
-
-  function renderBuilderControls() {
-    const c = currentBuilderClient();
-    const f = builderState.form;
-    builderControls.replaceChildren();
-    const grp = el("div", { className: "builder-controls-group" });
-
-    if (c.id === "surge") {
-      const subInput = el("input", { type: "url", className: "text-input", placeholder: "https://your-airport.example/surge.conf", value: f.subUrl });
-      subInput.addEventListener("input", () => { f.subUrl = subInput.value; updateBuilderOutput(); });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "Surge 订阅链接 (policy-path)" }),
-        subInput,
-        el("span", { className: "builder-hint", textContent: "填写 Surge 格式订阅链接（Clash 订阅可先用 Sub-Store 转换）。" })
-      ]));
-
-      const keyInput = el("input", { type: "text", className: "text-input mono", placeholder: "留空保留占位符，或点右侧随机生成", value: f.apiKey });
-      keyInput.addEventListener("input", () => { f.apiKey = keyInput.value; updateBuilderOutput(); });
-      const genBtn = el("button", { type: "button", className: "btn", textContent: "随机生成" });
-      genBtn.addEventListener("click", () => {
-        f.apiKey = randomApiKey(24);
-        keyInput.value = f.apiKey;
-        updateBuilderOutput();
-      });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "HTTP API 控制密钥 (http-api)" }),
-        el("div", { className: "input-group" }, [keyInput, genBtn])
-      ]));
-
-      grp.append(makeToggleRow("不使用 Tailscale", "自动移除 [Proxy] 的 Tailnet 行与末尾 [Tailscale home] 段", f.removeTailscale, (v) => { f.removeTailscale = v; }));
-
-      const caPass = el("input", { type: "text", className: "text-input mono", placeholder: "可选，建议在 Surge UI 生成", value: f.caPassphrase });
-      caPass.addEventListener("input", () => { f.caPassphrase = caPass.value; updateBuilderOutput(); });
-      const caP12 = el("input", { type: "text", className: "text-input mono", placeholder: "可选，Base64 证书内容", value: f.caP12 });
-      caP12.addEventListener("input", () => { f.caP12 = caP12.value; updateBuilderOutput(); });
-      grp.append(el("details", { className: "builder-details" }, [
-        el("summary", { textContent: "可选：自定义 CA 证书字段" }),
-        el("div", { className: "builder-controls-group", style: { marginBlockStart: "8px" } }, [
-          el("div", { className: "builder-field" }, [el("label", { textContent: "ca-passphrase" }), caPass]),
-          el("div", { className: "builder-field" }, [el("label", { textContent: "ca-p12" }), caP12])
-        ])
-      ]));
-    } else if (c.id === "loon" || c.id === "loon-lite") {
-      const subInput = el("input", { type: "url", className: "text-input", placeholder: "https://your-airport.example/sub", value: f.subUrl });
-      subInput.addEventListener("input", () => { f.subUrl = subInput.value; updateBuilderOutput(); });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "主订阅链接 (Subscription)" }),
-        subInput,
-        el("span", { className: "builder-hint", textContent: "填入后自动把 enabled=false 改为 enabled=true。" })
-      ]));
-      const bInput = el("input", { type: "url", className: "text-input", placeholder: "可选：第二家机场自动合并", value: f.backupSubUrl });
-      bInput.addEventListener("input", () => { f.backupSubUrl = bInput.value; updateBuilderOutput(); });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "备用订阅链接（可选）" }),
-        bInput
-      ]));
-      grp.append(makeToggleRow("启用订阅解析器", "将 parser-enabled=false 切换为 true（非原生订阅用）", f.loonParser, (v) => { f.loonParser = v; }));
-    } else if (c.id === "egern") {
-      const subInput = el("input", { type: "url", className: "text-input", placeholder: "https://your-airport.example/egern.yaml", value: f.subUrl });
-      subInput.addEventListener("input", () => { f.subUrl = subInput.value; updateBuilderOutput(); });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "Egern 订阅链接 (Subscription.urls)" }),
-        subInput,
-        el("span", { className: "builder-hint", textContent: "支持 Egern YAML / Surge / Clash 格式订阅。" })
-      ]));
-    } else if (c.id === "stash") {
-      const subInput = el("input", { type: "url", className: "text-input", placeholder: "https://your-airport.example/clash.yaml", value: f.subUrl });
-      subInput.addEventListener("input", () => { f.subUrl = subInput.value; updateBuilderOutput(); });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "Stash YAML 订阅链接" }),
-        subInput,
-        el("span", { className: "builder-hint", textContent: "必须为 YAML 格式订阅，不能填 Base64 混合订阅。" })
-      ]));
-    } else if (c.id === "qx") {
-      const subInput = el("input", { type: "url", className: "text-input", placeholder: "https://your-airport.example/qx", value: f.subUrl });
-      subInput.addEventListener("input", () => { f.subUrl = subInput.value; updateBuilderOutput(); });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "QX 订阅链接 ([server_remote])" }),
-        subInput,
-        el("span", { className: "builder-hint", textContent: "填入后自动把 enabled=false 改为 enabled=true。" })
-      ]));
-      grp.append(makeToggleRow("开启资源解析器 (opt-parser=true)", "使用 Clash / V2Ray / Shadowrocket 非原生订阅时勾选", f.qxParser, (v) => { f.qxParser = v; }));
-    } else if (c.id === "shadowrocket") {
-      grp.append(el("span", { className: "builder-hint", textContent: "Shadowrocket 配置无需填写订阅占位符，直接在 App 首页「+ → Subscribe」添加订阅即可跨订阅筛选。" }));
-      grp.append(makeToggleRow("开启 [MITM] enable = true", "仅在已在客户端生成并信任 CA 证书后开启", f.srMitm, (v) => { f.srMitm = v; }));
-    } else if (c.id === "clash-ios") {
-      grp.append(makeToggleRow("精简策略组 (compactGroups)", "合并同类服务策略组（约 40 → 23 组）", f.clashCompactGroups, (v) => { f.clashCompactGroups = v; }));
-      grp.append(makeToggleRow("返回 IPv6 AAAA (dnsIPv6)", "若个别 App 首连转圈请保持关闭", f.clashDnsIPv6, (v) => { f.clashDnsIPv6 = v; }));
-      grp.append(makeToggleRow("广告拦截 (blockAds)", "AdvertisingLite 订阅集 + 内置硬拦", f.clashBlockAds, (v) => { f.clashBlockAds = v; }));
-      grp.append(makeToggleRow("隐私追踪拦截 (blockTrackers)", "误杀功能接口风险较高，默认关闭", f.clashBlockTrackers, (v) => { f.clashBlockTrackers = v; }));
-      grp.append(makeToggleRow("国产 App 广告拦截 (blockProgramAds)", "ACL4SSR BanProgramAD，默认关闭", f.clashBlockProgramAds, (v) => { f.clashBlockProgramAds = v; }));
-      grp.append(makeToggleRow("强制 Chrome uTLS 指纹", "部分老旧机场节点可能不兼容，默认关闭", f.clashForceFp, (v) => { f.clashForceFp = v; }));
-    } else if (c.id === "flclash") {
-      grp.append(makeToggleRow("启用 IPv6 (enableIPv6)", "Windows 11 默认推荐关闭防 TUN 超时", f.flIPv6, (v) => { f.flIPv6 = v; }));
-      grp.append(makeToggleRow("阻断代理 QUIC (blockProxyQuic)", "拦截 YouTube/Google UDP 443 防浏览器断流", f.flBlockQuic, (v) => { f.flBlockQuic = v; }));
-      grp.append(makeToggleRow("启用 Smart 智能组 (useSmartGroup)", "需要 FlClash v0.9.6+ Concord 内核", f.flSmartGroup, (v) => { f.flSmartGroup = v; }));
-      const sel = el("select", { className: "select-input" }, [
-        el("option", { value: "raw", textContent: "GitHub Raw（海外或代理环境推荐）" }),
-        el("option", { value: "cdn", textContent: "jsDelivr CDN（国内直连拉取更快）" })
-      ]);
-      sel.value = f.flRuleMirror;
-      sel.addEventListener("change", () => { f.flRuleMirror = sel.value; updateBuilderOutput(); });
-      grp.append(el("div", { className: "builder-field" }, [
-        el("label", { textContent: "规则集镜像源 (ruleBaseUrl)" }),
-        sel
-      ]));
+  function renderExploreSelfCallout() {
+    const box = document.getElementById("explore-self-callout");
+    if (!box) return;
+    const selfItems = getSelfItemsForClient(state.client);
+    const mainCfg = selfItems.find((x) => x.builderId);
+    if (!mainCfg) {
+      box.hidden = true;
+      return;
     }
-
-    builderControls.append(grp);
-    builderSteps.replaceChildren(...c.steps.map((s) => el("li", { textContent: s })));
-  }
-
-  async function loadBuilderTemplate(forceReload = false) {
-    const c = currentBuilderClient();
-    builderStatus.dataset.state = "loading";
-    builderStatusText.textContent = `正在加载 ${c.fileName}…`;
-    builderState.templateText = "";
-    updateBuilderOutput();
-
-    try {
-      const res = await loadRepoFile(c.path, forceReload);
-      builderState.templateText = res.text;
-      builderState.origin = res.origin;
-      const kb = (new Blob([res.text]).size / 1024).toFixed(1);
-      builderStatus.dataset.state = "ok";
-      builderStatusText.textContent = `已载入 ${c.fileName} · ${kb} KB · 来自 ${res.origin}`;
-      updateBuilderOutput();
-    } catch (err) {
-      builderStatus.dataset.state = "error";
-      builderStatusText.textContent = `拉取失败（可点「载入本地文件」手动选择 ${c.fileName}）`;
-      builderDiffView.replaceChildren(el("div", { className: "diff-empty", textContent: err.message }));
-    }
-  }
-
-  function initBuilder() {
-    builderSelect.replaceChildren(
-      ...DATA.clients.map((c) => el("option", { value: c.id, textContent: `${c.name}（${c.fileName}）` }))
-    );
-    builderSelect.value = builderState.clientId;
-    builderSelect.addEventListener("change", () => {
-      builderState.clientId = builderSelect.value;
-      renderBuilderControls();
-      loadBuilderTemplate();
-    });
-
-    builderReloadBtn.addEventListener("click", () => loadBuilderTemplate(true));
-    builderLocalFile.addEventListener("change", async () => {
-      const file = builderLocalFile.files?.[0];
-      if (!file) return;
-      const text = await file.text();
-      builderState.templateText = text;
-      builderState.origin = `本地文件 ${file.name}`;
-      builderStatus.dataset.state = "ok";
-      builderStatusText.textContent = `已载入 ${file.name} · ${(file.size / 1024).toFixed(1)} KB · 来自本地文件`;
-      updateBuilderOutput();
-      builderLocalFile.value = "";
-    });
-
-    builderCopyBtn.addEventListener("click", () => performCopy(builderCopyBtn, builderState.outputText));
-    builderDownloadBtn.addEventListener("click", () => {
-      const c = currentBuilderClient();
-      if (builderState.outputText) downloadTextFile(c.fileName, builderState.outputText);
-    });
-    builderPreviewFullBtn.addEventListener("click", () => {
-      const c = currentBuilderClient();
-      if (!builderState.outputText) return;
-      openSourceDrawer({
-        path: c.path,
-        fileName: c.fileName,
-        initialText: builderState.outputText,
-        originLabel: "本地配置助手输出预览"
-      });
-    });
-
-    renderBuilderControls();
-  }
-
-  function openBuilderForClient(clientId) {
-    builderState.clientId = clientId;
-    builderSelect.value = clientId;
-    renderBuilderControls();
-    activateTab(document.getElementById("tab-builder"), true);
-    loadBuilderTemplate();
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }
-
-  // ---------- Global Command Palette (Cmd+K / Ctrl+K) ----------
-  const cmdDialog = document.getElementById("cmd-dialog");
-  const cmdInput = document.getElementById("cmd-input");
-  const cmdResults = document.getElementById("cmd-results");
-  attachDialogFallback(cmdDialog);
-
-  let cmdFlatItems = [];
-  let cmdActiveIdx = 0;
-
-  function buildCommandCatalog() {
-    const items = [];
-    for (const ec of (DATA.ecosystem?.items || [])) {
-      items.push({
-        group: "全网生态库",
-        title: ec.name,
-        sub: `${ec.author} · ${ecoCatLabel(ec.category)}${ec.updatedAt ? " · " + ec.updatedAt : ""}`,
-        keywords: `${ec.name} ${ec.author} ${ec.repo || ""} ${ec.summary} ${(ec.clients || []).join(" ")} ${ecoCatLabel(ec.category)} ${ec.telegram ? "tg telegram" : ""}`,
-        badge: ec.installs?.length ? "可直装" : ec.snippets?.length ? "片段" : "生态",
-        run: () => {
-          if ((ec.installs && ec.installs.length) || (ec.snippets && ec.snippets.length) || ec.copyUrl) {
-            openEcoDialog(ec);
-          } else {
-            activateTab(document.getElementById("tab-ecosystem"), true);
-            const inp = document.getElementById("eco-search");
-            ecoClient = "all";
-            ecoCat = "all";
-            ecoQuery = ec.name;
-            inp.value = ec.name;
-            syncEcoFilterChips();
-            renderEcoGrid();
-            inp.scrollIntoView({ block: "center" });
+    box.hidden = false;
+    box.replaceChildren(
+      el("span", {},
+        el("strong", { text: `${CLIENT_MAP[state.client].name} 本站自用配置` }),
+        `：${mainCfg.d}`
+      ),
+      el("span", { class: "self-callout-actions" },
+        el("button", {
+          type: "button", class: "btn btn-sm", text: "预览源码",
+          onClick: () => openDrawerForItem(mainCfg)
+        }),
+        el("button", {
+          type: "button", class: "btn btn-sm btn-primary", text: "在工坊定制",
+          onClick: () => {
+            state.builderClientId = mainCfg.builderId;
+            switchView("builder");
           }
-        }
-      });
-    }
-    for (const c of DATA.clients) {
-      items.push({
-        group: "客户端配置",
-        title: c.name,
-        sub: `${c.platform} · ${c.fileName} · ${c.groups} 组`,
-        keywords: `${c.name} ${c.shortName} ${c.platform} ${c.fileName} ${c.format}`,
-        badge: "源码",
-        run: () => openSourceDrawer({ path: c.path, fileName: c.fileName, clientId: c.id, updatedAt: c.updatedAt, sizeKB: c.sizeKB })
-      });
-    }
-    for (const m of DATA.surgeModules) {
-      items.push({
-        group: "Surge 模块",
-        title: m.name,
-        sub: `${m.fileName} · ${m.badge}`,
-        keywords: `${m.name} ${m.fileName} ${m.summary} surge module`,
-        badge: "模块",
-        run: () => {
-          activateTab(document.getElementById("tab-surge"), true);
-          openSourceDrawer({ path: m.path, fileName: m.fileName, updatedAt: m.updatedAt, sizeKB: m.sizeKB });
-        }
-      });
-    }
-    for (const b of DATA.surgeBundleItems) {
-      items.push({
-        group: "Surge 30 合 1 子项",
-        title: b.name,
-        sub: `${b.category} · ${b.counts}`,
-        keywords: `${b.name} ${b.category} ${b.summary} ${b.keywords || ""} surge`,
-        badge: b.zeroJs ? "零 JS" : "子模块",
-        run: () => {
-          activateTab(document.getElementById("tab-surge"), true);
-          const inp = document.getElementById("surge-search");
-          surgeQuery = b.name;
-          inp.value = b.name;
-          surgeCat = "全部";
-          surgeZeroOnly = false;
-          document.getElementById("surge-zerojs-toggle").setAttribute("aria-pressed", "false");
-          document.querySelectorAll("#surge-cat-chips .chip").forEach((ch, idx) => ch.setAttribute("aria-pressed", idx === 0 ? "true" : "false"));
-          renderSurgeBundleGrid();
-          inp.scrollIntoView({ block: "center" });
-        }
-      });
-    }
-    for (const p of DATA.loonPlugins) {
-      items.push({
-        group: "Loon 插件",
-        title: p.name,
-        sub: `${p.file} · ${p.counts}`,
-        keywords: `${p.name} ${p.file} ${p.category} ${p.summary} ${p.keywords || ""} loon`,
-        badge: p.zeroJs ? "零 JS" : "插件",
-        run: () => {
-          activateTab(document.getElementById("tab-loon"), true);
-          const inp = document.getElementById("loon-search");
-          loonQuery = p.name;
-          inp.value = p.name;
-          loonCat = "全部";
-          loonZeroOnly = false;
-          document.getElementById("loon-zerojs-toggle").setAttribute("aria-pressed", "false");
-          document.querySelectorAll("#loon-cat-chips .chip").forEach((ch, idx) => ch.setAttribute("aria-pressed", idx === 0 ? "true" : "false"));
-          renderLoonPlugins();
-          inp.scrollIntoView({ block: "center" });
-        }
-      });
-    }
-    items.push(
-      {
-        group: "快捷操作",
-        title: "打开本地配置助手",
-        sub: "纯前端替换订阅与选项开关并导出",
-        keywords: "builder config helper 生成 定制 订阅 配置助手",
-        badge: "工具",
-        run: () => {
-          activateTab(document.getElementById("tab-builder"), true);
-          loadBuilderTemplate();
-        }
-      },
-      {
-        group: "快捷操作",
-        title: "切换下载源（国内加速 / GitHub Raw）",
-        sub: `当前：${DATA.repo.sources[currentSource].label}`,
-        keywords: "source cdn raw jsdelivr 镜像 切换源",
-        badge: "切换",
-        run: () => setSource(currentSource === "cdn" ? "raw" : "cdn")
-      },
-      {
-        group: "快捷操作",
-        title: "切换浅色 / 深色主题",
-        sub: "立即反转工作台配色",
-        keywords: "theme dark light 主题 深色 浅色",
-        badge: "主题",
-        run: toggleTheme
-      }
+        })
+      )
     );
-    for (const fq of DATA.faqs) {
-      items.push({
-        group: "常见问题",
-        title: fq.q,
-        sub: fq.a,
-        keywords: `${fq.q} ${fq.a} faq`,
-        badge: "FAQ",
-        run: () => activateTab(document.getElementById("tab-faq"), true)
-      });
-    }
-    return items;
   }
 
-  function renderCmdResults() {
-    const q = normSearch(cmdInput.value);
-    const catalog = buildCommandCatalog();
-    const matched = q ? catalog.filter((it) => normSearch(it.title + it.sub + it.keywords).includes(q)) : catalog.slice(0, 14);
-    cmdFlatItems = matched.slice(0, 28);
-    cmdActiveIdx = cmdFlatItems.length ? 0 : -1;
+  async function renderExploreAll() {
+    const all = await getMergedClientItems(state.client);
+    renderExploreSelfCallout();
 
-    cmdResults.replaceChildren();
-    if (!cmdFlatItems.length) {
-      cmdResults.append(el("div", { className: "empty-state", textContent: "未找到匹配项，试试输入 Surge、B站、NodeAudit 或 主题。" }));
+    // Update subtitle for active client
+    const sub = document.getElementById("explore-subtitle");
+    if (sub) {
+      const c = CLIENT_MAP[state.client];
+      sub.textContent = `当前仅展示 ${c.name}（${c.sub}）原生格式资源，避免多客户端混杂。`;
+    }
+
+    // Update favorites badge
+    const favCountEl = document.getElementById("explore-fav-count");
+    if (favCountEl) favCountEl.textContent = String(state.favs.size);
+    const favBtn = document.getElementById("explore-fav-toggle");
+    if (favBtn) favBtn.setAttribute("aria-pressed", String(state.favOnly));
+
+    // Type pills (counts across entire client before category/search)
+    const kindCounts = { all: all.length, self: 0 };
+    for (const it of all) {
+      if (it.self) kindCounts.self++;
+      kindCounts[it.k] = (kindCounts[it.k] || 0) + 1;
+    }
+    const kindOrder = ["all", "module", "plugin", "override", "rewrite", "widget", "ruleset", "config", "theme", "tool", "self"];
+    const typePills = document.getElementById("explore-type-pills");
+    if (typePills) {
+      typePills.replaceChildren(
+        ...kindOrder.filter((k) => k === "all" || kindCounts[k] > 0).map((k) =>
+          el("button", {
+            type: "button",
+            class: "type-pill",
+            "aria-pressed": String(state.kind === k),
+            onClick: () => {
+              state.kind = k;
+              state.limit = PAGE_SIZE;
+              renderExploreAll();
+            }
+          },
+            el("span", { text: KIND_LABELS[k] || k }),
+            el("span", { class: "type-pill-num", text: (kindCounts[k] || 0).toLocaleString() })
+          )
+        )
+      );
+    }
+
+    // Filter by kind first for sidebar category counts
+    const byKind = all.filter((it) => {
+      if (state.kind === "all") return true;
+      if (state.kind === "self") return Boolean(it.self);
+      return it.k === state.kind;
+    });
+
+    const catCounts = { all: byKind.length, self: 0 };
+    for (const it of byKind) {
+      if (it.self) catCounts.self++;
+      if (it.c && it.c !== "self") catCounts[it.c] = (catCounts[it.c] || 0) + 1;
+    }
+    const catList = document.getElementById("explore-cat-list");
+    if (catList) {
+      catList.replaceChildren(
+        ...CAT_ORDER.filter((c) => c === "all" || catCounts[c] > 0).map((c) =>
+          el("button", {
+            type: "button",
+            class: "cat-item",
+            "aria-pressed": String(state.category === c),
+            onClick: () => {
+              state.category = c;
+              state.limit = PAGE_SIZE;
+              renderExploreAll();
+            }
+          },
+            el("span", { class: "cat-item-left" },
+              makeCatIcon(c),
+              el("span", { text: CAT_LABELS[c] || c })
+            ),
+            el("span", { class: "cat-item-count", text: (catCounts[c] || 0).toLocaleString() })
+          )
+        )
+      );
+    }
+
+    // Search box placeholder
+    const sInput = document.getElementById("explore-search");
+    if (sInput) sInput.placeholder = `搜索 ${CLIENT_MAP[state.client].name} 的模块、规则、作者或 App…`;
+
+    renderExploreGrid();
+  }
+
+  async function renderExploreGrid() {
+    const all = await getMergedClientItems(state.client);
+    const q = normSearch(state.search);
+
+    let list = all.filter((it) => {
+      if (state.kind === "self" && !it.self) return false;
+      if (state.kind !== "all" && state.kind !== "self" && it.k !== state.kind) return false;
+      if (state.category === "self" && !it.self) return false;
+      if (state.category !== "all" && state.category !== "self" && it.c !== state.category) return false;
+      if (state.favOnly && !state.favs.has(it._id)) return false;
+      if (q) {
+        const hay = normSearch(`${it.n} ${it.d || ""} ${it.a || ""} ${it.s || ""} ${CAT_LABELS[it.c] || ""}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (state.sort === "name") {
+      list = [...list].sort((a, b) => (a.n || "").localeCompare(b.n || "", "zh-Hans-CN"));
+    } else if (state.sort === "updated") {
+      list = [...list].sort((a, b) => (b.dt || "").localeCompare(a.dt || ""));
+    } else {
+      // Featured: self-hosted first, then official curated modules, then rulesets last when browsing "all"
+      list = [...list].sort((a, b) => {
+        const sa = (a.self ? 3 : 0) + (a.k === "ruleset" ? -1 : 1) + (a.s?.includes("官方") ? 1 : 0);
+        const sb = (b.self ? 3 : 0) + (b.k === "ruleset" ? -1 : 1) + (b.s?.includes("官方") ? 1 : 0);
+        return sb - sa;
+      });
+    }
+
+    const total = list.length;
+    const shown = list.slice(0, state.limit);
+
+    const countEl = document.getElementById("explore-result-count");
+    if (countEl) {
+      countEl.textContent = `显示 ${shown.length.toLocaleString()} / ${total.toLocaleString()} 项`;
+    }
+
+    const grid = document.getElementById("explore-grid");
+    if (grid) {
+      if (shown.length === 0) {
+        grid.replaceChildren(
+          el("div", { class: "empty-state" },
+            el("strong", { text: state.favOnly ? "还没有收藏当前客户端的资源" : "没有找到匹配的资源" }),
+            el("span", { text: state.favOnly ? "点击卡片右上角的爱心图标即可收藏到本机。" : "试试换个关键词，或重置分类与类型筛选。" }),
+            el("button", {
+              type: "button", class: "btn btn-sm", text: "重置筛选",
+              onClick: () => {
+                state.category = "all";
+                state.kind = "all";
+                state.search = "";
+                state.favOnly = false;
+                const si = document.getElementById("explore-search");
+                if (si) si.value = "";
+                const cb = document.getElementById("explore-search-clear");
+                if (cb) cb.hidden = true;
+                renderExploreAll();
+              }
+            })
+          )
+        );
+      } else {
+        grid.replaceChildren(...shown.map((it, idx) => buildResourceCard(it, state.client, idx >= 12)));
+      }
+    }
+
+    const moreWrap = document.getElementById("explore-load-more-wrap");
+    const moreBtn = document.getElementById("explore-load-more");
+    const moreHint = document.getElementById("explore-load-more-hint");
+    if (moreWrap && moreBtn && moreHint) {
+      const remain = total - shown.length;
+      moreWrap.hidden = remain <= 0;
+      if (remain > 0) {
+        moreBtn.textContent = `加载更多（剩余 ${remain.toLocaleString()} 项）`;
+        moreHint.textContent = `已加载 ${shown.length.toLocaleString()} / ${total.toLocaleString()}`;
+      }
+    }
+  }
+
+  function buildResourceCard(item, clientId, deferRender) {
+    const activeUrl = item.localPath ? repoFileUrl(item.localPath) : rewriteMirrorUrl(item.u);
+    const schemeUrl = buildInstallScheme(clientId, item, activeUrl);
+    const isFav = state.favs.has(item._id);
+    const favBtn = el("button", {
+      type: "button",
+      class: "fav-btn",
+      "aria-pressed": String(isFav),
+      "aria-label": isFav ? `取消收藏 ${item.n}` : `收藏 ${item.n}`,
+      onClick: () => {
+        if (state.favs.has(item._id)) state.favs.delete(item._id);
+        else state.favs.add(item._id);
+        saveFavs();
+        const now = state.favs.has(item._id);
+        favBtn.setAttribute("aria-pressed", String(now));
+        favBtn.setAttribute("aria-label", now ? `取消收藏 ${item.n}` : `收藏 ${item.n}`);
+        const fc = document.getElementById("explore-fav-count");
+        if (fc) fc.textContent = String(state.favs.size);
+        if (state.favOnly) renderExploreGrid();
+      }
+    }, heartSvg());
+
+    const badges = [];
+    if (item.self) badges.push(el("span", { class: "tag-pill tag-pill-self", text: "本站自用" }));
+    else badges.push(el("span", { class: "tag-pill", text: item.k === "ruleset" ? "规则集" : (CAT_LABELS[item.c] || KIND_LABELS[item.k] || "资源") }));
+    if (item.m) badges.push(el("span", { class: "tag-pill tag-pill-mitm", text: "MITM" }));
+
+    const actions = [];
+    if (isFetchableRaw(item.localPath ? `../${item.localPath}` : item.u)) {
+      actions.push(el("button", {
+        type: "button", class: "btn btn-sm btn-ghost", text: "源码",
+        onClick: () => openDrawerForItem(item)
+      }));
+    }
+    actions.push(el("button", {
+      type: "button", class: "btn btn-sm btn-copy", text: "复制",
+      onClick: (e) => copyText(activeUrl, e.currentTarget, "已复制")
+    }));
+
+    if (item.k === "ruleset" || (item.k === "override" && ["clash", "flclash", "openclash"].includes(clientId))) {
+      actions.push(el("button", {
+        type: "button", class: "btn btn-sm btn-primary", text: "用法",
+        onClick: () => openSnippetDialog(item, clientId, activeUrl)
+      }));
+    } else if (schemeUrl) {
+      actions.push(el("a", {
+        class: "btn btn-sm btn-primary",
+        href: schemeUrl,
+        text: "导入"
+      }));
+    } else if (item.u) {
+      actions.push(el("a", {
+        class: "btn btn-sm btn-primary",
+        href: item.u,
+        target: "_blank",
+        rel: "noopener",
+        text: item.k === "tool" ? "访问" : "获取"
+      }));
+    }
+
+    const authorMeta = [item.a ? `@${item.a}` : "", item.s && item.s !== item.a ? item.s : ""].filter(Boolean).join(" · ") || "开源社区";
+
+    const iconNode = item.builderId
+      ? el("div", { class: "res-icon-wrap", style: { background: CLIENT_MAP[clientId]?.bg || "#2563eb", borderColor: "transparent" } }, makeClientIcon(clientId, 22))
+      : makeIconNode(item.i, item.n);
+
+    return el("article", { class: deferRender ? "res-card res-card-deferred" : "res-card" },
+      el("div", { class: "res-card-head" },
+        iconNode,
+        el("div", { class: "res-title-box" },
+          el("h3", { class: "res-title", title: item.n, text: item.n }),
+          el("span", { class: "res-author", text: authorMeta })
+        ),
+        favBtn
+      ),
+      el("p", { class: "res-desc", title: item.d || "", text: item.d || "点击右侧按钮导入、预览源码或复制直链。" }),
+      el("div", { class: "res-foot" },
+        el("div", { class: "res-badges" }, ...badges),
+        el("div", { class: "res-actions" }, ...actions)
+      )
+    );
+  }
+
+  // ==================== SNIPPET MODAL ====================
+  function openSnippetDialog(item, clientId, activeUrl) {
+    const dlg = document.getElementById("snippet-dialog");
+    const title = document.getElementById("snippet-dialog-title");
+    const body = document.getElementById("snippet-dialog-body");
+    const foot = document.getElementById("snippet-dialog-foot");
+    if (!dlg || !body || !foot) return;
+
+    title.textContent = item.n;
+    const slug = (item.n || "rule").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "rule";
+    const blocks = [];
+
+    if (item.k === "ruleset") {
+      if (clientId === "surge") {
+        blocks.push({ label: "Surge [Rule]", code: `RULE-SET,${activeUrl},Proxy` });
+      } else if (clientId === "loon") {
+        blocks.push({ label: "Loon [Remote Rule]", code: `${activeUrl}, policy=Proxy, tag=${item.n}, enabled=true` });
+      } else if (clientId === "qx") {
+        blocks.push({ label: "Quantumult X [filter_remote]", code: `${activeUrl}, tag=${item.n}, force-policy=Proxy, update-interval=86400, enabled=true` });
+      } else if (clientId === "shadowrocket") {
+        blocks.push({ label: "Shadowrocket [Rule]", code: `RULE-SET,${activeUrl},PROXY` });
+      } else if (clientId === "egern") {
+        blocks.push({ label: "Egern rules (YAML)", code: `- rule_set:\n    match: ${activeUrl}\n    policy: Proxy` });
+      } else if (clientId === "singbox") {
+        const isBinary = /\.srs$/i.test(activeUrl);
+        blocks.push({
+          label: `sing-box rule_set (${isBinary ? "binary .srs" : "source .json"})`,
+          code: JSON.stringify({ tag: slug.toLowerCase(), type: "remote", format: isBinary ? "binary" : "source", url: activeUrl }, null, 2)
+        });
+      } else {
+        const isMrs = /\.mrs$/i.test(activeUrl);
+        blocks.push({
+          label: `Mihomo / Stash rule-providers (${isMrs ? "MRS" : "Classical"})`,
+          code: `${slug}:\n  type: http\n  behavior: ${isMrs ? "domain" : "classical"}\n  format: ${isMrs ? "mrs" : "yaml"}\n  interval: 86400\n  url: "${activeUrl}"\n  path: ./ruleset/${slug}.${isMrs ? "mrs" : "yaml"}`
+        });
+      }
+    } else {
+      blocks.push({ label: "直链地址", code: activeUrl });
+    }
+
+    body.replaceChildren(
+      el("p", { style: { margin: "0" }, text: item.d || "" }),
+      ...blocks.map((b) =>
+        el("div", { class: "snippet-block" },
+          el("div", { class: "snippet-block-head" },
+            el("span", { text: b.label }),
+            el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制片段", onClick: (e) => copyText(b.code, e.currentTarget, "已复制") })
+          ),
+          el("pre", { text: b.code })
+        )
+      )
+    );
+
+    const scheme = buildInstallScheme(clientId, item, activeUrl);
+    foot.replaceChildren(
+      scheme ? el("a", { class: "btn btn-primary", href: scheme, text: `导入 ${CLIENT_MAP[clientId]?.name || ""}` }) : null,
+      el("a", { class: "btn", href: activeUrl, target: "_blank", rel: "noopener", text: "打开原始链接" })
+    );
+
+    dlg.showModal();
+  }
+
+  // ==================== VIEW 2: SELF-HOSTED ====================
+  function switchSelfTab(tab) {
+    state.selfTab = tab;
+    document.querySelectorAll("[data-selftab]").forEach((b) => {
+      b.setAttribute("aria-selected", String(b.dataset.selftab === tab));
+    });
+    for (const t of ["configs", "surge", "loon", "tracks"]) {
+      const p = document.getElementById(`self-panel-${t}`);
+      if (p) p.hidden = t !== tab;
+    }
+  }
+
+  function renderSelfClients() {
+    const chips = document.getElementById("self-track-chips");
+    if (chips) {
+      const opts = [{ id: "all", label: "全部 (9)" }, ...DATA.tracks.map((t) => ({ id: t.id, label: `${t.title} (${t.count})` }))];
+      chips.replaceChildren(...opts.map((o) =>
+        el("button", {
+          type: "button", class: "chip", "aria-pressed": String(state.selfTrack === o.id), text: o.label,
+          onClick: () => { state.selfTrack = o.id; renderSelfClients(); }
+        })
+      ));
+    }
+    const grid = document.getElementById("self-clients-grid");
+    if (!grid) return;
+    const list = (DATA.clients || []).filter((c) => state.selfTrack === "all" || c.track === state.selfTrack);
+    grid.replaceChildren(...list.map((c) => {
+      const url = repoFileUrl(c.path);
+      const scheme = c.schemePrefix ? c.schemePrefix + encodeURIComponent(url) : "";
+      return el("article", { class: "client-card" },
+        el("div", { class: "client-card-head" },
+          el("span", { class: "client-emblem", style: { "--client-bg": c.accent || "#2563eb" } }, makeClientIcon(c.id, 19)),
+          el("div", { class: "client-card-title" },
+            el("h3", { text: c.name }),
+            el("span", { text: `${c.platform} · ${c.format} · 更新 ${c.updatedAt}` })
+          )
+        ),
+        el("div", { class: "client-card-stats" },
+          el("div", { class: "stat-pair" }, el("small", { text: "策略组" }), el("strong", { text: `${c.groups} 组` })),
+          el("div", { class: "stat-pair" }, el("small", { text: "规则" }), el("strong", { text: c.rules })),
+          el("div", { class: "stat-pair" }, el("small", { text: "DNS" }), el("strong", { text: c.dns })),
+          el("div", { class: "stat-pair" }, el("small", { text: "体积" }), el("strong", { text: `${c.sizeKB} KB · ${c.lines} 行` }))
+        ),
+        el("div", { class: "client-card-foot" },
+          el("div", { class: "actions" },
+            el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "源码", onClick: () => openDrawerForRepoFile(c.path, c.name, c.id) }),
+            el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "说明", onClick: () => openInfoDialog(c) }),
+            el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制", onClick: (e) => copyText(url, e.currentTarget, "已复制") })
+          ),
+          el("div", { class: "actions" },
+            el("button", {
+              type: "button", class: "btn btn-sm", text: "定制",
+              onClick: () => { state.builderClientId = c.id; switchView("builder"); }
+            }),
+            scheme ? el("a", { class: "btn btn-sm btn-primary", href: scheme, text: c.schemeLabel || "导入" }) : null
+          )
+        )
+      );
+    }));
+  }
+
+  function openInfoDialog(c) {
+    const dlg = document.getElementById("info-dialog");
+    const title = document.getElementById("info-dialog-title");
+    const body = document.getElementById("info-dialog-body");
+    const bBtn = document.getElementById("info-open-builder");
+    const gLink = document.getElementById("info-open-github");
+    if (!dlg || !body) return;
+    title.textContent = `${c.name} · 导入说明`;
+    body.replaceChildren(
+      el("p", { style: { margin: "0" }, text: c.notes || "" }),
+      el("div", { class: "snippet-block" },
+        el("div", { class: "snippet-block-head" }, el("span", { text: "订阅填写位置" })),
+        el("pre", { text: c.subLocation })
+      ),
+      el("div", {},
+        el("strong", { style: { display: "block", marginBottom: "6px", color: "var(--ink)" }, text: "操作步骤" }),
+        el("ol", { style: { margin: "0", paddingLeft: "18px" } }, ...(c.steps || []).map((s) => el("li", { text: s })))
+      )
+    );
+    bBtn.onclick = () => {
+      dlg.close();
+      state.builderClientId = c.id;
+      switchView("builder");
+    };
+    gLink.href = githubBlobUrl(c.path);
+    dlg.showModal();
+  }
+
+  function renderSelfSurge() {
+    const modGrid = document.getElementById("self-surge-modules-grid");
+    if (modGrid) {
+      modGrid.replaceChildren(...(DATA.surgeModules || []).map((m) => {
+        const url = repoFileUrl(m.path);
+        return el("article", { class: "panel-card module-card" },
+          el("div", { class: "res-badges" },
+            el("span", { class: "tag-pill tag-pill-self", text: m.badge }),
+            m.requiresMitm ? el("span", { class: "tag-pill tag-pill-mitm", text: "需 MITM" }) : null
+          ),
+          el("h3", { text: m.name }),
+          el("p", { text: m.summary }),
+          el("div", { class: "module-meta", text: `${m.fileName} · ${m.sizeKB} KB · ${m.lines} 行 · 更新 ${m.updatedAt}` }),
+          el("div", { class: "actions" },
+            el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "源码", onClick: () => openDrawerForRepoFile(m.path, m.name) }),
+            el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制", onClick: (e) => copyText(url, e.currentTarget, "已复制") }),
+            el("a", { class: "btn btn-sm btn-primary", href: `surge:///install-module?url=${encodeURIComponent(url)}`, text: "导入 Surge" }),
+            m.egernName ? el("a", { class: "btn btn-sm", href: `egern:/modules/new?name=${encodeURIComponent(m.egernName)}&url=${encodeURIComponent(url)}`, text: "导入 Egern" }) : null
+          )
+        );
+      }));
+    }
+
+    const cats = ["全部", ...new Set((DATA.surgeBundleItems || []).map((x) => x.category))];
+    const catBox = document.getElementById("surge-cat-chips");
+    if (catBox) {
+      catBox.replaceChildren(...cats.map((cat) =>
+        el("button", {
+          type: "button", class: "chip", "aria-pressed": String(state.surgeCat === cat), text: cat,
+          onClick: () => { state.surgeCat = cat; renderSelfSurge(); }
+        })
+      ));
+    }
+    const q = normSearch(state.surgeSearch);
+    const items = (DATA.surgeBundleItems || []).filter((x) => {
+      if (state.surgeCat !== "全部" && x.category !== state.surgeCat) return false;
+      if (state.surgeZeroJs && !x.zeroJs) return false;
+      if (q && !normSearch(`${x.name} ${x.keywords || ""} ${x.summary} ${x.category}`).includes(q)) return false;
+      return true;
+    });
+    const cnt = document.getElementById("surge-bundle-count");
+    if (cnt) cnt.textContent = `显示 ${items.length} / ${DATA.surgeBundleItems.length} 项`;
+    const grid = document.getElementById("surge-bundle-grid");
+    if (grid) {
+      grid.replaceChildren(...items.map((x) =>
+        el("article", { class: "bundle-card" },
+          el("div", { class: "bundle-card-head" },
+            el("h3", { text: x.name }),
+            x.zeroJs ? el("span", { class: "tag-pill tag-pill-green", text: "零 JS" }) : el("span", { class: "tag-pill", text: x.category })
+          ),
+          el("p", { text: x.summary }),
+          el("div", { class: "bundle-counts", text: x.counts })
+        )
+      ));
+    }
+  }
+
+  function renderSelfLoon() {
+    const cats = ["全部", ...new Set((DATA.loonPlugins || []).map((x) => x.category))];
+    const catBox = document.getElementById("loon-cat-chips");
+    if (catBox) {
+      catBox.replaceChildren(...cats.map((cat) =>
+        el("button", {
+          type: "button", class: "chip", "aria-pressed": String(state.loonCat === cat), text: cat,
+          onClick: () => { state.loonCat = cat; renderSelfLoon(); }
+        })
+      ));
+    }
+    const q = normSearch(state.loonSearch);
+    const items = (DATA.loonPlugins || []).filter((x) => {
+      if (state.loonCat !== "全部" && x.category !== state.loonCat) return false;
+      if (state.loonZeroJs && !x.zeroJs) return false;
+      if (q && !normSearch(`${x.name} ${x.keywords || ""} ${x.summary} ${x.file}`).includes(q)) return false;
+      return true;
+    });
+    const cnt = document.getElementById("loon-plugin-count");
+    if (cnt) cnt.textContent = `显示 ${items.length} / ${DATA.loonPlugins.length} 套 · 自动读取 #!icon 与规则统计`;
+    const grid = document.getElementById("self-loon-grid");
+    if (grid) {
+      grid.replaceChildren(...items.map((p) => {
+        const adapted = {
+          _id: `self:${p.path || p.externalUrl}`,
+          n: p.name,
+          d: p.summary,
+          u: p.path ? repoRawUrl(p.path) : p.externalUrl,
+          localPath: p.path || "",
+          i: p.icon || "",
+          a: p.author || "Bancroft-Li",
+          s: p.counts || "",
+          c: p.zeroJs ? "clean" : "self",
+          k: "plugin",
+          self: p.isExternal ? 0 : 1
+        };
+        return buildResourceCard(adapted, "loon", false);
+      }));
+    }
+  }
+
+  function renderTracks() {
+    const grid = document.getElementById("tracks-grid");
+    if (!grid) return;
+    grid.replaceChildren(...(DATA.tracks || []).map((t) =>
+      el("article", { class: "panel-card track-card" },
+        el("span", { class: "tag-pill tag-pill-self", text: t.count }),
+        el("h3", { text: t.title }),
+        el("p", { text: t.summary })
+      )
+    ));
+  }
+
+  // ==================== VIEW 4: HUBS DIRECTORY (全网导航) ====================
+  function renderHubs() {
+    const eco = DATA.ecosystem;
+    if (!eco) return;
+    const catBox = document.getElementById("hubs-cat-chips");
+    if (catBox) {
+      catBox.replaceChildren(...(eco.categories || []).map((c) =>
+        el("button", {
+          type: "button", class: "chip", "aria-pressed": String(state.hubCat === c.id), text: c.label,
+          onClick: () => { state.hubCat = c.id; renderHubs(); }
+        })
+      ));
+    }
+    const q = normSearch(state.hubSearch);
+    const list = (eco.items || []).filter((it) => {
+      if (state.hubCat !== "all" && it.category !== state.hubCat) return false;
+      if (q && !normSearch(`${it.name} ${it.author || ""} ${it.summary} ${it.repo || ""} ${(it.clients || []).join(" ")}`).includes(q)) return false;
+      return true;
+    });
+
+    const sub = document.getElementById("hubs-subtitle");
+    if (sub) sub.textContent = `收录 ${eco.items.length} 个已测活 HTTP 200 聚合站、上游仓库、图标库与官方 Telegram 社区。`;
+
+    const grid = document.getElementById("hubs-grid");
+    if (grid) {
+      grid.replaceChildren(...list.map((it) => {
+        const isFeatured = it.category === "hubs";
+        const btns = [];
+        if (it.homepage) btns.push(el("a", { class: "btn btn-sm btn-primary", href: it.homepage, target: "_blank", rel: "noopener", text: "访问站点" }));
+        if (it.repo) btns.push(el("a", { class: isFeatured ? "btn btn-sm" : "btn btn-sm btn-primary", href: `https://github.com/${it.repo}`, target: "_blank", rel: "noopener", text: "GitHub" }));
+        if (it.telegram) btns.push(el("a", { class: "btn btn-sm", href: it.telegram, target: "_blank", rel: "noopener", text: "TG 社区" }));
+
+        const owner = it.repo ? it.repo.split("/")[0] : "";
+        const avatarUrl = owner && /^[A-Za-z0-9-]+$/.test(owner) ? `https://github.com/${owner}.png?size=80` : "";
+        const hubIconNode = el("div", { class: "hub-icon", style: { background: hashColor(it.name) } },
+          avatarUrl
+            ? (() => {
+                const img = el("img", { class: "res-icon-img", src: avatarUrl, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+                img.addEventListener("error", () => { img.replaceWith(document.createTextNode(getInitial(it.name))); });
+                return img;
+              })()
+            : getInitial(it.name)
+        );
+
+        return el("article", { class: isFeatured ? "hub-card hub-card-featured" : "hub-card" },
+          el("div", { class: "hub-head" },
+            hubIconNode,
+            el("div", { class: "hub-title-box" },
+              el("h3", { title: it.name, text: it.name }),
+              el("span", { text: it.author || it.repo || "社区推荐" })
+            )
+          ),
+          el("p", { class: "hub-desc", title: it.summary, text: it.summary }),
+          el("div", { class: "hub-foot" },
+            el("span", { class: isFeatured ? "tag-pill tag-pill-self" : "tag-pill", text: isFeatured ? "精选聚合" : (it.updatedAt || "活跃") }),
+            el("div", { class: "actions" }, ...btns)
+          )
+        );
+      }));
+    }
+
+    const srcGrid = document.getElementById("sync-sources-grid");
+    if (srcGrid && DATA.catalogManifest?.sources) {
+      srcGrid.replaceChildren(...DATA.catalogManifest.sources.map((s) =>
+        el("a", {
+          class: "source-tile",
+          href: s.home || (s.repo ? `https://github.com/${s.repo}` : "#"),
+          target: "_blank",
+          rel: "noopener"
+        },
+          el("strong", {}, el("span", { style: { color: "var(--ink)" }, text: s.name }), el("span", { text: `${Number(s.count || 0).toLocaleString()} 项` })),
+          el("small", { text: s.note || s.repo || "" })
+        )
+      ));
+    }
+
+    const faqList = document.getElementById("faq-list");
+    if (faqList) {
+      faqList.replaceChildren(...(DATA.faqs || []).map((f) =>
+        el("details", { class: "faq-item" },
+          el("summary", { text: f.q }),
+          el("p", { text: f.a })
+        )
+      ));
+    }
+  }
+
+  // ==================== VIEW 3: LOCAL CONFIG BUILDER ====================
+  function ensureBuilderReady() {
+    const sel = document.getElementById("builder-client-select");
+    if (!sel) return;
+    if (!sel.options.length) {
+      for (const c of DATA.clients || []) {
+        sel.appendChild(el("option", { value: c.id, text: `${c.name} — ${c.fileName}` }));
+      }
+    }
+    sel.value = state.builderClientId;
+    const cfg = DATA.clients.find((c) => c.id === state.builderClientId) || DATA.clients[0];
+    document.getElementById("builder-output-name").textContent = cfg.fileName;
+    const stepsEl = document.getElementById("builder-steps-list");
+    if (stepsEl) stepsEl.replaceChildren(...(cfg.steps || []).map((s) => el("li", { text: s })));
+    renderBuilderControls(cfg);
+    loadBuilderTemplate(cfg);
+  }
+
+  function renderBuilderControls(cfg) {
+    const box = document.getElementById("builder-controls");
+    if (!box) return;
+    state.builderFields = {};
+    state.builderOptions = {};
+    const nodes = [];
+
+    if (["surge", "loon", "loon-lite", "egern", "stash", "qx"].includes(cfg.id)) {
+      nodes.push(el("div", { class: "builder-field" },
+        el("label", { for: "bf-sub", text: "机场订阅链接" }),
+        el("input", {
+          id: "bf-sub", type: "url", class: "text-input", placeholder: "https://example.com/sub...",
+          onInput: (e) => { state.builderFields.sub = e.target.value.trim(); updateBuilderDiff(); }
+        }),
+        el("small", { text: `替换位置：${cfg.subLocation}` })
+      ));
+    }
+    if (cfg.id === "surge") {
+      nodes.push(el("div", { class: "builder-field" },
+        el("label", { for: "bf-api", text: "HTTP-API 密钥" }),
+        el("div", { style: { display: "flex", gap: "6px" } },
+          el("input", {
+            id: "bf-api", type: "text", class: "text-input", placeholder: "留空则保留占位符",
+            onInput: (e) => { state.builderFields.apiKey = e.target.value.trim(); updateBuilderDiff(); }
+          }),
+          el("button", {
+            type: "button", class: "btn btn-sm", style: { height: "36px", flexShrink: "0" }, text: "随机",
+            onClick: () => {
+              const bytes = crypto.getRandomValues(new Uint8Array(12));
+              const key = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+              document.getElementById("bf-api").value = key;
+              state.builderFields.apiKey = key;
+              updateBuilderDiff();
+            }
+          })
+        )
+      ));
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.stripTailscale = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "移除内置 Tailscale 配置段（不使用组网时推荐）" })
+      ));
+    }
+    if (cfg.id === "qx") {
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.optParser = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "开启 opt-parser=true（导入非 QX 原生订阅时勾选）" })
+      ));
+    }
+    if (cfg.id === "shadowrocket") {
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.enableMitm = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "开启 [MITM] enable = true（需先在 App 生成根证书）" })
+      ));
+    }
+    if (cfg.id === "flclash" || cfg.id === "clash-ios") {
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.useCdnRules = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "规则源切换为 jsDelivr 国内加速镜像" })
+      ));
+      if (cfg.id === "flclash") {
+        nodes.push(el("label", { class: "check-row" },
+          el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.disableIpv6 = e.target.checked; updateBuilderDiff(); } }),
+          el("span", { text: "关闭 IPv6（网络环境不支持时勾选）" })
+        ));
+      }
+    }
+    box.replaceChildren(...nodes);
+  }
+
+  async function fetchSmartText(relPath) {
+    const candidates = [];
+    if (isLocalServe && isLocalhost) candidates.push(`../${relPath}`);
+    candidates.push(repoFileUrl(relPath));
+    const fallback = state.source === "cdn" ? repoRawUrl(relPath) : DATA.repo.sources.cdn.baseUrl + relPath;
+    if (!candidates.includes(fallback)) candidates.push(fallback);
+    let lastErr;
+    for (const u of candidates) {
+      try {
+        const r = await fetch(u);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.text();
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error("加载失败");
+  }
+
+  async function loadBuilderTemplate(cfg) {
+    const statusBox = document.getElementById("builder-template-status");
+    const statusTxt = document.getElementById("builder-status-text");
+    statusBox.className = "template-status";
+    statusTxt.textContent = `正在载入 ${cfg.fileName}…`;
+    try {
+      const txt = await fetchSmartText(cfg.path);
+      state.builderTemplate = txt;
+      state.builderOriginText = `已载入 ${cfg.fileName}（${txt.split("\n").length} 行）`;
+      statusBox.className = "template-status is-ready";
+      statusTxt.textContent = state.builderOriginText;
+      updateBuilderDiff();
+    } catch (err) {
+      state.builderTemplate = "";
+      statusBox.className = "template-status is-error";
+      statusTxt.textContent = `拉取失败（${err.message}），可点击「载入本地文件」`;
+      document.getElementById("builder-diff-view").replaceChildren(
+        el("div", { class: "diff-sep", text: "无法自动拉取模板，请点击左侧「载入本地文件」或确认仓库已设为 Public。" })
+      );
+      document.getElementById("builder-diff-badge").textContent = "等待文件";
+    }
+  }
+
+  function applyBuilderTransforms(cfg, src) {
+    if (!src) return "";
+    let out = src;
+    const sub = state.builderFields.sub;
+    if (sub) {
+      if (cfg.id === "surge") {
+        out = out.replace(/policy-path\s*=\s*REPLACE_WITH_SUBSCRIPTION_URL/g, (m) => m.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub));
+      } else if (cfg.id === "loon" || cfg.id === "loon-lite") {
+        out = out.replace("https://example.com/REPLACE_WITH_SUBSCRIPTION_URL", sub).replace(/enabled\s*=\s*false/i, "enabled=true");
+      } else if (cfg.id === "egern") {
+        out = out.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub);
+      } else if (cfg.id === "stash") {
+        out = out.replace("https://example.com/REPLACE_WITH_SUBSCRIPTION_URL", sub);
+      } else if (cfg.id === "qx") {
+        out = out.replace("https://example.com/REPLACE_WITH_QX_SUBSCRIPTION", sub).replace(/enabled\s*=\s*false/i, "enabled=true");
+      }
+    }
+    if (cfg.id === "surge" && state.builderFields.apiKey) {
+      out = out.replace(/^(\s*http-api\s*=\s*)REPLACE_WITH_HTTP_API_KEY/gm, `$1${state.builderFields.apiKey}`);
+    }
+    if (cfg.id === "surge" && state.builderOptions.stripTailscale) {
+      out = out.replace(/^.*=\s*tailscale\b.*(?:\r?\n)?/gim, "");
+      out = out.replace(/\[Tailscale[^\]]*\][\s\S]*$/i, "");
+    }
+    if (cfg.id === "qx" && state.builderOptions.optParser) {
+      out = out.replace(/(server_remote[\s\S]*?)opt-parser\s*=\s*false/i, "$1opt-parser=true");
+    }
+    if (cfg.id === "shadowrocket" && state.builderOptions.enableMitm) {
+      out = out.replace(/(\[MITM\][\s\S]*?enable\s*=\s*)false/i, "$1true");
+    }
+    if ((cfg.id === "flclash" || cfg.id === "clash-ios") && state.builderOptions.useCdnRules) {
+      out = out.replace(/https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//g, "https://fastly.jsdelivr.net/gh/$1/$2@$3/");
+    }
+    if (cfg.id === "flclash" && state.builderOptions.disableIpv6) {
+      out = out.replace(/enableIPv6\s*:\s*true/, "enableIPv6: false");
+    }
+    return out;
+  }
+
+  function computeAnchorDiff(origText, nextText) {
+    const a = origText.split("\n");
+    const b = nextText.split("\n");
+    if (origText === nextText) return { changed: 0, hunks: [] };
+    const maxLen = Math.max(a.length, b.length);
+    const changes = [];
+    for (let i = 0; i < maxLen; i++) {
+      if (a[i] !== b[i]) {
+        changes.push({ idx: i, old: a[i], next: b[i] });
+      }
+    }
+    // Group nearby changes into readable hunks with ±2 context lines
+    const hunks = [];
+    let cur = null;
+    for (const ch of changes) {
+      if (!cur || ch.idx > cur.end + 4) {
+        cur = { start: Math.max(0, ch.idx - 2), end: Math.min(maxLen - 1, ch.idx + 2), items: [ch] };
+        hunks.push(cur);
+      } else {
+        cur.end = Math.min(maxLen - 1, ch.idx + 2);
+        cur.items.push(ch);
+      }
+    }
+    return { changed: changes.length, hunks };
+  }
+
+  function updateBuilderDiff() {
+    const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
+    const view = document.getElementById("builder-diff-view");
+    const badge = document.getElementById("builder-diff-badge");
+    if (!cfg || !state.builderTemplate || !view) return;
+    const next = applyBuilderTransforms(cfg, state.builderTemplate);
+
+    if (state.builderShowFull) {
+      const lines = next.split("\n");
+      badge.textContent = `全文 ${lines.length} 行`;
+      badge.className = "badge";
+      view.replaceChildren(...lines.slice(0, 800).map((line, i) =>
+        el("div", { class: "diff-line" }, el("span", { class: "diff-ln", text: i + 1 }), el("span", { text: " " }), el("span", { text: line }))
+      ));
       return;
     }
 
-    let lastGroup = "";
-    cmdFlatItems.forEach((item, idx) => {
-      if (item.group !== lastGroup) {
-        lastGroup = item.group;
-        cmdResults.append(el("div", { className: "cmd-group-label", textContent: lastGroup }));
+    const { changed, hunks } = computeAnchorDiff(state.builderTemplate, next);
+    if (changed === 0) {
+      badge.textContent = "未修改";
+      badge.className = "badge";
+      view.replaceChildren(el("div", { class: "diff-sep", text: "填写左侧订阅链接、密钥或切换选项，此处实时高亮差异。" }));
+      return;
+    }
+    badge.textContent = `已修改 ${changed} 行`;
+    badge.className = "badge badge-ok";
+    const aLines = state.builderTemplate.split("\n");
+    const bLines = next.split("\n");
+    const out = [];
+    for (const h of hunks) {
+      out.push(el("div", { class: "diff-sep", text: `@@ 第 ${h.start + 1} – ${h.end + 1} 行 @@` }));
+      const chMap = new Map(h.items.map((x) => [x.idx, x]));
+      for (let i = h.start; i <= h.end; i++) {
+        if (chMap.has(i)) {
+          if (aLines[i] !== undefined) out.push(el("div", { class: "diff-line diff-del" }, el("span", { class: "diff-ln", text: i + 1 }), el("span", { text: "-" }), el("span", { text: aLines[i] })));
+          if (bLines[i] !== undefined) out.push(el("div", { class: "diff-line diff-add" }, el("span", { class: "diff-ln", text: i + 1 }), el("span", { text: "+" }), el("span", { text: bLines[i] })));
+        } else if (aLines[i] !== undefined) {
+          out.push(el("div", { class: "diff-line" }, el("span", { class: "diff-ln", text: i + 1 }), el("span", { text: " " }), el("span", { text: aLines[i] })));
+        }
       }
-      const btn = el("button", {
+    }
+    view.replaceChildren(...out);
+  }
+
+  // ==================== SOURCE CODE DRAWER ====================
+  function tokenizeLine(line) {
+    const t = line.trim();
+    if (!t) return [document.createTextNode("")];
+    if (t.startsWith("#") || t.startsWith(";") || t.startsWith("//")) return [el("span", { class: "tok-comment", text: line })];
+    if (/^\[[^\]]+\]\s*$/.test(t)) return [el("span", { class: "tok-section", text: line })];
+    const eq = line.indexOf("=");
+    if (eq > 0 && !line.trimStart().startsWith("http")) {
+      return [
+        el("span", { class: "tok-key", text: line.slice(0, eq) }),
+        document.createTextNode("="),
+        el("span", { class: /https?:\/\//.test(line.slice(eq + 1)) ? "tok-url" : "tok-str", text: line.slice(eq + 1) })
+      ];
+    }
+    const colon = line.indexOf(":");
+    if (colon > 0 && /^\s*[A-Za-z0-9_-]+:/.test(line)) {
+      return [
+        el("span", { class: "tok-key", text: line.slice(0, colon + 1) }),
+        document.createTextNode(line.slice(colon + 1))
+      ];
+    }
+    return [document.createTextNode(line)];
+  }
+
+  async function openDrawerForRepoFile(relPath, titleText, builderId) {
+    const dlg = document.getElementById("drawer-dialog");
+    document.getElementById("drawer-title").textContent = titleText || relPath;
+    document.getElementById("drawer-meta").textContent = relPath;
+    document.getElementById("drawer-github-link").href = githubBlobUrl(relPath);
+    const cBtn = document.getElementById("drawer-customize-btn");
+    cBtn.hidden = !builderId;
+    if (builderId) cBtn.onclick = () => { dlg.close(); state.builderClientId = builderId; switchView("builder"); };
+    state.drawerFilename = relPath.split("/").pop() || "config.txt";
+    state.drawerExpanded = false;
+    document.getElementById("drawer-body").replaceChildren(el("div", { class: "diff-sep", text: "正在加载源码…" }));
+    dlg.showModal();
+    try {
+      const txt = await fetchSmartText(relPath);
+      setDrawerContent(txt);
+    } catch (e) {
+      document.getElementById("drawer-body").replaceChildren(el("div", { class: "diff-sep", text: `加载失败：${e.message}` }));
+    }
+  }
+
+  async function openDrawerForItem(item) {
+    if (item.localPath) return openDrawerForRepoFile(item.localPath, item.n, item.builderId);
+    const url = rewriteMirrorUrl(item.u);
+    const dlg = document.getElementById("drawer-dialog");
+    document.getElementById("drawer-title").textContent = item.n;
+    document.getElementById("drawer-meta").textContent = `${item.s || "上游直链"} · ${item.a ? `@${item.a}` : ""}`;
+    document.getElementById("drawer-github-link").href = item.repo ? `https://github.com/${item.repo}` : item.u;
+    document.getElementById("drawer-customize-btn").hidden = true;
+    state.drawerFilename = (item.u.split("/").pop() || "module.txt").split("?")[0];
+    state.drawerExpanded = false;
+    document.getElementById("drawer-body").replaceChildren(el("div", { class: "diff-sep", text: "正在拉取上游源码…" }));
+    dlg.showModal();
+    try {
+      let res = await fetch(url);
+      if (!res.ok && url !== item.u) res = await fetch(item.u);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setDrawerContent(await res.text());
+    } catch (e) {
+      document.getElementById("drawer-body").replaceChildren(
+        el("div", { class: "diff-sep", text: `跨域或网络原因无法直接预览（${e.message}），请点击右上角「原链接」查看。` })
+      );
+    }
+  }
+
+  function setDrawerContent(txt) {
+    state.drawerText = txt;
+    state.drawerLines = txt.split("\n");
+    state.drawerHits = [];
+    state.drawerHitIdx = 0;
+    document.getElementById("drawer-search").value = "";
+    document.getElementById("drawer-match-count").textContent = "";
+    renderDrawerLines();
+  }
+
+  function renderDrawerLines() {
+    const body = document.getElementById("drawer-body");
+    const lines = state.drawerLines;
+    const limit = state.drawerExpanded ? lines.length : Math.min(lines.length, DRAWER_CHUNK);
+    const hitSet = new Set(state.drawerHits);
+    const curHit = state.drawerHits[state.drawerHitIdx];
+
+    const nodes = [];
+    for (let i = 0; i < limit; i++) {
+      const cls = i === curHit ? "code-line is-current-hit" : hitSet.has(i) ? "code-line is-hit" : "code-line";
+      nodes.push(el("div", { class: cls, id: `dl-${i}` },
+        el("span", { class: "code-ln", text: i + 1 }),
+        el("span", {}, ...tokenizeLine(lines[i]))
+      ));
+    }
+    if (limit < lines.length) {
+      nodes.push(el("div", { class: "diff-sep", style: { textAlign: "center" } },
+        el("button", {
+          type: "button", class: "btn btn-sm", text: `展开全部剩余 ${lines.length - limit} 行`,
+          onClick: () => { state.drawerExpanded = true; renderDrawerLines(); }
+        })
+      ));
+    }
+    body.replaceChildren(...nodes);
+  }
+
+  function searchInDrawer(q) {
+    const needle = String(q || "").toLowerCase();
+    if (!needle) {
+      state.drawerHits = [];
+      state.drawerHitIdx = 0;
+      document.getElementById("drawer-match-count").textContent = "";
+      renderDrawerLines();
+      return;
+    }
+    const hits = [];
+    for (let i = 0; i < state.drawerLines.length; i++) {
+      if (state.drawerLines[i].toLowerCase().includes(needle)) hits.push(i);
+    }
+    state.drawerHits = hits;
+    state.drawerHitIdx = 0;
+    if (hits.length > 0 && hits[0] >= DRAWER_CHUNK) state.drawerExpanded = true;
+    document.getElementById("drawer-match-count").textContent = hits.length ? `1 / ${hits.length}` : "0";
+    renderDrawerLines();
+    if (hits.length) document.getElementById(`dl-${hits[0]}`)?.scrollIntoView({ block: "center" });
+  }
+
+  // ==================== COMMAND PALETTE (⌘K) ====================
+  function openCmdPalette() {
+    const dlg = document.getElementById("cmd-dialog");
+    const input = document.getElementById("cmd-input");
+    input.value = "";
+    state.cmdActiveIdx = 0;
+    renderCmdResults("");
+    dlg.showModal();
+    input.focus();
+  }
+
+  function renderCmdResults(query) {
+    const q = normSearch(query);
+    const items = [];
+
+    // 1. Workspaces & 10 clients
+    for (const c of CLIENTS) {
+      items.push({
+        title: `切换到 ${c.name}`,
+        sub: `${c.sub} · 资源广场`,
+        tag: "客户端",
+        run: () => { switchView("explore"); selectClient(c.id); }
+      });
+    }
+    items.push(
+      { title: "自用 8 端审计配置", sub: "9 份配置 / Surge 30 合 1 / Loon 26 插件", tag: "工作区", run: () => switchView("self") },
+      { title: "纯本地配置工坊", sub: "零上传生成自定义配置与 Diff 预览", tag: "工作区", run: () => switchView("builder") },
+      { title: "全网导航与社区", sub: "墨鱼 / YFamily / ShadowStore / Rule-Hub / Lanxu / Surge Hub", tag: "工作区", run: () => switchView("hubs") }
+    );
+
+    // 2. Ecosystem hubs & TG communities
+    for (const e of DATA.ecosystem?.items || []) {
+      items.push({
+        title: e.name,
+        sub: e.summary,
+        tag: e.category === "hubs" ? "聚合站" : "导航",
+        run: () => {
+          const url = e.homepage || (e.repo ? `https://github.com/${e.repo}` : e.telegram);
+          if (url) window.open(url, "_blank", "noopener");
+        }
+      });
+    }
+
+    // 3. Loaded client shard quick search
+    const shard = shardCache.get(state.client) || [];
+    if (q) {
+      let matched = 0;
+      for (const it of shard) {
+        if (matched >= 16) break;
+        if (normSearch(`${it.n} ${it.d || ""} ${it.a || ""}`).includes(q)) {
+          matched++;
+          items.push({
+            title: it.n,
+            sub: `${CLIENT_MAP[state.client].name} · ${it.s || ""}`,
+            tag: KIND_LABELS[it.k] || "资源",
+            run: () => openDrawerForItem(it)
+          });
+        }
+      }
+    }
+
+    const filtered = q ? items.filter((x) => normSearch(`${x.title} ${x.sub} ${x.tag}`).includes(q)) : items.slice(0, 14);
+    state.cmdActions = filtered.slice(0, 30);
+    if (state.cmdActiveIdx >= state.cmdActions.length) state.cmdActiveIdx = 0;
+
+    const box = document.getElementById("cmd-results");
+    if (!state.cmdActions.length) {
+      box.replaceChildren(el("div", { class: "diff-sep", text: "无匹配结果" }));
+      return;
+    }
+    box.replaceChildren(...state.cmdActions.map((act, idx) =>
+      el("button", {
         type: "button",
         role: "option",
-        className: "cmd-item",
-        "aria-selected": idx === cmdActiveIdx ? "true" : "false",
-        dataset: { cmdIdx: String(idx) }
-      }, [
-        el("div", { className: "cmd-item-main" }, [
-          el("strong", { textContent: item.title }),
-          el("span", { textContent: item.sub })
-        ]),
-        el("span", { className: "badge", textContent: item.badge })
-      ]);
-      btn.addEventListener("mouseenter", () => setCmdActive(idx));
-      btn.addEventListener("click", () => {
-        cmdDialog.close();
-        item.run();
-      });
-      cmdResults.append(btn);
+        class: idx === state.cmdActiveIdx ? "cmd-item is-active" : "cmd-item",
+        onClick: () => { document.getElementById("cmd-dialog").close(); act.run(); }
+      },
+        el("span", { class: "cmd-item-left" },
+          el("strong", { text: act.title }),
+          el("small", { text: act.sub })
+        ),
+        el("span", { class: "cmd-item-tag", text: act.tag })
+      )
+    ));
+  }
+
+  // ==================== INIT & BINDINGS ====================
+  function init() {
+    const isMac = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+    const kbd = document.getElementById("cmd-kbd");
+    if (kbd) kbd.textContent = isMac ? "⌘K" : "Ctrl K";
+
+    document.querySelectorAll("[data-source-btn]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.sourceBtn === state.source));
+      b.addEventListener("click", () => setSource(b.dataset.sourceBtn));
     });
-  }
 
-  function setCmdActive(idx) {
-    cmdActiveIdx = idx;
-    cmdResults.querySelectorAll(".cmd-item").forEach((n) => {
-      n.setAttribute("aria-selected", Number(n.dataset.cmdIdx) === idx ? "true" : "false");
+    document.getElementById("theme-toggle")?.addEventListener("click", () => {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
     });
-  }
 
-  function openCmdPalette() {
-    cmdInput.value = "";
-    renderCmdResults();
-    if (!cmdDialog.open) cmdDialog.showModal();
-    cmdInput.focus();
-  }
-
-  cmdInput.addEventListener("input", renderCmdResults);
-  cmdInput.addEventListener("keydown", (e) => {
-    if (!cmdFlatItems.length) return;
-    if (e.key === "ArrowDown") {
+    document.getElementById("brand-home")?.addEventListener("click", (e) => {
       e.preventDefault();
-      const next = (cmdActiveIdx + 1) % cmdFlatItems.length;
-      setCmdActive(next);
-      cmdResults.querySelector(`.cmd-item[data-cmd-idx="${next}"]`)?.scrollIntoView({ block: "nearest" });
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      const prev = (cmdActiveIdx - 1 + cmdFlatItems.length) % cmdFlatItems.length;
-      setCmdActive(prev);
-      cmdResults.querySelector(`.cmd-item[data-cmd-idx="${prev}"]`)?.scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Enter" && cmdActiveIdx >= 0) {
-      e.preventDefault();
-      const picked = cmdFlatItems[cmdActiveIdx];
-      cmdDialog.close();
-      picked.run();
-    }
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (cmdDialog.open) cmdDialog.close();
-      else openCmdPalette();
-    }
-  });
-
-  document.getElementById("cmd-trigger").addEventListener("click", openCmdPalette);
-  document.getElementById("hero-open-cmd").addEventListener("click", openCmdPalette);
-  document.getElementById("hero-open-builder").addEventListener("click", () => openBuilderForClient(builderState.clientId));
-
-  // ---------- Source Switcher ----------
-  function refreshDynamicLinks() {
-    document.getElementById("current-source-url").textContent = DATA.repo.sources[currentSource].baseUrl;
-    document.querySelectorAll("[data-source-btn]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", btn.dataset.sourceBtn === currentSource ? "true" : "false");
+      switchView("explore");
     });
-    document.querySelectorAll("a[data-scheme-prefix][data-target-path]").forEach((a) => {
-      a.href = a.dataset.schemePrefix + encodeURIComponent(getUrl(a.dataset.targetPath));
+
+    document.querySelectorAll(".nav-tab").forEach((b) => {
+      b.addEventListener("click", () => switchView(b.dataset.view));
     });
-    document.querySelectorAll("a[data-scheme-prefix][data-raw-url]").forEach((a) => {
-      a.href = a.dataset.schemePrefix + encodeURIComponent(resolveUpstreamUrl(a.dataset.rawUrl));
+
+    document.querySelectorAll("[data-selftab]").forEach((b) => {
+      b.addEventListener("click", () => switchSelfTab(b.dataset.selftab));
     });
-    document.querySelectorAll("img[data-raw-icon]").forEach((img) => {
-      const raw = img.dataset.rawIcon;
-      img.dataset.fallbackTried = "0";
-      img.src = resolveIconUrl(raw);
+
+    document.getElementById("open-hubs-from-explore")?.addEventListener("click", () => switchView("hubs"));
+    document.getElementById("cmd-trigger")?.addEventListener("click", openCmdPalette);
+
+    // Explore controls
+    const eSearch = document.getElementById("explore-search");
+    const eClear = document.getElementById("explore-search-clear");
+    let sTimer;
+    eSearch?.addEventListener("input", () => {
+      state.search = eSearch.value;
+      state.limit = PAGE_SIZE;
+      if (eClear) eClear.hidden = !eSearch.value;
+      clearTimeout(sTimer);
+      sTimer = setTimeout(() => renderExploreGrid(), 90);
     });
-  }
+    eClear?.addEventListener("click", () => {
+      state.search = "";
+      eSearch.value = "";
+      eClear.hidden = true;
+      state.limit = PAGE_SIZE;
+      renderExploreGrid();
+      eSearch.focus();
+    });
+    document.getElementById("explore-sort")?.addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      renderExploreGrid();
+    });
+    document.getElementById("explore-fav-toggle")?.addEventListener("click", (e) => {
+      state.favOnly = !state.favOnly;
+      e.currentTarget.setAttribute("aria-pressed", String(state.favOnly));
+      state.limit = PAGE_SIZE;
+      renderExploreGrid();
+    });
+    document.getElementById("explore-load-more")?.addEventListener("click", () => {
+      state.limit += PAGE_SIZE;
+      renderExploreGrid();
+    });
 
-  function setSource(id, persist = true) {
-    currentSource = id;
-    if (persist) {
-      try { localStorage.setItem(SOURCE_KEY, id); } catch {}
-    }
-    refreshDynamicLinks();
-  }
+    // Self-hosted filters
+    document.getElementById("surge-search")?.addEventListener("input", (e) => { state.surgeSearch = e.target.value; renderSelfSurge(); });
+    document.getElementById("surge-zerojs-toggle")?.addEventListener("click", (e) => {
+      state.surgeZeroJs = !state.surgeZeroJs;
+      e.currentTarget.setAttribute("aria-pressed", String(state.surgeZeroJs));
+      renderSelfSurge();
+    });
+    document.getElementById("loon-search")?.addEventListener("input", (e) => { state.loonSearch = e.target.value; renderSelfLoon(); });
+    document.getElementById("loon-zerojs-toggle")?.addEventListener("click", (e) => {
+      state.loonZeroJs = !state.loonZeroJs;
+      e.currentTarget.setAttribute("aria-pressed", String(state.loonZeroJs));
+      renderSelfLoon();
+    });
 
-  document.querySelectorAll("[data-source-btn]").forEach((btn) => {
-    btn.addEventListener("click", () => setSource(btn.dataset.sourceBtn));
-  });
+    // Hubs search
+    document.getElementById("hubs-search")?.addEventListener("input", (e) => { state.hubSearch = e.target.value; renderHubs(); });
 
-  // ---------- Accessible Tabs ----------
-  const tabBtns = [...document.querySelectorAll('[role="tab"]')];
-  const tabPanels = [...document.querySelectorAll('[role="tabpanel"]')];
+    // Builder events
+    document.getElementById("builder-client-select")?.addEventListener("change", (e) => {
+      state.builderClientId = e.target.value;
+      state.builderShowFull = false;
+      ensureBuilderReady();
+    });
+    document.getElementById("builder-reload-btn")?.addEventListener("click", () => {
+      const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
+      if (cfg) loadBuilderTemplate(cfg);
+    });
+    document.getElementById("builder-local-file")?.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.builderTemplate = String(reader.result || "");
+        const st = document.getElementById("builder-template-status");
+        st.className = "template-status is-ready";
+        document.getElementById("builder-status-text").textContent = `已从本机载入 ${file.name}`;
+        updateBuilderDiff();
+      };
+      reader.readAsText(file, "utf-8");
+    });
+    document.getElementById("builder-preview-full")?.addEventListener("click", (e) => {
+      state.builderShowFull = !state.builderShowFull;
+      e.currentTarget.textContent = state.builderShowFull ? "只看差异" : "预览全文";
+      updateBuilderDiff();
+    });
+    document.getElementById("builder-copy-output")?.addEventListener("click", (e) => {
+      const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
+      if (!cfg || !state.builderTemplate) return;
+      copyText(applyBuilderTransforms(cfg, state.builderTemplate), e.currentTarget, "已复制");
+    });
+    document.getElementById("builder-download-btn")?.addEventListener("click", () => {
+      const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
+      if (!cfg || !state.builderTemplate) return;
+      downloadBlob(cfg.fileName, applyBuilderTransforms(cfg, state.builderTemplate));
+      showToast(`已导出 ${cfg.fileName}`);
+    });
 
-  function activateTab(tab, pushHash = false) {
-    for (const b of tabBtns) {
-      const selected = b === tab;
-      b.setAttribute("aria-selected", String(selected));
-      b.tabIndex = selected ? 0 : -1;
-    }
-    for (const p of tabPanels) {
-      const active = p.getAttribute("aria-labelledby") === tab.id;
-      p.hidden = !active;
-      if (active) p.removeAttribute("tabindex");
-    }
-    tab.scrollIntoView({ block: "nearest", inline: "nearest" });
-    if (tab.id === "tab-builder" && !builderState.templateText) {
-      loadBuilderTemplate();
-    }
-    if (pushHash && tab.dataset.hash) {
-      history.replaceState(null, "", `#${tab.dataset.hash}`);
-    }
-  }
+    // Drawer events
+    document.getElementById("drawer-search")?.addEventListener("input", (e) => searchInDrawer(e.target.value));
+    document.getElementById("drawer-prev-match")?.addEventListener("click", () => {
+      if (!state.drawerHits.length) return;
+      state.drawerHitIdx = (state.drawerHitIdx - 1 + state.drawerHits.length) % state.drawerHits.length;
+      document.getElementById("drawer-match-count").textContent = `${state.drawerHitIdx + 1} / ${state.drawerHits.length}`;
+      renderDrawerLines();
+      document.getElementById(`dl-${state.drawerHits[state.drawerHitIdx]}`)?.scrollIntoView({ block: "center" });
+    });
+    document.getElementById("drawer-next-match")?.addEventListener("click", () => {
+      if (!state.drawerHits.length) return;
+      state.drawerHitIdx = (state.drawerHitIdx + 1) % state.drawerHits.length;
+      document.getElementById("drawer-match-count").textContent = `${state.drawerHitIdx + 1} / ${state.drawerHits.length}`;
+      renderDrawerLines();
+      document.getElementById(`dl-${state.drawerHits[state.drawerHitIdx]}`)?.scrollIntoView({ block: "center" });
+    });
+    document.getElementById("drawer-copy-btn")?.addEventListener("click", (e) => {
+      if (state.drawerText) copyText(state.drawerText, e.currentTarget, "已复制");
+    });
+    document.getElementById("drawer-download-btn")?.addEventListener("click", () => {
+      if (state.drawerText) downloadBlob(state.drawerFilename, state.drawerText);
+    });
 
-  for (const btn of tabBtns) {
-    btn.addEventListener("click", () => activateTab(btn, true));
-    btn.addEventListener("keydown", (e) => {
-      const idx = tabBtns.indexOf(btn);
-      let next = null;
-      if (e.key === "ArrowRight") next = tabBtns[(idx + 1) % tabBtns.length];
-      else if (e.key === "ArrowLeft") next = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length];
-      else if (e.key === "Home") next = tabBtns[0];
-      else if (e.key === "End") next = tabBtns[tabBtns.length - 1];
-      if (next) {
+    // Command palette keyboard nav
+    const cmdInput = document.getElementById("cmd-input");
+    cmdInput?.addEventListener("input", () => { state.cmdActiveIdx = 0; renderCmdResults(cmdInput.value); });
+    cmdInput?.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
         e.preventDefault();
-        next.focus();
-        activateTab(next, true);
+        state.cmdActiveIdx = Math.min(state.cmdActiveIdx + 1, Math.max(0, state.cmdActions.length - 1));
+        renderCmdResults(cmdInput.value);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.cmdActiveIdx = Math.max(state.cmdActiveIdx - 1, 0);
+        renderCmdResults(cmdInput.value);
+      } else if (e.key === "Enter" && state.cmdActions[state.cmdActiveIdx]) {
+        e.preventDefault();
+        document.getElementById("cmd-dialog").close();
+        state.cmdActions[state.cmdActiveIdx].run();
       }
     });
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openCmdPalette();
+      }
+    });
+
+    renderClientDock();
+    const initialHash = location.hash.replace(/^#/, "");
+    const hashMap = { explore: "explore", self: "self", clients: "self", surge: "self", loon: "self", builder: "builder", hubs: "hubs", ecosystem: "hubs", faq: "hubs" };
+    switchView(hashMap[initialHash] || "explore");
+    if (initialHash === "surge" || initialHash === "loon") switchSelfTab(initialHash);
   }
 
-  function syncTabFromHash() {
-    const h = location.hash.replace(/^#/, "");
-    const matched = tabBtns.find((b) => b.dataset.hash === h);
-    if (matched) activateTab(matched, false);
-  }
-  window.addEventListener("hashchange", syncTabFromHash);
-
-  document.getElementById("brand-home").addEventListener("click", (e) => {
-    e.preventDefault();
-    activateTab(document.getElementById("tab-ecosystem"), true);
-    window.scrollTo({ top: 0, behavior: "instant" });
-  });
-
-  // ---------- Init ----------
-  const kbdLabel = IS_MAC ? "⌘K" : "Ctrl K";
-  document.getElementById("cmd-kbd").textContent = kbdLabel;
-  document.getElementById("hero-kbd").textContent = kbdLabel;
-  document.getElementById("repo-updated-text").textContent = `同步于 ${DATA.repo.updatedAt}`;
-  if (DATA.ecosystem?.items) {
-    document.getElementById("stat-eco").textContent = String(DATA.ecosystem.items.length);
-  }
-  document.getElementById("stat-configs").textContent = String(DATA.clients.length);
-  document.getElementById("stat-surge-items").textContent = String(DATA.surgeBundleItems.length);
-  document.getElementById("stat-loon-plugins").textContent = String(DATA.loonPlugins.length);
-
-  initEcosystem();
-  renderTrackFilters();
-  renderClientsGrid();
-  renderTracks();
-  renderSurgeModules();
-  initSurgeFilters();
-  initLoonFilters();
-  renderFaq();
-  initBuilder();
-  refreshDynamicLinks();
-  syncTabFromHash();
+  document.addEventListener("DOMContentLoaded", init);
 })();

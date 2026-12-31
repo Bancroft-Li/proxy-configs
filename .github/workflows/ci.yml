@@ -32,6 +32,7 @@ jobs:
           node --check Clash/FlClash-Win11.js
           node --check .github/scripts/build-hub-data.mjs
           node --check .github/scripts/check-ecosystem.mjs
+          node --check .github/scripts/sync-catalog.mjs
           node --check docs/data.js
           node --check docs/app.js
 

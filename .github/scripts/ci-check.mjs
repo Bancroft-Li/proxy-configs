@@ -147,7 +147,7 @@ function scanFile(fullPath, rel, name) {
   if (BINARY_EXTS.has(ext)) return;
 
   // 2. Encoding & trailing LF check for all client configs, modules, plugins, YAML, JS & web hub
-  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|app\.js|data\.js)$|^\.github\/scripts\/(build-hub-data\.mjs|check-ecosystem\.mjs|ecosystem-catalog\.json)$/.test(rel);
+  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|app\.js|data\.js)$|^docs\/catalog\/.*\.json$|^\.github\/scripts\/(build-hub-data\.mjs|check-ecosystem\.mjs|sync-catalog\.mjs|ecosystem-catalog\.json)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -594,6 +594,38 @@ function scanFile(fullPath, rel, name) {
         for (const p of data.loonPlugins || []) if (p.path) checkExact(p.path, `loonPlugins:${p.file}`);
         if (!data.ecosystem || !Array.isArray(data.ecosystem.items) || data.ecosystem.items.length < 60) {
           addViolation(rel, 0, "Missing or incomplete data.ecosystem.items catalog (expected >= 60)");
+        }
+        const manifestPath = path.join(rootDir, "docs", "catalog", "manifest.json");
+        if (!fs.existsSync(manifestPath)) {
+          addViolation(rel, 0, "Missing docs/catalog/manifest.json");
+        } else {
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+          const expectedClients = ["surge", "loon", "egern", "stash", "qx", "shadowrocket", "clash", "flclash", "singbox", "openclash"];
+          for (const cid of expectedClients) {
+            const entry = manifest.clients && manifest.clients[cid];
+            if (!entry || !entry.shard) {
+              addViolation("docs/catalog/manifest.json", 0, `Missing client entry: ${cid}`);
+              continue;
+            }
+            const shardFull = path.join(rootDir, "docs", entry.shard);
+            if (!fs.existsSync(shardFull)) {
+              addViolation("docs/catalog/manifest.json", 0, `Missing shard file: docs/${entry.shard}`);
+              continue;
+            }
+            const parsed = JSON.parse(fs.readFileSync(shardFull, "utf8"));
+            if (!Array.isArray(parsed) || parsed.length === 0) {
+              addViolation(`docs/${entry.shard}`, 0, `Empty or invalid shard array for ${cid}`);
+            }
+          }
+          const corePath = path.join(rootDir, "docs", "catalog", "rulesets-core.json");
+          if (!fs.existsSync(corePath)) {
+            addViolation("docs/catalog/rulesets-core.json", 0, "Missing rulesets-core.json");
+          } else {
+            const core = JSON.parse(fs.readFileSync(corePath, "utf8"));
+            if (!core || !Array.isArray(core.items) || core.items.length < 500) {
+              addViolation("docs/catalog/rulesets-core.json", 0, "rulesets-core.json missing or too small (<500)");
+            }
+          }
         }
       }
     } catch (err) {

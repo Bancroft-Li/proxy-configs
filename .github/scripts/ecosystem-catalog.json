@@ -5,6 +5,10 @@
       "label": "全部"
     },
     {
+      "id": "hubs",
+      "label": "精品聚合站"
+    },
+    {
       "id": "rulesets",
       "label": "规则与去广告源"
     },
@@ -81,10 +85,142 @@
   ],
   "items": [
     {
-      "id": "sukkaw-ruleset",
-      "name": "SukkaW Ruleset",
+      "id": "hub-ddgksf2013",
+      "name": "墨鱼手记 (ddgksf2013)",
+      "author": "ddgksf2013",
+      "category": "hubs",
+      "clients": [
+        "qx",
+        "surge",
+        "loon",
+        "shadowrocket",
+        "stash"
+      ],
+      "summary": "圈内经典导航与资源站，覆盖去广告重写、效率脚本、工具推荐与社区交流。",
+      "repo": "ddgksf2013/Rewrite",
+      "homepage": "https://ddgksf2013.top/",
+      "telegram": "https://t.me/ddgksf2013",
+      "updatedAt": "2026-06-15"
+    },
+    {
+      "id": "hub-yfamily",
+      "name": "YFamily",
+      "author": "deezertidal",
+      "category": "hubs",
+      "clients": [
+        "shadowrocket",
+        "loon",
+        "qx",
+        "surge",
+        "stash"
+      ],
+      "summary": "极简高颜值的五端代理配置、模块、重写、插件与分流规则导航站（Loon 插件已同步至资源广场）。",
+      "repo": "deezertidal/private",
+      "homepage": "https://yfamilys.com/",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "hub-shadowstore",
+      "name": "ShadowStore 资源中心",
+      "author": "LOWERTOP",
+      "category": "hubs",
+      "clients": [
+        "shadowrocket"
+      ],
+      "summary": "Shadowrocket 开源社区资源聚合检索平台，收录 1,500+ 模块、规则图标与配色（已同步至资源广场）。",
+      "repo": "LOWERTOP/ShadowStore",
+      "homepage": "https://shadowstore.dpdns.org/",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "hub-rule-hub",
+      "name": "Rule-Hub · Stash 覆写仓库",
+      "author": "your98k",
+      "category": "hubs",
+      "clients": [
+        "stash"
+      ],
+      "summary": "精选 Stash 5.1+ 专属覆写合集，支持一键安装、MITM 标识与配置工坊（已同步至资源广场）。",
+      "repo": "your98k/Rule-Hub",
+      "homepage": "https://your98k.github.io/Rule-Hub/",
+      "updatedAt": "2026-12-26"
+    },
+    {
+      "id": "hub-lanxu-space",
+      "name": "Lanxu Space · 多端资源空间",
+      "author": "Valiumlove",
+      "category": "hubs",
+      "clients": [
+        "surge",
+        "loon",
+        "egern",
+        "stash",
+        "qx",
+        "shadowrocket",
+        "clash",
+        "singbox"
+      ],
+      "summary": "基于 MultiClientProxyCore 的高颜值八端规则、模块与图标集聚合站（1,184 规则集已同步至资源广场）。",
+      "repo": "Valiumlove/MultiClientProxyCore",
+      "homepage": "https://lanxu-space.pages.dev/",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "hub-surge-zhiaon",
+      "name": "Surge Hub (son.zhiaon.top)",
+      "author": "zhiaon",
+      "category": "hubs",
+      "clients": [
+        "surge"
+      ],
+      "summary": "独立维护的 Surge 模块索引平台，收录 1,900+ 公开模块与上游自动同步（已同步至资源广场）。",
+      "repo": "zhiaon/surge-modules",
+      "homepage": "https://son.zhiaon.top/",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "hub-egern-pages",
+      "name": "Egern Hub",
+      "author": "Egern Community",
+      "category": "hubs",
+      "clients": [
+        "egern"
+      ],
+      "summary": "Egern 原生模块、桌面/锁屏小组件与规则集聚合浏览站（1,460+ 模块/小组件已同步至资源广场）。",
+      "homepage": "https://egern.pages.dev/"
+    },
+    {
+      "id": "hub-kelee",
+      "name": "可莉 Loon 资源导航 (Kelee)",
+      "author": "Kelee",
+      "category": "hubs",
+      "clients": [
+        "loon"
+      ],
+      "summary": "Loon 生态最活跃的插件与配置导航中心（遵循原站声明，仅提供官方直达入口，不做二次爬取）。",
+      "homepage": "https://hub.kelee.one/",
+      "telegram": "https://t.me/ibilibili"
+    },
+    {
+      "id": "hub-nutrepo",
+      "name": "松果库 (NutRepo)",
+      "author": "Egern Team",
+      "category": "hubs",
+      "clients": [
+        "egern",
+        "surge",
+        "loon",
+        "qx",
+        "stash"
+      ],
+      "summary": "App Store 式多端代理模块中心（遵循原站声明，仅提供官方直达入口）。",
+      "homepage": "https://nutrepo.com/"
+    },
+    {
+      "id": "hub-sukkaw",
+      "name": "SukkaW Ruleset 官网",
       "author": "Sukka (@SukkaW)",
-      "category": "rulesets",
+      "category": "hubs",
       "clients": [
         "surge",
         "loon",
@@ -93,8 +229,7 @@
         "flclash",
         "singbox"
       ],
-      "summary": "分片极细、体积控制极佳的高性能分流与广告拦截规则集，按 domainset / non_ip / ip 分层以减少多余 DNS 解析。",
-      "note": "务必按 domainset → non_ip → ip 顺序加载；AGPL-3.0 协议。",
+      "summary": "高性能分层规则集官方索引与文档站，按 domainset / non_ip / ip 分离解析。",
       "repo": "SukkaW/Surge",
       "homepage": "https://ruleset.skk.moe/",
       "updatedAt": "2026-12-30",
@@ -792,34 +927,6 @@
       "summary": "经典 iOS 辅助脚本与模块仓库，含多端重写与实用工具示例。",
       "repo": "NobyDa/Script",
       "updatedAt": "2026-08-12"
-    },
-    {
-      "id": "nutrepo-hub",
-      "name": "松果库 (NutRepo)",
-      "author": "Egern Team",
-      "category": "adblock",
-      "clients": [
-        "egern",
-        "surge",
-        "loon",
-        "qx",
-        "stash"
-      ],
-      "summary": "Egern 开发者推出的线上模块中心，像 App Store 一样按分类浏览并一键安装多端开源模块。",
-      "note": "仅提供官方直达链接，按原站要求不做二次爬取分发。",
-      "homepage": "https://nutrepo.com/"
-    },
-    {
-      "id": "kelee-plugin-hub",
-      "name": "可莉 Loon 插件中心",
-      "author": "Kelee",
-      "category": "adblock",
-      "clients": [
-        "loon"
-      ],
-      "summary": "Loon 生态最活跃的第三方插件导航中心，涵盖 HTTPDNS 拦截、国内常用 App 净化与功能增强。",
-      "note": "尊重原站禁止爬取声明，本工作台仅提供官方直达入口。",
-      "homepage": "https://hub.kelee.one/"
     },
     {
       "id": "ddgksf2013-rewrite",
@@ -1552,7 +1659,7 @@
       "summary": "面向路由器与 Linux 环境的轻量 Shell 管理工具，支持 mihomo / sing-box 内核。",
       "repo": "juewuy/ShellCrash",
       "telegram": "https://t.me/ShellCrash",
-      "updatedAt": "2026-12-26"
+      "updatedAt": "2026-12-31"
     },
     {
       "id": "karing",
@@ -1603,6 +1710,177 @@
       "summary": "基于 sing-box 的全平台开源代理客户端，界面友好且支持多协议订阅。",
       "repo": "hiddify/hiddify-app",
       "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "zirawell-rstore",
+      "name": "zirawell R-Store",
+      "author": "zirawell",
+      "category": "adblock",
+      "clients": [
+        "qx",
+        "surge"
+      ],
+      "summary": "收录 670+ Quantumult X / Surge 应用级去广告重写与 600+ App 高清图标库（已同步至资源广场）。",
+      "repo": "zirawell/R-Store",
+      "updatedAt": "2026-12-29"
+    },
+    {
+      "id": "a13609y-egern-hub",
+      "name": "a13609y Egern 模块合集",
+      "author": "a13609y",
+      "category": "adblock",
+      "clients": [
+        "egern"
+      ],
+      "summary": "高质量 Egern 原生 YAML 模块、定时脚本与桌面小组件仓库，含油价/便签/去广告等。",
+      "repo": "a13609y/egern-modules-hub",
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "id": "aisouler-myclash",
+      "name": "AIsouler MyClash",
+      "author": "AIsouler",
+      "category": "overrides",
+      "clients": [
+        "clash",
+        "flclash"
+      ],
+      "summary": "同时适配 mihomo 与 FlClash 的 JS 覆写脚本与配置文件，自动提取私有 DNS 防冲突。",
+      "repo": "AIsouler/MyClash",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "repcz-tool",
+      "name": "Repcz Tool 规则库",
+      "author": "Repcz",
+      "category": "rulesets",
+      "clients": [
+        "clash",
+        "stash",
+        "surge",
+        "loon",
+        "qx",
+        "shadowrocket"
+      ],
+      "summary": "自动化构建、持续更新的多平台代理规则仓库（建议使用 GitHub Raw 访问）。",
+      "repo": "Repcz/Tool",
+      "updatedAt": "2026-12-30"
+    },
+    {
+      "id": "chxm1023-rewrite",
+      "name": "chxm1023 Rewrite",
+      "author": "chxm1023",
+      "category": "adblock",
+      "clients": [
+        "qx",
+        "loon",
+        "surge",
+        "shadowrocket"
+      ],
+      "summary": "高频维护的 Quantumult X 重写规则与 TikTok 多区切换配置库。",
+      "repo": "chxm1023/Rewrite",
+      "updatedAt": "2026-04-17"
+    },
+    {
+      "id": "tartarus-loon-script",
+      "name": "Tartarus2014 Loon-Script",
+      "author": "Tartarus2014",
+      "category": "adblock",
+      "clients": [
+        "loon"
+      ],
+      "summary": "长期收集维护的 Loon .lpx 插件、规则与脚本合集。",
+      "repo": "Tartarus2014/Loon-Script",
+      "updatedAt": "2026-12-25"
+    },
+    {
+      "id": "molix-resources",
+      "name": "Moli-X Resources",
+      "author": "Moli-X",
+      "category": "adblock",
+      "clients": [
+        "qx",
+        "loon",
+        "surge"
+      ],
+      "summary": "基于 Quantumult X、Loon 与 Surge 的重写、脚本与插件综合仓库。",
+      "repo": "Moli-X/Resources",
+      "updatedAt": "2026-12-31"
+    },
+    {
+      "id": "your98k-icon-hub",
+      "name": "your98k Icon-Hub",
+      "author": "your98k",
+      "category": "icons",
+      "clients": [
+        "stash",
+        "surge",
+        "loon",
+        "egern",
+        "qx",
+        "clash"
+      ],
+      "summary": "与 Rule-Hub 配套的高清应用与工具策略组图标库。",
+      "repo": "your98k/Icon-Hub",
+      "updatedAt": "2026-11-19"
+    },
+    {
+      "id": "openwrt-nikki",
+      "name": "OpenWrt-nikki (mihomo)",
+      "author": "nikkinikki-org",
+      "category": "clients",
+      "clients": [
+        "router",
+        "clash"
+      ],
+      "summary": "新一代 OpenWrt 透明代理插件，基于 mihomo 内核，配置简洁现代。",
+      "repo": "nikkinikki-org/OpenWrt-nikki",
+      "updatedAt": "2026-12-12"
+    },
+    {
+      "id": "openwrt-momo",
+      "name": "OpenWrt-momo (sing-box)",
+      "author": "nikkinikki-org",
+      "category": "clients",
+      "clients": [
+        "router",
+        "singbox"
+      ],
+      "summary": "基于 sing-box 内核的新一代 OpenWrt 透明代理插件。",
+      "repo": "nikkinikki-org/OpenWrt-momo",
+      "updatedAt": "2026-12-09"
+    },
+    {
+      "id": "tg-lanjieguanggao",
+      "name": "苹果 iOS 去广告交流群 (TG)",
+      "author": "Telegram 社区",
+      "category": "clients",
+      "clients": [
+        "surge",
+        "loon",
+        "egern",
+        "stash",
+        "qx",
+        "shadowrocket"
+      ],
+      "summary": "fmz200 官方 README 推荐的活跃 iOS 去广告与规则交流群组。",
+      "telegram": "https://t.me/lanjieguanggao"
+    },
+    {
+      "id": "tg-inaisi",
+      "name": "奶思资源分享频道 (TG)",
+      "author": "Telegram 频道",
+      "category": "clients",
+      "clients": [
+        "surge",
+        "loon",
+        "egern",
+        "stash",
+        "qx",
+        "shadowrocket"
+      ],
+      "summary": "fmz200 官方维护的去广告重写、模块与脚本更新频道。",
+      "telegram": "https://t.me/inaisi"
     }
   ]
 }

@@ -22,3 +22,6 @@ jobs:
 
       - name: Check all ecosystem repos and direct URLs
         run: node .github/scripts/check-ecosystem.mjs
+
+      - name: Dry-check catalog sync script syntax
+        run: node --check .github/scripts/sync-catalog.mjs
