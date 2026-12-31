@@ -15,6 +15,7 @@
 </p>
 
 <p>
+  <a href="https://bancroft-li.github.io/proxy-configs/"><strong>在线配置中心</strong></a> ·
   <a href="#配置下载">配置下载</a> ·
   <a href="#体系划分">体系划分</a> ·
   <a href="#快速上手">快速上手</a> ·
@@ -74,7 +75,7 @@ Stash/          Stash.yaml（46 组 + 19 个 MRS 规则集，需 YAML 订阅）
 QuantumultX/    QuantumultX.conf（12 区块标准配置，原生 QX 规则源）
 Shadowrocket/   Shadowrocket.conf（49 组 + 410 规则，支持内置 TAILSCALE）
 Clash/          Clash-iOS.js 与 FlClash-Win11.js 覆写脚本
-docs/           FAQ.md 全端常见问题
+docs/           在线配置中心（GitHub Pages: index.html）与 FAQ.md
 .github/        CI 自动化校验（隐私脱敏、编码、语法、YAML 与覆写干跑）
 ```
 

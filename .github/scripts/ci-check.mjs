@@ -146,8 +146,8 @@ function scanFile(fullPath, rel, name) {
 
   if (BINARY_EXTS.has(ext)) return;
 
-  // 2. Encoding & trailing LF check for all client configs, modules, plugins, YAML, and JS
-  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$/.test(rel);
+  // 2. Encoding & trailing LF check for all client configs, modules, plugins, YAML, JS & web hub
+  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|app\.js|data\.js)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -562,6 +562,40 @@ function scanFile(fullPath, rel, name) {
 
   if (isClashJs) {
     validateClashOverride(rel, content);
+  }
+
+  // Validate every repo path referenced in docs/data.js exists with exact case
+  if (rel === "docs/data.js") {
+    try {
+      const ctx = { window: {} };
+      vm.createContext(ctx);
+      vm.runInContext(content, ctx, { filename: rel, timeout: 5000 });
+      const data = ctx.window.PROXY_HUB_DATA;
+      if (!data) {
+        addViolation(rel, 0, "Missing window.PROXY_HUB_DATA");
+      } else {
+        const checkExact = (p, label) => {
+          const parts = p.split("/").filter(Boolean);
+          let cur = rootDir;
+          for (const part of parts) {
+            if (!fs.existsSync(cur) || !fs.statSync(cur).isDirectory()) {
+              addViolation(rel, 0, `Broken path in ${label}: ${p}`);
+              return;
+            }
+            if (!fs.readdirSync(cur).includes(part)) {
+              addViolation(rel, 0, `Missing or wrong-case path in ${label}: ${p}`);
+              return;
+            }
+            cur = path.join(cur, part);
+          }
+        };
+        for (const c of data.clients || []) if (c.path) checkExact(c.path, `clients:${c.id}`);
+        for (const m of data.surgeModules || []) if (m.path) checkExact(m.path, `surgeModules:${m.id}`);
+        for (const p of data.loonPlugins || []) if (p.path) checkExact(p.path, `loonPlugins:${p.file}`);
+      }
+    } catch (err) {
+      addViolation(rel, 0, `Failed to evaluate docs/data.js: ${err && err.message ? err.message : String(err)}`);
+    }
   }
 }
 

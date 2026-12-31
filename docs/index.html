@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const s = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content =
+        s === "dark" || s === "light" ? s : "light dark";
+    } catch {}
+  </script>
+  <title>proxy-configs · 多端代理配置与模块中心</title>
+  <meta name="description" content="个人维护的 Surge 6、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash iOS 与 FlClash Win11 线上配置、去广告模块与覆写脚本导航站。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M10 11h12M10 16h8M10 21h10' stroke='%2360a5fa' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#overview">
+        <span class="brand-mark" aria-hidden="true">PC</span>
+        <span>proxy-configs</span>
+      </a>
+
+      <div class="topbar-controls">
+        <div class="segmented" role="group" aria-label="下载源切换">
+          <button type="button" data-source-btn="cdn" aria-pressed="true">国内加速</button>
+          <button type="button" data-source-btn="raw" aria-pressed="false">GitHub Raw</button>
+        </div>
+
+        <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换浅色或深色主题">
+          <span class="icon-sun" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </span>
+          <span class="icon-moon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+        </button>
+
+        <a class="icon-btn" href="https://github.com/Bancroft-Li/proxy-configs" target="_blank" rel="noopener" aria-label="打开 GitHub 仓库">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <h1>多端代理配置与模块中心</h1>
+          <p class="hero-lead">
+            集中管理 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash iOS 与 FlClash Windows 11 的线上配置、去广告模块/插件与覆写脚本。切换顶部「国内加速 / GitHub Raw」，下方所有复制与一键导入链接实时同步。
+          </p>
+        </div>
+
+        <div class="hero-meta" aria-label="仓库规模概览">
+          <div class="metric">
+            <span class="metric-val">8</span>
+            <span class="metric-label">客户端</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val">1,562</span>
+            <span class="metric-label">Surge 合集规则</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val">26</span>
+            <span class="metric-label">Loon 插件</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val">CI</span>
+            <span class="metric-label">脱敏与校验</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="source-notice">
+        <span>当前源前缀：<code id="current-source-url">https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/</code></span>
+        <span>不含任何节点或密钥，敏感字段均为 <code>REPLACE_WITH_...</code> 占位符。</span>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs-shell" aria-label="内容分类">
+    <div class="container">
+      <div class="tablist" role="tablist" aria-label="客户端切换">
+        <button type="button" role="tab" id="tab-overview" class="tab-btn" data-hash="overview" aria-selected="true" tabindex="0">全部总览</button>
+        <button type="button" role="tab" id="tab-surge" class="tab-btn" data-hash="surge" aria-selected="false" tabindex="-1">Surge 模块</button>
+        <button type="button" role="tab" id="tab-loon" class="tab-btn" data-hash="loon" aria-selected="false" tabindex="-1">Loon 插件</button>
+        <button type="button" role="tab" id="tab-clash" class="tab-btn" data-hash="clash" aria-selected="false" tabindex="-1">Clash / FlClash</button>
+        <button type="button" role="tab" id="tab-faq" class="tab-btn" data-hash="faq" aria-selected="false" tabindex="-1">常见问题</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Overview -->
+    <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+      <div class="panel-body">
+        <section>
+          <div class="section-head">
+            <h2>八端配置下载</h2>
+            <p>支持 URL Scheme 的客户端可一键唤起，其余端一键复制或点「说明」查看替换步骤。</p>
+          </div>
+          <div tabindex="0" role="region" aria-label="八端配置下载表" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">客户端</th>
+                  <th scope="col">平台</th>
+                  <th scope="col">规模</th>
+                  <th scope="col">DNS</th>
+                  <th scope="col">Tailscale</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody id="clients-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>三线体系划分</h2>
+            <p>按实际规则源与策略组命名如实分组，各自针对所在平台调优。</p>
+          </div>
+          <div class="tracks" id="tracks-grid"></div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>常用扩展入口</h2>
+          </div>
+          <div class="module-list">
+            <div class="module-row">
+              <div>
+                <div class="module-title-line">
+                  <strong>Surge 30 合 1 去广告与效率模块</strong>
+                  <span class="badge">1,562 条 · 16 项零 JS</span>
+                </div>
+                <p class="module-desc">包含「自用去广告（综合无冲突）」「全能节点深度体检 Pro」「打断连接 (MCP)」，支持按 App 搜索与筛选零 JS 子模块。</p>
+              </div>
+              <div class="actions">
+                <a class="btn btn-primary" href="#surge" data-jump-tab="tab-surge">查看 Surge 模块</a>
+              </div>
+            </div>
+            <div class="module-row">
+              <div>
+                <div class="module-title-line">
+                  <strong>Loon 26 套原生无冲突插件</strong>
+                  <span class="badge">23 托管 + 3 官方</span>
+                </div>
+                <p class="module-desc">已去除序号前缀、统一远程直链，支持分类筛选、关键词检索与 loon:// 一键安装。</p>
+              </div>
+              <div class="actions">
+                <a class="btn btn-primary" href="#loon" data-jump-tab="tab-loon">查看 Loon 插件</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Surge -->
+    <div role="tabpanel" id="panel-surge" aria-labelledby="tab-surge" hidden>
+      <div class="panel-body">
+        <section>
+          <div class="section-head">
+            <h2>Surge 6 模块直装</h2>
+            <p>点击即可唤起 Surge（去广告合集亦支持直接导入 Egern）。</p>
+          </div>
+          <div class="module-list" id="surge-modules-list"></div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <h2>「自用去广告（综合无冲突）」30 合 1 明细</h2>
+            <p id="surge-bundle-count">显示 30 / 30 项</p>
+          </div>
+          <div class="toolbar">
+            <input type="search" id="surge-search" class="search-input" placeholder="搜索 App 或效果（B站、小红书、PCDN）" aria-label="搜索 Surge 30 合 1 子模块" />
+            <div class="chip-row">
+              <div class="chip-row" id="surge-cat-chips"></div>
+              <button type="button" id="surge-zerojs-toggle" class="chip" aria-pressed="false">仅看零 JS 原生 (16)</button>
+            </div>
+          </div>
+          <div tabindex="0" role="region" aria-label="Surge 30 合 1 子模块明细表" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">子模块</th>
+                  <th scope="col">分类</th>
+                  <th scope="col">实现方式</th>
+                  <th scope="col">说明与规则构成</th>
+                </tr>
+              </thead>
+              <tbody id="surge-bundle-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Loon -->
+    <div role="tabpanel" id="panel-loon" aria-labelledby="tab-loon" hidden>
+      <div class="panel-body">
+        <section>
+          <div class="section-head">
+            <h2>Loon 26 套原生无冲突插件</h2>
+            <p id="loon-plugin-count">显示 26 / 26 套</p>
+          </div>
+          <div class="toolbar">
+            <input type="search" id="loon-search" class="search-input" placeholder="搜索插件名或文件名（如 微信、NodeAudit）" aria-label="搜索 Loon 插件" />
+            <div class="chip-row" id="loon-cat-chips"></div>
+          </div>
+          <div tabindex="0" role="region" aria-label="Loon 26 套插件列表" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">插件</th>
+                  <th scope="col">分类</th>
+                  <th scope="col">说明与规模</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody id="loon-plugins-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Clash / FlClash -->
+    <div role="tabpanel" id="panel-clash" aria-labelledby="tab-clash" hidden>
+      <div class="panel-body">
+        <section>
+          <div class="section-head">
+            <h2>JavaScript 覆写脚本</h2>
+            <p>入口函数均为 main(config)，请在客户端「覆写 / Script」中绑定现有订阅使用。</p>
+          </div>
+          <div class="module-list" id="clash-overrides-list"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- FAQ -->
+    <div role="tabpanel" id="panel-faq" aria-labelledby="tab-faq" hidden>
+      <div class="panel-body">
+        <section>
+          <div class="section-head">
+            <h2>常见问题与避坑</h2>
+            <p>涵盖私有仓库限制、MITM 证书、订阅格式转换与客户端差异。</p>
+          </div>
+          <div class="faq-list" id="faq-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>MIT License · Bancroft-Li/proxy-configs · 仅用于学习与合法网络诊断</span>
+      <div class="footer-links">
+        <a href="https://github.com/Bancroft-Li/proxy-configs/blob/main/NOTICE.md" target="_blank" rel="noopener">上游致谢</a>
+        <a href="https://github.com/Bancroft-Li/proxy-configs/issues" target="_blank" rel="noopener">提交反馈</a>
+        <a href="https://github.com/Bancroft-Li/proxy-configs" target="_blank" rel="noopener">GitHub 源码</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native Modal Dialog -->
+  <dialog id="detail-dialog" closedby="any" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h1 id="dialog-title">配置说明</h1>
+      <form method="dialog">
+        <button type="submit" class="btn" autofocus aria-label="关闭弹窗">关闭</button>
+      </form>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+    <div class="dialog-foot">
+      <a class="btn" id="dialog-open-source" href="#" target="_blank" rel="noopener">查看 GitHub 源码</a>
+      <form method="dialog">
+        <button type="submit" class="btn btn-primary">知道了</button>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>
