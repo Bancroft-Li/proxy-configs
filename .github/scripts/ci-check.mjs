@@ -87,8 +87,36 @@ function scanFile(fullPath, rel, name) {
   }
 
   const lines = content.split(/\r?\n/);
-  let inProxySection = false;
+  let currentSection = "";
   const isConfigOrDoc = [".conf", ".sgmodule", ".md", ".json"].includes(ext);
+
+  // Collect defined policies in .conf files for dangling [Rule] target check
+  const definedPolicies = new Set([
+    "DIRECT",
+    "REJECT",
+    "REJECT-TINYGIF",
+    "REJECT-DROP",
+    "REJECT-NO-DROP",
+    "COMPATIBLE"
+  ]);
+  if (ext === ".conf") {
+    let sec = "";
+    for (const rawLine of lines) {
+      const t = rawLine.trim();
+      const sm = t.match(/^\[([^\]]+)\]\s*$/);
+      if (sm) {
+        sec = sm[1].trim().toLowerCase();
+        continue;
+      }
+      if (!t || t.startsWith("#")) continue;
+      if (sec === "proxy" || sec === "proxy group") {
+        const eqIdx = t.indexOf("=");
+        if (eqIdx > 0) {
+          definedPolicies.add(t.slice(0, eqIdx).trim());
+        }
+      }
+    }
+  }
 
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
@@ -98,10 +126,13 @@ function scanFile(fullPath, rel, name) {
     if (ext === ".conf") {
       const secMatch = trimmed.match(/^\[([^\]]+)\]\s*$/);
       if (secMatch) {
-        inProxySection = secMatch[1].trim().toLowerCase() === "proxy";
+        currentSection = secMatch[1].trim().toLowerCase();
         continue;
       }
     }
+
+    const inProxySection = currentSection === "proxy";
+    const inRuleSection = currentSection === "rule";
 
     // Secret patterns across all lines including comments
     if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(line)) {
@@ -115,6 +146,26 @@ function scanFile(fullPath, rel, name) {
     }
 
     if (trimmed.startsWith("#")) continue;
+
+    // Validate [Rule] targets exist in [Proxy], [Proxy Group], or built-ins
+    if (ext === ".conf" && inRuleSection && trimmed) {
+      let targetPolicy = "";
+      const finalMatch = trimmed.match(/^FINAL,([^,]+)/);
+      const logicMatch = trimmed.match(/^(?:AND|OR|NOT),\(.+\),([^,]+)/);
+      if (finalMatch) {
+        targetPolicy = finalMatch[1].trim();
+      } else if (logicMatch) {
+        targetPolicy = logicMatch[1].trim();
+      } else {
+        const parts = trimmed.split(",");
+        if (parts.length >= 3) {
+          targetPolicy = parts[2].trim();
+        }
+      }
+      if (targetPolicy && !definedPolicies.has(targetPolicy)) {
+        addViolation(rel, lineNum, `Dangling rule policy target: ${targetPolicy}`);
+      }
+    }
 
     // Surge sensitive directives (never print matched values)
     let m;
