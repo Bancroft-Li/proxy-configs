@@ -322,6 +322,15 @@
     );
   }
 
+  function qrIconSvg() {
+    return svgEl("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svgEl("rect", { x: 3, y: 3, width: 7, height: 7, rx: 1 }),
+      svgEl("rect", { x: 14, y: 3, width: 7, height: 7, rx: 1 }),
+      svgEl("rect", { x: 3, y: 14, width: 7, height: 7, rx: 1 }),
+      svgEl("path", { d: "M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" })
+    );
+  }
+
   function showToast(msg) {
     const region = document.getElementById("toast-region");
     if (!region) return;
@@ -968,7 +977,7 @@
     if (item.custom) badges.push(el("span", { class: "tag-pill tag-pill-custom", text: "本机自建" }));
     else if (item.self) badges.push(el("span", { class: "tag-pill tag-pill-self", text: "本站自用" }));
     else badges.push(el("span", { class: "tag-pill", text: item.k === "ruleset" ? "规则集" : (CAT_LABELS[item.c] || KIND_LABELS[item.k] || "资源") }));
-    if (item.m) badges.push(el("span", { class: "tag-pill tag-pill-mitm", text: "MITM" }));
+    if (item.m) badges.push(el("span", { class: "tag-pill tag-pill-mitm notranslate", translate: "no", text: "MITM" }));
 
     const actions = [];
     if (isFetchableRaw(item.localPath ? `../${item.localPath}` : item.u)) {
@@ -979,10 +988,12 @@
     }
     if (schemeUrl) {
       actions.push(el("button", {
-        type: "button", class: "btn btn-sm btn-ghost", text: "扫码",
-        title: "生成手机扫码直装二维码（离线）",
+        type: "button",
+        class: "btn btn-sm btn-ghost btn-icon-sm",
+        "aria-label": `扫码导入 ${item.n}`,
+        title: "手机扫码直装（离线二维码）",
         onClick: () => openQrDialog(item.n, schemeUrl, activeUrl)
-      }));
+      }, qrIconSvg()));
     }
     actions.push(el("button", {
       type: "button", class: "btn btn-sm btn-copy", text: "复制",
@@ -1002,7 +1013,7 @@
         onClick: () => {
           if (!isTouchMobile) {
             navigator.clipboard?.writeText(activeUrl).catch(() => {});
-            showToast("已尝试唤起并复制直链，电脑端可点「扫码」手机直装");
+            showToast("已尝试唤起并复制直链，电脑端可点二维码图标手机直装");
           }
         }
       }));
@@ -1043,16 +1054,37 @@
           }
         });
 
-    return el("article", { class: deferRender ? "res-card res-card-deferred" : "res-card" },
+    const openDetail = () => openSnippetDialog(item, clientId, activeUrl);
+
+    return el("article", {
+      class: deferRender ? "res-card res-card-clickable res-card-deferred" : "res-card res-card-clickable",
+      onClick: (e) => {
+        if (e.target.closest("a, button, input, select, summary")) return;
+        openDetail();
+      }
+    },
       el("div", { class: "res-card-head" },
         iconNode,
         el("div", { class: "res-title-box" },
-          el("h3", { class: "res-title", title: item.n, text: item.n }),
+          el("h3", {
+            class: "res-title res-title-btn",
+            role: "button",
+            tabindex: "0",
+            title: `${item.n}（点击查看完整详情）`,
+            text: item.n,
+            onClick: (e) => { e.stopPropagation(); openDetail(); },
+            onKeydown: (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openDetail();
+              }
+            }
+          }),
           el("div", { class: "res-meta-row" }, authorNode, dateNode)
         ),
         favBtn
       ),
-      el("p", { class: "res-desc", title: item.d || "", text: item.d || "点击右侧按钮导入、预览源码或复制直链。" }),
+      el("p", { class: "res-desc", title: item.d || "", text: item.d || "点击卡片查看完整说明、结构解析与导入方式。" }),
       el("div", { class: "res-foot" },
         el("div", { class: "res-badges" }, ...badges),
         el("div", { class: "res-actions" }, ...actions)
@@ -1113,21 +1145,52 @@
     const foot = document.getElementById("snippet-dialog-foot");
     if (!dlg || !body || !foot) return;
 
-    title.textContent = item.n;
+    const scheme = buildInstallScheme(clientId, item, activeUrl);
+    const canFetch = isFetchableRaw(item.localPath ? `../${item.localPath}` : item.u);
+    const isBinary = /\.(mrs|srs)$/i.test(activeUrl);
+    title.textContent = "资源详情与用法";
+
     let activeTab = "config";
     let rawLoadedText = null;
+    let rawFetchStarted = false;
 
-    const metaLine = [
-      item.a ? `作者 ${item.a}` : "",
-      item.s ? `来源 ${item.s}` : "",
-      item.dt ? `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}` : ""
-    ].filter(Boolean).join(" · ");
+    const heroIcon = item.builderId
+      ? makeClientEmblem(clientId, "card")
+      : makeIconNode(item.i, item.n);
+
+    const detailBadges = [];
+    if (item.custom) detailBadges.push(el("span", { class: "tag-pill tag-pill-custom", text: "本机自建" }));
+    else if (item.self) detailBadges.push(el("span", { class: "tag-pill tag-pill-self", text: "本站自用" }));
+    detailBadges.push(el("span", { class: "tag-pill", text: KIND_LABELS[item.k] || "资源" }));
+    if (item.c && item.c !== "self") detailBadges.push(el("span", { class: "tag-pill", text: CAT_LABELS[item.c] || item.c }));
+    if (item.m) detailBadges.push(el("span", { class: "tag-pill tag-pill-mitm notranslate", translate: "no", text: "MITM" }));
+    if (item.v) detailBadges.push(el("span", { class: "tag-pill", text: `v${item.v}` }));
+
+    const authorLabel = item.a || item.s || "开源社区";
+    const metaNodes = [
+      !item.custom
+        ? el("button", {
+            type: "button",
+            class: "res-author-btn",
+            text: `作者：${authorLabel}`,
+            onClick: () => {
+              dlg.close();
+              state.authorFilter = authorLabel;
+              state.limit = PAGE_SIZE;
+              switchView("explore");
+              renderExploreGrid();
+            }
+          })
+        : el("span", { text: `作者：${authorLabel}` }),
+      item.s && item.s !== item.a ? el("span", { text: `· 来源：${item.s}` }) : null,
+      item.dt ? el("span", { class: "res-date", text: `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}` }) : null
+    ];
 
     const renderBody = () => {
       const tabBar = el("div", { class: "subtab-bar", role: "tablist" },
         ...[
-          { id: "config", label: "引用配置" },
-          { id: "raw", label: "原始规则" },
+          { id: "config", label: "详情与用法" },
+          { id: "raw", label: "源码与结构" },
           { id: "guide", label: "使用说明" }
         ].map((t) =>
           el("button", {
@@ -1146,6 +1209,9 @@
         const blocksWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } });
         const fillBlocks = () => {
           const blocks = buildSnippetBlocks(item, clientId, activeUrl, state.customPolicy);
+          if (item.k !== "ruleset" && scheme) {
+            blocks.push({ label: `${CLIENT_MAP[clientId]?.name || clientId} 一键安装协议`, code: scheme });
+          }
           blocksWrap.replaceChildren(...blocks.map((b) =>
             el("div", { class: "snippet-block" },
               el("div", { class: "snippet-block-head" },
@@ -1157,6 +1223,20 @@
           ));
         };
         fillBlocks();
+
+        const quickActions = [];
+        if (item.builderId) {
+          quickActions.push(el("button", {
+            type: "button", class: "btn btn-sm btn-primary", text: "在配置工坊定制此配置",
+            onClick: () => { dlg.close(); state.builderClientId = item.builderId; switchView("builder"); }
+          }));
+        }
+        if (item.localPath === "Surge/Modules/AdBlock-Bundle.sgmodule") {
+          quickActions.push(el("button", {
+            type: "button", class: "btn btn-sm", text: "查看 30 合 1 子模块明细",
+            onClick: () => { dlg.close(); switchView("self"); switchSelfTab("surge"); }
+          }));
+        }
 
         const policyBar = item.k === "ruleset"
           ? el("div", { class: "policy-bar" },
@@ -1186,62 +1266,130 @@
           : null;
 
         content = el("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } },
+          quickActions.length ? el("div", { class: "detail-quick-actions" }, ...quickActions) : null,
           policyBar,
           blocksWrap
         );
       } else if (activeTab === "raw") {
-        const preBox = el("div", { class: "snippet-block" },
-          el("div", { class: "snippet-block-head" },
-            el("span", { text: rawLoadedText === null ? "正在拉取原始规则…" : `原始规则预览（共 ${rawLoadedText.split("\n").length} 行）` }),
-            rawLoadedText ? el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制全部", onClick: (e) => copyText(rawLoadedText, e.currentTarget, "已复制") }) : null
-          ),
-          el("pre", { style: { maxHeight: "340px" }, text: rawLoadedText === null ? "加载中，请稍候…" : rawLoadedText.slice(0, 12000) })
-        );
-        if (rawLoadedText === null) {
-          if (/\.(mrs|srs)$/i.test(activeUrl)) {
-            rawLoadedText = "当前为编译后的二进制规则集（.mrs / .srs），无法以纯文本直接预览；请使用「引用配置」导入或点击「打开原始链接」下载。";
-            renderBody();
-          } else {
-            fetch(activeUrl).then((r) => {
-              if (!r.ok) throw new Error(`HTTP ${r.status}`);
-              return r.text();
-            }).then((txt) => {
+        if (!canFetch) {
+          content = el("div", { class: "snippet-block" },
+            el("div", { class: "snippet-block-head" }, el("span", { text: "外部发布页 / Release 直链" })),
+            el("div", { style: { padding: "14px", fontSize: "13px", lineHeight: "1.6", color: "var(--ink-2)" } },
+              el("p", { style: { margin: "0 0 10px" }, text: "该资源为官方 GitHub Release 或独立页面直链，浏览器跨域限制无法直接读取源码正文。" }),
+              el("div", { class: "detail-quick-actions" },
+                item.repo ? el("a", { class: "btn btn-sm btn-primary", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", text: "查看上游仓库" }) : null,
+                el("a", { class: "btn btn-sm", href: activeUrl, target: "_blank", rel: "noopener", text: "打开下载直链" })
+              )
+            )
+          );
+        } else if (isBinary) {
+          content = el("div", { class: "snippet-block" },
+            el("div", { class: "snippet-block-head" }, el("span", { text: "二进制规则集" })),
+            el("div", { style: { padding: "14px", fontSize: "13px", lineHeight: "1.6", color: "var(--ink-2)" } },
+              el("p", { style: { margin: "0" }, text: "当前为编译后的二进制规则集（.mrs / .srs），无法以纯文本直接预览；请在「详情与用法」中复制配置片段直接引用。" })
+            )
+          );
+        } else {
+          if (!rawFetchStarted) {
+            rawFetchStarted = true;
+            const loadPromise = item.localPath
+              ? fetchSmartText(item.localPath)
+              : fetch(activeUrl).then((r) => {
+                  if (!r.ok && activeUrl !== item.u) return fetch(item.u).then((r2) => { if (!r2.ok) throw new Error(`HTTP ${r2.status}`); return r2.text(); });
+                  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                  return r.text();
+                });
+            loadPromise.then((txt) => {
               rawLoadedText = txt;
               if (activeTab === "raw") renderBody();
             }).catch((err) => {
-              rawLoadedText = `跨域或网络原因无法预览原始文本（${err.message}），可点击右下角「打开原始链接」查看。`;
+              rawLoadedText = `ERROR:${err.message}`;
               if (activeTab === "raw") renderBody();
             });
           }
+          if (rawLoadedText === null) {
+            content = el("div", { class: "snippet-block" },
+              el("div", { class: "snippet-block-head" }, el("span", { text: "正在解析源码与结构…" })),
+              el("pre", { text: "加载中，请稍候…" })
+            );
+          } else if (rawLoadedText.startsWith("ERROR:")) {
+            content = el("div", { class: "snippet-block" },
+              el("div", { class: "snippet-block-head" }, el("span", { text: "无法在线预览源码" })),
+              el("div", { style: { padding: "14px", fontSize: "13px", color: "var(--ink-2)" }, text: `跨域或网络原因无法直接读取（${rawLoadedText.slice(6)}），请点击右下角「打开原始链接」查看。` })
+            );
+          } else {
+            const st = analyzeConfigStructure(rawLoadedText);
+            const statPills = [el("span", { class: "tag-pill", text: `${st.lines} 行` })];
+            if (st.rules) statPills.push(el("span", { class: "tag-pill", text: `Rule ${st.rules}` }));
+            if (st.ruleSets) statPills.push(el("span", { class: "tag-pill", text: `RuleSet ${st.ruleSets}` }));
+            if (st.urlRewrites) statPills.push(el("span", { class: "tag-pill", text: `URL Rewrite ${st.urlRewrites}` }));
+            if (st.bodyRewrites) statPills.push(el("span", { class: "tag-pill", text: `Body Rewrite ${st.bodyRewrites}` }));
+            if (st.mapLocals) statPills.push(el("span", { class: "tag-pill", text: `Map Local ${st.mapLocals}` }));
+            if (st.scripts) statPills.push(el("span", { class: "tag-pill tag-pill-self", text: `Script ${st.scripts}` }));
+            if (st.panels) statPills.push(el("span", { class: "tag-pill", text: `Panel ${st.panels}` }));
+            if (st.zeroJs) statPills.push(el("span", { class: "tag-pill tag-pill-green", text: "零 JS 原生" }));
+
+            content = el("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } },
+              el("div", { class: "drawer-stat-pills" }, ...statPills),
+              st.mitmHosts.length
+                ? el("details", { class: "mitm-details" },
+                    el("summary", { text: `检测到 ${st.mitmHosts.length} 个 MITM 域名（点击展开 / 复制）` }),
+                    el("div", { style: { marginTop: "6px" } },
+                      el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制全部 MITM 域名", onClick: (e) => copyText(st.mitmHosts.join(", "), e.currentTarget, "已复制") })
+                    ),
+                    el("div", { class: "mitm-host-list" }, ...st.mitmHosts.map((h) => el("span", { class: "mitm-host-chip", text: h })))
+                  )
+                : null,
+              el("div", { class: "snippet-block" },
+                el("div", { class: "snippet-block-head" },
+                  el("span", { text: `源码预览（前 12,000 字符 / 共 ${rawLoadedText.length.toLocaleString()} 字符）` }),
+                  el("div", { class: "actions" },
+                    el("button", { type: "button", class: "btn btn-sm", text: "全屏抽屉搜索", onClick: () => { dlg.close(); openDrawerForItem(item); } }),
+                    el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制全部", onClick: (e) => copyText(rawLoadedText, e.currentTarget, "已复制") })
+                  )
+                ),
+                el("pre", { style: { maxHeight: "300px" }, text: rawLoadedText.slice(0, 12000) })
+              )
+            );
+          }
         }
-        content = preBox;
       } else {
         content = el("div", { class: "snippet-block" },
           el("div", { class: "snippet-block-head" }, el("span", { text: `${CLIENT_MAP[clientId]?.name || clientId} 导入与使用指引` })),
-          el("div", { style: { padding: "14px", fontSize: "13px", lineHeight: "1.6", color: "var(--ink-2)" } },
+          el("div", { style: { padding: "14px", fontSize: "13px", lineHeight: "1.65", color: "var(--ink-2)" } },
             el("p", { style: { margin: "0 0 8px" }, text: CLIENT_USAGE_GUIDES[clientId] || "复制对应片段粘贴到客户端配置中即可生效。" }),
-            el("p", { style: { margin: "0" }, text: "若需在不同客户端间一键互转，可前往顶部「实用工具 → 安装与扫码 / 订阅转换」。" })
+            item.m ? el("p", { style: { margin: "0 0 8px", color: "var(--warn)" }, text: "注意：该资源标注需要 MITM（HTTPS 解密），首次使用前请在客户端生成并信任根证书。" }) : null,
+            el("p", { style: { margin: "0" }, text: "电脑端浏览时可直接点击底部「手机扫码」，用 iPhone 相机扫码直装；如需跨端互转可前往「实用工具」。" })
           )
         );
       }
 
-      body.replaceChildren(
-        metaLine ? el("div", { style: { fontSize: "12px", color: "var(--ink-3)" }, text: metaLine }) : null,
-        item.d ? el("p", { style: { margin: "0" }, text: item.d }) : null,
+      body.replaceChildren(...[
+        el("div", { class: "detail-hero-row" },
+          heroIcon,
+          el("div", { class: "detail-hero-copy" },
+            el("h3", { class: "detail-hero-title", text: item.n }),
+            el("div", { class: "detail-meta-row" }, ...metaNodes),
+            el("div", { class: "res-badges", style: { flexWrap: "wrap", overflow: "visible" } }, ...detailBadges)
+          )
+        ),
+        item.d ? el("p", { class: "detail-full-desc", text: item.d }) : null,
         tabBar,
         content
-      );
+      ].filter(Boolean));
     };
 
     renderBody();
 
-    const scheme = buildInstallScheme(clientId, item, activeUrl);
-    foot.replaceChildren(
+    foot.replaceChildren(...[
       el("button", { type: "button", class: "btn", text: "手机扫码", onClick: () => openQrDialog(item.n, scheme || activeUrl, activeUrl) }),
-      scheme ? el("a", { class: "btn btn-primary", href: scheme, text: `导入 ${CLIENT_MAP[clientId]?.name || ""}` }) : null,
+      canFetch && !isBinary ? el("button", { type: "button", class: "btn", text: "全屏源码", onClick: () => { dlg.close(); openDrawerForItem(item); } }) : null,
+      el("button", { type: "button", class: "btn btn-copy", text: "复制直链", onClick: (e) => copyText(activeUrl, e.currentTarget, "已复制") }),
       item.repo ? el("a", { class: "btn", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", text: "上游仓库" }) : null,
-      el("a", { class: "btn", href: activeUrl, target: "_blank", rel: "noopener", text: "打开原始链接" })
-    );
+      scheme
+        ? el("a", { class: "btn btn-primary", href: scheme, text: `导入 ${CLIENT_MAP[clientId]?.name || ""}` })
+        : el("a", { class: "btn btn-primary", href: activeUrl, target: "_blank", rel: "noopener", text: "打开原始链接" })
+    ].filter(Boolean));
 
     dlg.showModal();
   }

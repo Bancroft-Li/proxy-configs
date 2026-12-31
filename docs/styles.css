@@ -430,7 +430,7 @@ html[data-theme-pref="system"] .theme-toggle .icon-system {
   display: block;
 }
 
-/* ==================== BRAND HERO (半城 · Bancroft Li) ==================== */
+/* ==================== BRAND HERO (Bancroft_Li) ==================== */
 .brand-hero {
   position: relative;
   border-radius: var(--radius-xl);
@@ -1083,6 +1083,18 @@ html[data-theme-pref="system"] .theme-toggle .icon-system {
   box-shadow: var(--shadow-md);
 }
 
+.res-card-clickable {
+  cursor: pointer;
+}
+
+.res-card-clickable:hover .res-title {
+  color: var(--accent);
+}
+
+.res-title-btn {
+  cursor: pointer;
+}
+
 .res-card-deferred {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 168px;
@@ -1309,6 +1321,12 @@ html[data-theme-pref="system"] .theme-toggle .icon-system {
   padding: 0 9px;
   font-size: 12px;
   border-radius: 8px;
+}
+
+.btn-icon-sm {
+  width: 28px;
+  padding: 0;
+  flex-shrink: 0;
 }
 
 .btn-lg {
@@ -2721,6 +2739,59 @@ dialog::backdrop {
   flex-wrap: wrap;
 }
 
+.detail-hero-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.detail-hero-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.detail-hero-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.detail-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.detail-meta-row .res-author-btn {
+  max-width: none;
+  white-space: normal;
+}
+
+.detail-full-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.62;
+  color: var(--ink-2);
+  word-break: break-word;
+}
+
+.detail-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .policy-bar {
   display: flex;
   flex-direction: column;
@@ -2981,9 +3052,8 @@ dialog::backdrop {
 }
 
 @media (max-width: 520px) {
-  .brand-sep,
   .brand-en {
-    display: none;
+    font-size: 13px;
   }
 }
 
