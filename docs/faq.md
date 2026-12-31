@@ -31,5 +31,5 @@ http-api-mcp = true
 如果仍无效，先把模块参数 `DRY` 设为 `1` 试跑检查日志，并确认 `EXCLUDE` 正则内没有出现 `&` 或 `=`。
 
 ## 7. 怎么跟进长期更新或反馈规则误杀？
-- **跟进更新**：远程模块在 Surge 中支持一键更新，重要变更会同步记录在 [CHANGELOG.md](../CHANGELOG.md)。
+- **跟进更新**：远程模块在 Surge 中支持一键更新，仓库持续维护最新规则与脚本。
 - **反馈问题**：遇到某个 App 接口误杀、域名分流异常或体检脚本报错时，欢迎提交 [Issue](https://github.com/Bancroft-Li/proxy-configs/issues) 并附上域名和预期策略（提交前请务必去掉个人订阅地址、IP 与密钥）。

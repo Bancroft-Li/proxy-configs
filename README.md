@@ -252,7 +252,6 @@ proxy-configs/
 ├── docs/                                # 架构说明 / 模块参数手册 / FAQ
 ├── assets/banner.svg                    # 项目头图
 ├── .github/                             # 自动 CI 校验与 Issue 模板
-├── CHANGELOG.md                         # 长期版本更新记录
 └── LICENSE                              # MIT 协议
 ```
 
@@ -263,6 +262,6 @@ proxy-configs/
 
 ## 📚 文档与致谢
 
-- 📐 [架构设计与分流逻辑（docs/architecture.md）](docs/architecture.md) · 🧩 [模块与参数参考手册（docs/modules.md）](docs/modules.md) · ❓ [常见问题 FAQ（docs/faq.md）](docs/faq.md) · 📝 [更新日志（CHANGELOG.md）](CHANGELOG.md)
+- 📐 [架构设计与分流逻辑（docs/architecture.md）](docs/architecture.md) · 🧩 [模块与参数参考手册（docs/modules.md）](docs/modules.md) · ❓ [常见问题 FAQ（docs/faq.md）](docs/faq.md)
 
 感谢社区各上游规则、图标与脚本原作者的持续维护（包括但不限于 `ruleset.skk.moe` / SukkaW、`blackmatrix7/ios_rule_script`、`Koolson/Qure`、`mickeu` 以及各模块节注中署名的作者们）。本项目以 **[MIT License](LICENSE)** 开源，仅用于网络分流学习、配置分享与合法合规的网络诊断。
