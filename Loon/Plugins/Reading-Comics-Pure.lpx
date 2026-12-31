@@ -1,0 +1,76 @@
+#!name=小说与漫画净化合集
+#!desc=基于 fmz200 2026-12-20 最新规则与 bilibiliManga.js 直链重构：番茄小说（已剔除 snssdk/pstatp 证书锁定冲突）、七猫小说、起点读书、哔哩哔哩漫画四合一净化。
+#!author=fmz200 / zirawell / Bancroft-Li 适配
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/DragonRead.png
+#!tag=综合,去广告
+#!loon_version=3.5.1(992)
+#!date=2026-12-24
+
+[Argument]
+bilimanhua_enable = switch, true, false, tag = 启用哔哩哔哩漫画脚本净化, desc = 开启后执行 bilibiliManga.js 净化首页/评论区/个人页
+
+[Rule]
+DOMAIN, ug-sinfonlinea.bytedance.com, REJECT
+DOMAIN, dig.bdurl.net, REJECT
+DOMAIN, activity-ag.awemeughun.com, REJECT
+DOMAIN, mcs.snssdk.com, REJECT
+DOMAIN, msync-im1-vip6-std.easemob.com, REJECT
+DOMAIN, apd-pcdnwxlogin.teg.tencent-cloud.net, REJECT
+DOMAIN, api.iegadp.qq.com, REJECT
+DOMAIN-SUFFIX, novelapp.ixigua.com, REJECT
+DOMAIN-SUFFIX, default.ixigua.com, REJECT
+DOMAIN-SUFFIX, byteorge.com, REJECT
+IP-CIDR, 49.71.37.101/32, REJECT, no-resolve
+IP-CIDR, 117.71.105.23/32, REJECT, no-resolve
+IP-CIDR, 218.94.207.205/32, REJECT, no-resolve
+IP-CIDR, 117.92.229.188/32, REJECT, no-resolve
+IP-CIDR, 101.36.166.16/32, REJECT, no-resolve
+IP-CIDR, 180.96.2.114/32, REJECT, no-resolve
+DOMAIN, cdn-new-ad.wtzw.com, REJECT
+DOMAIN, a-remad.qm989.com, REJECT
+DOMAIN, mobads.baidu.com, REJECT
+DOMAIN-SUFFIX,gdt.qq.com, REJECT
+DOMAIN, qzs.gdtimg.com, REJECT
+DOMAIN, mobads-pre-config.cdn.bcebos.com, REJECT
+DOMAIN, pgdt.ugdtimg.com, REJECT
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/.+\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk\/(get_ads|stats|settings)\//i then reject(404)
+request if ${url} ~= /^https?:\/\/.+\.pglstatp-toutiao\.com\/.+\/toutiao\.mp4/i then reject(404)
+request if ${url} ~= /^https?:\/\/.+\.pglstatp-toutiao\.com\/(obj|img)\/(ad-app-package|ad)\/.+/i then reject(404)
+request if ${url} ~= /^https?:\/\/.+\.pglstatp-toutiao\.com\/(obj|img)\/web\.business\.image\/.+/i then reject(404)
+request if ${url} ~= /^https?:\/\/.+\.pglstatp-toutiao\.com\/obj\/ad-pattern\/renderer/i then reject(404)
+request if ${url} ~= /^https?:\/\/open\.e\.kuaishou\.cn\/rest\/e\/v3\/open\/univ/i then reject(404)
+request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao-b\.com\/api\/ad\/union\/sdk\/get_ads/i then reject(404)
+request if ${url} ~= /^https?:\/\/api-access\.(pangolin-sdk-toutiao|pangolin-sdk-toutiao1)\.com\/api\/ad/i then reject(404)
+request if ${url} ~= /^https?:\/\/dsp\-x\.jd\.com\/adx\/sdk/i then reject(404)
+request if ${url} ~= /^https?:\/\/api\-cfg\.wtzw\.com\/v1\/(adv|reward|operation)/i then reject(404)
+request if ${url} ~= /^https?:\/\/p1\-lm\.adukwai\.com\/bs2\/adUnionVideo/i then reject(404)
+request if ${url} ~= /^https?:\/\/qidian\.qpic\.cn\/qidian_common/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/mage\.if\.qidian\.com\/Atom\.axd\/Api\/Client\/GetConfIOS/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/mage\.if\.qidian\.com\/argus\/api\/v\d\/client\/getsplashscreen/i then reject(404)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/client\/iosad/i then reject(404)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/bookshelf\/getad/i then reject(404)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v4\/client\/getsplashscreen\?/i then reject(404)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/adv/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/followsubscribe/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/bookshelf\/refresh/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v1\/bookshelf\/getTopOperation/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/magev6\.if\.qidian\.com\/argus\/api\/v2\/adv\/getadvlistbatch/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/i\d\.hdslb\.com\/bfs\/fawkes/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/i\d\.hdslb\.com\/bfs\/manga-static\/\w+\.(?>jpg|png)$/i then reject(200)
+request if ${url} ~= /^https?:\/\/i\d\.hdslb\.com\/bfs\/manga-static\/\w+\.(?>jpg|png)@1200w_1500h_1e_1c/i then reject(200)
+request if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/comic\.v\d\.Comic\/(?>Recommend|MoreRecommend|Flash|ListFlash|GetBubbles|GetActivityTab|GetCommonBanner|GetComicConfigPicList|SearchBanner|AppInit)/i then reject(200)
+request if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/comic\.v\d\.Shop\/GetShopItems/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/user\.v\d\.SeasonV\d\/GetSeasonInfo/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/user\.v\d\.Read\/ActInfo/i then reject(200)
+request if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/novel\.v\d\.Novel\/MoreRecommend/i then reject_dict(200)
+
+[Script]
+response if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/user\.v\d\.User\/UCenterConf/i then script("https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/bilibiliManga.js") with enable=${bilimanhua_enable}, tag="哔哩哔哩漫画", timeout=60, requires_body=true
+response if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/user\.v\d\.User\/GetInitInfo/i then script("https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/bilibiliManga.js") with enable=${bilimanhua_enable}, tag="哔哩哔哩漫画", timeout=60, requires_body=true
+response if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/comic\.v\d\.Home\/HomeFeed/i then script("https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/bilibiliManga.js") with enable=${bilimanhua_enable}, tag="哔哩哔哩漫画", timeout=60, requires_body=true
+response if ${url} ~= /^https?:\/\/manga\.bilibili\.com\/twirp\/comic\.v\d\.Comment\/Main/i then script("https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/bilibiliManga.js") with enable=${bilimanhua_enable}, tag="哔哩哔哩漫画", timeout=60, requires_body=true
+
+[MitM]
+hostname = *.pangolin-sdk-toutiao.com, *.pglstatp-toutiao.com, open.e.kuaishou.cn, api-access.pangolin-sdk-toutiao-b.com, api-access.pangolin-sdk-toutiao1.com, dsp-x.jd.com, api-cfg.wtzw.com, p1-lm.adukwai.com, qidian.qpic.cn, mage.if.qidian.com, magev6.if.qidian.com, manga.bilibili.com, i*.hdslb.com

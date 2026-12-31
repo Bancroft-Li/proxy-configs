@@ -6,12 +6,8 @@ labels: bug
 ---
 
 ## 环境信息
-- 客户端与版本（如 Surge iOS 6.x / Surge Mac 6.x）：
-- 使用的文件 / 模块：
-  - [ ] `Surge6-Pro.conf`
-  - [ ] `App-AdBlock-Bundle.sgmodule`（自用去广告（综合无冲突））
-  - [ ] `Node-Audit-Pro.sgmodule`（全能节点深度体检 Pro）
-  - [ ] `Kill-Active-MCP.sgmodule`（打断连接 MCP）
+- 客户端与版本（如 Surge 6 / Loon 3.5+ / Egern 2.22+ / Stash 5.1+ / QX / Shadowrocket / Clash / FlClash）：
+- 使用的文件 / 模块 / 插件（例如 `Surge/Surge.conf`、`Surge/Modules/AdBlock-Bundle.sgmodule`、`Loon/Loon.conf`、`Clash/FlClash-Win11.js` 等）：
 
 ## 问题描述
 请简要描述遇到了什么现象（如某个 App 接口报错、域名走错策略组、面板超时等）。

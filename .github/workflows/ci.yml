@@ -1,4 +1,4 @@
-name: Multi-Client Config & Script Check
+name: Config & Script Check
 
 on:
   push:
@@ -24,31 +24,30 @@ jobs:
       - name: Run privacy, encoding, URL, regex & dry-run check
         run: node .github/scripts/ci-check.mjs
 
-      - name: Check JS syntax (Surge / Loon / Clash iOS / FlClash Win11)
+      - name: Check JS syntax
         run: |
-          node --check surge/Script/node-audit-surge.js
-          node --check loon/Script/node-audit-loon.js
-          node --check clash/iOS/Clash-iOS-Override.js
-          node --check clash/Windows/FlClash-Win11-Override.js
+          node --check Surge/Scripts/node-audit.js
+          node --check Loon/Scripts/node-audit.js
+          node --check Clash/Clash-iOS.js
+          node --check Clash/FlClash-Win11.js
 
-      - name: Validate Egern YAML schema, regexes & policies
+      - name: Validate Egern & Stash YAML schemas
         run: |
           python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml
           python3 - <<'PY'
           import re, sys, yaml
 
-          with open("egern/Conf/Egern-Pro.yaml", "r", encoding="utf-8") as f:
-              doc = yaml.safe_load(f)
-
-          groups = doc.get("policy_groups") or []
-          defined = {"DIRECT", "REJECT", "REJECT-DROP", "REJECT-TINYGIF", "REJECT-NO-DROP"}
           errors = []
 
-          for g in groups:
+          # Egern
+          with open("Egern/Egern.yaml", "r", encoding="utf-8") as f:
+              eg = yaml.safe_load(f)
+          eg_groups = eg.get("policy_groups") or []
+          eg_defined = {"DIRECT", "REJECT", "REJECT-DROP", "REJECT-TINYGIF", "REJECT-NO-DROP"}
+          for g in eg_groups:
               _, cfg = next(iter(g.items()))
-              name = cfg.get("name")
-              if name:
-                  defined.add(name)
+              if cfg.get("name"):
+                  eg_defined.add(cfg["name"])
               flt = cfg.get("filter")
               if flt:
                   rx = flt[4:] if flt.startswith("(?i)") else flt
@@ -56,62 +55,42 @@ jobs:
                   try:
                       re.compile(rx, flags)
                   except Exception as exc:
-                      errors.append(f"Bad regex in {name}: {exc}")
-
-          for g in groups:
+                      errors.append(f"Egern bad regex in {cfg.get('name')}: {exc}")
+          for g in eg_groups:
               _, cfg = next(iter(g.items()))
               for p in cfg.get("policies") or []:
-                  if p not in defined:
-                      errors.append(f"Dangling group ref: {cfg.get('name')} -> {p}")
-
-          rules = doc.get("rules") or []
-          for idx, r in enumerate(rules, 1):
+                  if p not in eg_defined:
+                      errors.append(f"Egern dangling group ref: {cfg.get('name')} -> {p}")
+          eg_rules = eg.get("rules") or []
+          for idx, r in enumerate(eg_rules, 1):
               rtype, rcfg = next(iter(r.items()))
-              if isinstance(rcfg, dict):
-                  pol = rcfg.get("policy")
-                  if pol and pol not in defined:
-                      errors.append(f"Dangling rule #{idx} ({rtype}) -> {pol}")
+              if isinstance(rcfg, dict) and rcfg.get("policy") and rcfg["policy"] not in eg_defined:
+                  errors.append(f"Egern dangling rule #{idx} ({rtype}) -> {rcfg['policy']}")
 
-          if errors:
-              print("Egern validation failed:")
-              for e in errors:
-                  print(" -", e)
-              sys.exit(1)
-          print(f"Egern YAML valid ({len(groups)} groups, {len(rules)} rules)")
-          PY
-
-      - name: Validate Stash YAML schema, regexes & policies
-        run: |
-          python3 - <<'PY'
-          import re, sys, yaml
-
-          with open("stash/Conf/Stash-iOS.yaml", "r", encoding="utf-8") as f:
-              doc = yaml.safe_load(f)
-
-          groups = doc.get("proxy-groups") or []
-          providers = doc.get("proxy-providers") or {}
-          rproviders = doc.get("rule-providers") or {}
-          rules = doc.get("rules") or []
-          builtins = {"DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL"}
-          gnames = {g["name"] for g in groups if isinstance(g, dict) and g.get("name")}
-          errors = []
-
-          for g in groups:
+          # Stash
+          with open("Stash/Stash.yaml", "r", encoding="utf-8") as f:
+              st = yaml.safe_load(f)
+          st_groups = st.get("proxy-groups") or []
+          st_providers = st.get("proxy-providers") or {}
+          st_rproviders = st.get("rule-providers") or {}
+          st_rules = st.get("rules") or []
+          st_builtins = {"DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL"}
+          st_gnames = {g["name"] for g in st_groups if isinstance(g, dict) and g.get("name")}
+          for g in st_groups:
               name = g.get("name")
               for p in g.get("proxies") or []:
-                  if p not in gnames and p not in builtins:
-                      errors.append(f"Dangling group member: {name} -> {p}")
+                  if p not in st_gnames and p not in st_builtins:
+                      errors.append(f"Stash dangling group member: {name} -> {p}")
               for u in g.get("use") or []:
-                  if u not in providers:
-                      errors.append(f"Dangling proxy-provider: {name} -> {u}")
+                  if u not in st_providers:
+                      errors.append(f"Stash dangling proxy-provider: {name} -> {u}")
               for key in ("filter", "exclude-filter"):
                   if g.get(key):
                       try:
                           re.compile(g[key])
                       except Exception as exc:
-                          errors.append(f"Bad {key} in {name}: {exc}")
-
-          for idx, r in enumerate(rules, 1):
+                          errors.append(f"Stash bad {key} in {name}: {exc}")
+          for idx, r in enumerate(st_rules, 1):
               s = str(r).strip()
               if s.startswith("MATCH,"):
                   target = s.split(",")[1].strip()
@@ -119,19 +98,16 @@ jobs:
                   target = s.rsplit(",", 1)[1].strip()
               else:
                   parts = [x.strip() for x in s.split(",")]
-                  if parts[0].upper() == "RULE-SET" and parts[1] not in rproviders:
-                      errors.append(f"Dangling RULE-SET #{idx}: {parts[1]}")
+                  if parts[0].upper() == "RULE-SET" and parts[1] not in st_rproviders:
+                      errors.append(f"Stash dangling RULE-SET #{idx}: {parts[1]}")
                   target = parts[2] if len(parts) >= 3 else ""
-              if target and target not in gnames and target not in builtins:
-                  errors.append(f"Dangling rule #{idx} -> {target}")
+              if target and target not in st_gnames and target not in st_builtins:
+                  errors.append(f"Stash dangling rule #{idx} -> {target}")
 
           if errors:
-              print("Stash validation failed:")
               for e in errors:
                   print(" -", e)
               sys.exit(1)
-          print(f"Stash YAML valid ({len(groups)} groups, {len(rproviders)} rule-providers, {len(rules)} rules)")
+          print(f"Egern YAML valid ({len(eg_groups)} groups, {len(eg_rules)} rules)")
+          print(f"Stash YAML valid ({len(st_groups)} groups, {len(st_rproviders)} rule-providers, {len(st_rules)} rules)")
           PY
-
-      - name: Validate SVG banner XML
-        run: python3 -c "import xml.etree.ElementTree as ET; ET.parse('assets/banner.svg'); print('SVG XML valid')"

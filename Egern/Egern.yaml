@@ -1,0 +1,2393 @@
+# ============================================================================
+# Egern 配置 · iOS App Store 正式版 (2.22.0+)
+# 严格遵循官方文档规范: https://egernapp.com/zh-CN/docs/configuration/example
+# 最后更新: 2026-12-30
+#
+# 对齐 Surge 6 Pro / Loon 跨端分流架构：
+#   - 6 区 Smart / Manual / Fallback 三件套（HK / TW / JP / KR / US / SG + World）
+#   - AI / TikTok / Crypto 无港锁区，PayPal 美区锁区，Talkatone 美区锁区
+#   - 代理侧 block_quic: true / 直连保持 HTTP/3
+#   - 双阿里纯 IP DoQ 加密 DNS（0 引导解析、0 429 限流）+ 独立代理 DNS
+#   - 内网 → 业务放行 → 精确 AI/YouTube → 广告硬拦 → 远程规则集 → 国内域名
+#     → Google 通用表 → 国内 IP/GeoIP → Final
+#   - 不包含 100.64.0.0/10 排除规则，确保 Tailscale 组网开箱即用
+#
+# 导入前必做（3 步）：
+#   1. 将下方 policy_groups -> Subscription -> urls 中的
+#      REPLACE_WITH_SUBSCRIPTION_URL 替换为你的真实订阅链接
+#      （支持 Egern YAML / Surge / Clash 订阅格式，支持多订阅合并）。
+#   2. Tailscale 添加方式（官方未公开 Tailscale YAML 字段，勿手写 - tailscale:）：
+#      打开 Egern →「工具 → 代理 → + → Tailscale」→ 选网页登录（或 Auth Key）
+#      * 2.22.0 正式版避坑：暂不挂订阅策略组作前置代理（prev_hop 保持空/直连）；
+#        修改「接受入站」后手动重启一次 VPN；关闭「Wi-Fi 与蜂窝数据并用」。
+#      * Egern 会自动维护 Tailscale 节点并自动注入 Tailnet / MagicDNS 规则。
+#   3. 付费说明：基础代理（含 Tailscale）、MITM、抓包免费；
+#      但本配置使用的 DNS 流量控制、模块、重写与脚本功能需要 Egern Pro（$5.99 买断）。
+#
+# 注：截至 2.22.0 正式版（及 2.23.0 TF），Egern 暂未内置 MCP Server / HTTP API。
+# ============================================================================
+---
+
+# ---------- 全局基础设置 ----------
+ipv6: true
+http_port: 3080
+socks_port: 3090
+allow_external_connections: false
+vif_only: false
+# 全局关闭 block_quic，让 DIRECT 流量保留 HTTP/3；
+# 代理侧 QUIC 统一在 Subscription 与各代理策略组上设为 block_quic: true（等效 Surge block-quic = all-proxy）。
+block_quic: false
+# 策略切换时自动关闭旧连接，原生替代外挂的「打断连接-MCP」脚本。
+close_connections_on_policy_change: true
+hide_vpn_icon: false
+hijack_dns:
+  - "*"
+
+# ---------- 数据库与测速 ----------
+geoip_db_url: "https://testingcf.jsdelivr.net/gh/Loyalsoldier/geoip@release/Country.mmdb"
+asn_db_url: "https://testingcf.jsdelivr.net/gh/P3TERX/GeoLite.mmdb@download/GeoLite2-ASN.mmdb"
+proxy_latency_test_url: "http://cp.cloudflare.com/generate_204"
+direct_latency_test_url: "http://wifi.vivo.com.cn/generate_204"
+
+# ---------- 网络接管范围（对齐 Surge/Loon 默认行为） ----------
+compat_route: false
+include_all_networks: false
+include_apns: false
+include_cellular_services: false
+include_local_networks: false
+
+# ---------- 绕过隧道与 VIF 排除路由 ----------
+# 刻意不含 100.64.0.0/10 与 *.ts.net，确保 Egern 内置 Tailscale 组网流量正常接管。
+bypass_tunnel_proxy:
+  - "192.168.0.0/16"
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+  - "127.0.0.0/8"
+  - "169.254.0.0/16"
+  - "224.0.0.0/4"
+  - "192.0.0.0/24"
+  - "192.0.2.0/24"
+  - "192.88.99.0/24"
+  - "198.51.100.0/24"
+  - "203.0.113.0/24"
+  - "255.255.255.255/32"
+  - "localhost"
+  - "*.local"
+  - "*.lan"
+  - "*.home.arpa"
+  - "www.baidu.com"
+  - "yunbusiness.ccb.com"
+  - "wxh.wo.cn"
+  - "gate.lagou.com"
+  - "www.abchina.com.cn"
+  - "www.shanbay.com"
+  - "login-service.mobile-bank.psbc.com"
+  - "mobile-bank.psbc.com"
+  - "id6.me"
+  - "www.163.com"
+
+vif_excluded_routes:
+  - "10.0.0.0/8"
+  - "127.0.0.0/8"
+  - "169.254.0.0/16"
+  - "172.16.0.0/12"
+  - "192.0.0.0/24"
+  - "192.0.2.0/24"
+  - "192.88.99.0/24"
+  - "192.168.0.0/16"
+  - "198.51.100.0/24"
+  - "203.0.113.0/24"
+  - "224.0.0.0/4"
+  - "255.255.255.255/32"
+
+# ---------- 真实 IP 白名单（正向列表，不含 Surge 的 "-" 负向排除语法） ----------
+# 刻意不包含 Speedtest 域名，确保 :8080 原生测速连接仍可按 Fake IP 域名分流至 Speedtest 组。
+real_ip_domains:
+  - "localhost"
+  - "*.local"
+  - "*.lan"
+  - "*.direct"
+  - "*.home.arpa"
+  - "captive.apple.com"
+  - "msftconnecttest.com"
+  - "msftncsi.com"
+  - "*.msftconnecttest.com"
+  - "*.msftncsi.com"
+  - "detectportal.firefox.com"
+  - "push.apple.com"
+  - "*.push.apple.com"
+  - "apple-dns.net"
+  - "*.apple-dns.net"
+  - "facetime.apple.com"
+  - "*.facetime.apple.com"
+  - "icloud.com"
+  - "*.icloud.com"
+  - "icloud-content.com"
+  - "*.icloud-content.com"
+  - "msidentity.com"
+  - "*.msidentity.com"
+  - "srv.nintendo.net"
+  - "*.srv.nintendo.net"
+  - "stun.playstation.net"
+  - "*.stun.playstation.net"
+  - "xbox.*.microsoft.com"
+  - "xboxlive.com"
+  - "*.xboxlive.com"
+  - "battlenet.com.cn"
+  - "*.battlenet.com.cn"
+  - "battlenet.com"
+  - "*.battlenet.com"
+  - "blzstatic.cn"
+  - "*.blzstatic.cn"
+  - "battle.net"
+  - "*.battle.net"
+  - "stun.*"
+  - "*.stun.*"
+  - "turn.*"
+  - "*.turn.*"
+  - "localhost.qq.com"
+  - "localhost.weixin.qq.com"
+  - "localhost.*.qq.com"
+  - "localhost.*.weixin.qq.com"
+  - "*.mcdn.bilivideo.cn"
+  - "*.cmpassport.com"
+  - "id6.me"
+  - "open.e.189.cn"
+  - "*.wosms.cn"
+  - "easy-login.10099.com.cn"
+  - "*-update.xoyocdn.com"
+  - "time.apple.com"
+  - "time-ios.apple.com"
+  - "time-*.apple.com"
+  - "time.windows.com"
+  - "pool.ntp.org"
+  - "*.pool.ntp.org"
+  - "ntp.org.cn"
+  - "*.ntp.org.cn"
+  - "time.google.com"
+  - "time.nist.gov"
+  - "time.cloudflare.com"
+  - "time1.google.com"
+  - "time2.google.com"
+  - "time3.google.com"
+  - "time4.google.com"
+  - "time5.google.com"
+  - "time6.google.com"
+  - "time7.google.com"
+  - "dns.alidns.com"
+  - "doh.pub"
+
+# ---------- 默认添加入口 ----------
+default_subscription_group: Subscription
+default_proxy_group: Proxy
+
+# ---------- DNS（需要 Egern Pro） ----------
+# 主用纯 IP 双阿里 DoQ（无引导解析、无 HTTP 429 限流）；备用 domestic_doh（若 Wi-Fi 屏蔽 UDP/853 可切换）。
+# 不将 127.0.0.1 写入 block_ips，避免误伤 localhost.qq.com / localhost.weixin.qq.com。
+dns:
+  bootstrap:
+    - "223.5.5.5"
+    - "119.29.29.29"
+    - system
+  upstreams:
+    domestic_doq:
+      - "quic://223.5.5.5"
+      - "quic://223.6.6.6"
+    domestic_doh:
+      - "https://223.5.5.5/dns-query"
+      - "https://223.6.6.6/dns-query"
+      - "https://doh.360.cn/dns-query"
+  # 代理服务器域名解析强制直连，避免 DNS → 代理 → DNS 循环依赖。
+  proxy_nameservers:
+    - "quic://223.5.5.5"
+    - "quic://223.6.6.6"
+  forward:
+    - domain_suffix:
+        match: "apple.com"
+        value: domestic_doq
+    - domain_suffix:
+        match: "icloud.com"
+        value: domestic_doq
+    - domain_suffix:
+        match: "apple-cloudkit.com"
+        value: domestic_doq
+    - domain_suffix:
+        match: "icloud-content.com"
+        value: domestic_doq
+    - domain_suffix:
+        match: "apple-dns.net"
+        value: domestic_doq
+    - domain_suffix:
+        match: "cdn-apple.com"
+        value: domestic_doq
+    - domain_suffix:
+        match: "mzstatic.com"
+        value: domestic_doq
+    - domain_wildcard:
+        match: "*"
+        value: domestic_doq
+  skip_tls_verify: false
+
+# ---------- 代理节点（Tailscale 请在 App UI 中添加） ----------
+# 官方文档尚未公开 Tailscale 的 YAML 字段名，此处不手写 - tailscale: 避免导入校验失败。
+# 请在 Egern App 中前往「工具 → 代理 → + → Tailscale」添加并完成网页登录或填写 Auth Key：
+#   - 2.22.0 正式版请保持「前置代理」为空（直连出站），避免冷启动订阅未加载导致连接卡死；
+#   - 若开启「接受入站」，切换开关后请手动重启一次 VPN 使直通端口生效。
+# proxies: []
+
+# ---------- 策略组 ----------
+# 说明：Egern 2.22.0 正式版对带引号的 \b 存在已知匹配缺陷，所有正则统一使用 (?<![a-zA-Z]) / (?![a-zA-Z])。
+policy_groups:
+  # --- 订阅入口（隐藏） ---
+  - select:
+      name: Subscription
+      urls:
+        - "REPLACE_WITH_SUBSCRIPTION_URL"
+      update_interval: 86400
+      block_quic: true
+      hidden: true
+
+  # --- General ---
+  - select:
+      name: Proxy
+      policies:
+        - Smart Auto
+        - HK Auto
+        - HK Manual
+        - TW Auto
+        - TW Manual
+        - JP Auto
+        - JP Manual
+        - KR Auto
+        - KR Manual
+        - US Auto
+        - US Manual
+        - SG Auto
+        - SG Manual
+        - World Manual
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Proxy.png"
+
+  # 亚洲核心低延迟智能选优（HK / TW / JP / SG，排除 >=2.5x / 0~0.1x / HY2 / 直连 / 回国 / 测试 / 游戏 / 校园 / 公告行 / Tailnet）
+  - smart:
+      name: Smart Auto
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺日韩韓美新坡英德法俄澳印泰越马馬加荷意瑞土菲尼阿巴欧歐亚亞]))(?!.*(?:不可直连|不可直連|回国|回國|国内直连|国内节点|测试|实验|游戏|🎮|高倍率|校园|(?<![a-zA-Z])hy2(?![a-zA-Z])|hysteria|直连|直連|(?<![a-zA-Z\d.])(?:0(?:\.0\d*|\.10*)?|2\.[5-9]\d*|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?:\s*倍(?:率)?|[x×](?![a-zA-Z\d.])|\s+[x×](?![a-zA-Z\d.-]))|(?:倍率\s*[:：=]?\s*|(?<![a-zA-Z])[x×]\s*)(?:0(?:\.0\d*|\.10*)?|2\.[5-9]\d*|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?![\d.])|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:香港|🇭🇰|(?<!空)港(?![台臺日韩韓美新坡英德法俄澳印泰越马馬加荷意瑞土菲尼阿巴欧歐亚亞湾灣口区區])|hong\s*kong|(?<![a-zA-Z])(?:hk|hkg)(?![a-zA-Z])|台湾|台灣|臺灣|台北|台中|高雄|新北|彰化|新竹|桃园|台南|板桥|🇹🇼|taiwan|taipei|taibei|taichung|kaohsiung|banqiao|hinet|seednet|(?<![a-zA-Z])(?:tw|twn)(?![a-zA-Z])|日本|🇯🇵|川日|东京|東京|大阪|横滨|橫濱|名古屋|福冈|泉日|埼玉|樱花|櫻花|japan|tokyo|osaka|yokohama|nagoya|saitama|biglobe|docomo|ucom|softbank|(?<![a-zA-Z])(?:jp|jpn)(?![a-zA-Z])|新加坡|狮城|獅城|🇸🇬|singapore|(?<![a-zA-Z])(?:sg|sgp)(?![a-zA-Z]))'
+      priorities:
+        '家宽|优秀': 0.95
+        '\(2x\)': 1.08
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Auto.png"
+
+  - select:
+      name: Speedtest
+      policies:
+        - Proxy
+        - World Manual
+        - DIRECT
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png"
+
+  - select:
+      name: Fallback
+      policies:
+        - US Fallback
+        - JP Fallback
+        - HK Fallback
+        - TW Fallback
+        - KR Fallback
+        - SG Fallback
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bypass.png"
+
+  - select:
+      name: Final
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+        - World Manual
+        - DIRECT
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Final.png"
+
+  # 专用单节点检测组（不绑定任何分流规则）
+  - select:
+      name: IP Check
+      policies:
+        - HK Manual
+        - TW Manual
+        - JP Manual
+        - KR Manual
+        - US Manual
+        - SG Manual
+        - World Manual
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Lab.png"
+
+  # --- AI & 锁区（严禁包含香港节点） ---
+  - select:
+      name: ChatGPT
+      policies:
+        - JP Auto
+        - US Auto
+        - SG Auto
+        - KR Auto
+        - TW Auto
+        - JP Manual
+        - US Manual
+        - SG Manual
+        - KR Manual
+        - TW Manual
+        - Unlock Fallback
+        - REJECT
+      icon: "https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/ChatGPT.png"
+
+  - select:
+      name: Gemini
+      policies:
+        - JP Auto
+        - US Auto
+        - SG Auto
+        - KR Auto
+        - TW Auto
+        - JP Manual
+        - US Manual
+        - SG Manual
+        - KR Manual
+        - TW Manual
+        - Unlock Fallback
+        - REJECT
+      icon: "https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/lige47/gemini(1).png"
+
+  - select:
+      name: AI Tools
+      policies:
+        - JP Auto
+        - US Auto
+        - SG Auto
+        - KR Auto
+        - TW Auto
+        - JP Manual
+        - US Manual
+        - SG Manual
+        - KR Manual
+        - TW Manual
+        - Unlock Fallback
+        - REJECT
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bot.png"
+
+  - select:
+      name: Auth & Voice
+      policies:
+        - ChatGPT
+        - Unlock Fallback
+        - JP Auto
+        - US Auto
+        - SG Auto
+        - REJECT
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Siri.png"
+
+  - select:
+      name: TikTok
+      policies:
+        - US Auto
+        - JP Auto
+        - TW Auto
+        - KR Auto
+        - SG Auto
+        - US Manual
+        - JP Manual
+        - TW Manual
+        - KR Manual
+        - SG Manual
+        - Unlock Fallback
+        - REJECT
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png"
+
+  - select:
+      name: Talkatone
+      policies:
+        - US Auto
+        - US Manual
+        - US Fallback
+        - REJECT
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Cellular.png"
+
+  - select:
+      name: Unlock Fallback
+      policies:
+        - US Fallback
+        - JP Fallback
+        - TW Fallback
+        - KR Fallback
+        - SG Fallback
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Unlock.png"
+
+  # --- Media ---
+  - select:
+      name: YouTube
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png"
+
+  - select:
+      name: Streaming
+      policies:
+        - Proxy
+        - Fallback
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - US Auto
+        - SG Auto
+        - KR Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ForeignMedia.png"
+
+  - select:
+      name: PikPak
+      policies:
+        - JP Auto
+        - SG Auto
+        - HK Auto
+        - TW Auto
+        - US Auto
+        - KR Auto
+        - Smart Auto
+        - World Manual
+        - Proxy
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Download.png"
+
+  - select:
+      name: Telegram
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png"
+
+  - select:
+      name: WhatsApp
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/lige47/whatsapp(1).png"
+
+  - select:
+      name: Instagram
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Instagram.png"
+
+  - select:
+      name: Facebook
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+        - JP Manual
+        - US Manual
+        - SG Manual
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Facebook.png"
+
+  - select:
+      name: Twitter
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/X.png"
+
+  # --- Services ---
+  - select:
+      name: Google
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google_Search.png"
+
+  - select:
+      name: GitHub
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/GitHub.png"
+
+  - select:
+      name: Cloudflare
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Cloudflare.png"
+
+  - select:
+      name: Microsoft
+      policies:
+        - DIRECT
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png"
+
+  - select:
+      name: Apple
+      policies:
+        - DIRECT
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple_2.png"
+
+  - select:
+      name: Amazon
+      policies:
+        - Proxy
+        - US Manual
+        - US Auto
+        - JP Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Amazon.png"
+
+  - select:
+      name: Global
+      policies:
+        - Proxy
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/World_Map.png"
+
+  # 加密货币避开香港节点，防地区合规风控
+  - select:
+      name: Crypto
+      policies:
+        - TW Auto
+        - JP Auto
+        - SG Auto
+        - US Auto
+        - KR Auto
+        - TW Manual
+        - JP Manual
+        - SG Manual
+        - US Manual
+        - KR Manual
+        - Unlock Fallback
+        - REJECT
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Cryptocurrency_1.png"
+
+  # PayPal 美区账号锁死美区出口防风控（MITM 已排除）
+  - select:
+      name: PayPal
+      policies:
+        - US Auto
+        - US Manual
+        - US Fallback
+        - DIRECT
+        - Proxy
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/PayPal.png"
+
+  - select:
+      name: Steam
+      policies:
+        - Proxy
+        - DIRECT
+        - HK Auto
+        - TW Auto
+        - JP Auto
+        - KR Auto
+        - US Auto
+        - SG Auto
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Steam.png"
+
+  # --- 6 大地区节点组（Auto = smart, Manual = select, Fallback = fallback 且 REJECT 垫底） ---
+  # 香港
+  - smart:
+      name: HK Auto
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺日韩韓美新坡英德法俄澳印泰越马馬加荷意瑞土菲尼阿巴欧歐亚亞]))(?!.*(?:不可直连|不可直連|回国|回國|国内直连|国内节点|测试|实验|游戏|🎮|高倍率|校园|(?<![a-zA-Z])hy2(?![a-zA-Z])|hysteria|直连|直連|(?<![a-zA-Z\d.])(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?:\s*倍(?:率)?|[x×](?![a-zA-Z\d.])|\s+[x×](?![a-zA-Z\d.-]))|(?:倍率\s*[:：=]?\s*|(?<![a-zA-Z])[x×]\s*)(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?![\d.])|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:香港|🇭🇰|(?<!空)港(?![台臺日韩韓美新坡英德法俄澳印泰越马馬加荷意瑞土菲尼阿巴欧歐亚亞湾灣口区區])|hong\s*kong|(?<![a-zA-Z])(?:hk|hkg)(?![a-zA-Z]))'
+      priorities:
+        '家宽|优秀': 0.95
+        '\(2\.5x\)': 1.15
+        '\(2x\)': 1.08
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png"
+
+  - select:
+      name: HK Manual
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺日韩韓美新坡英德法俄澳印泰越马馬加荷意瑞土菲尼阿巴欧歐亚亞]))(?!.*(?:空港|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:香港|🇭🇰|(?<!空)港(?![台臺日韩韓美新坡英德法俄澳印泰越马馬加荷意瑞土菲尼阿巴欧歐亚亞湾灣口区區])|hong\s*kong|(?<![a-zA-Z])(?:hk|hkg)(?![a-zA-Z]))'
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png"
+
+  - fallback:
+      name: HK Fallback
+      policies:
+        - HK Auto
+        - REJECT
+      interval: 600
+      timeout: 5
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png"
+
+  # 台湾
+  - smart:
+      name: TW Auto
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港日|港[韩韓]|港美|港[新坡]))(?!.*(?:不可直连|不可直連|回国|回國|国内直连|国内节点|测试|实验|游戏|🎮|高倍率|校园|(?<![a-zA-Z])hy2(?![a-zA-Z])|hysteria|直连|直連|(?<![a-zA-Z\d.])(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?:\s*倍(?:率)?|[x×](?![a-zA-Z\d.])|\s+[x×](?![a-zA-Z\d.-]))|(?:倍率\s*[:：=]?\s*|(?<![a-zA-Z])[x×]\s*)(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?![\d.])|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:台湾|台灣|臺灣|台北|台中|高雄|新北|彰化|新竹|桃园|台南|板桥|港台|港臺|沪台|深台|广台|厦台|🇹🇼|taiwan|taipei|taibei|taichung|kaohsiung|banqiao|hinet|seednet|(?<![a-zA-Z])(?:tw|twn)(?![a-zA-Z]))'
+      priorities:
+        '家宽|优秀': 0.95
+        '\(2\.5x\)': 1.15
+        '\(2x\)': 1.08
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png"
+
+  - select:
+      name: TW Manual
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港日|港[韩韓]|港美|港[新坡]))(?!.*(?:剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:台湾|台灣|臺灣|台北|台中|高雄|新北|彰化|新竹|桃园|台南|板桥|港台|港臺|沪台|深台|广台|厦台|🇹🇼|taiwan|taipei|taibei|taichung|kaohsiung|banqiao|hinet|seednet|(?<![a-zA-Z])(?:tw|twn)(?![a-zA-Z]))'
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png"
+
+  - fallback:
+      name: TW Fallback
+      policies:
+        - TW Auto
+        - REJECT
+      interval: 600
+      timeout: 5
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png"
+
+  # 日本
+  - smart:
+      name: JP Auto
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺]|港[韩韓]|港美|港[新坡]))(?!.*(?:不可直连|不可直連|回国|回國|国内直连|国内节点|测试|实验|游戏|🎮|高倍率|校园|(?<![a-zA-Z])hy2(?![a-zA-Z])|hysteria|直连|直連|(?<![a-zA-Z\d.])(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?:\s*倍(?:率)?|[x×](?![a-zA-Z\d.])|\s+[x×](?![a-zA-Z\d.-]))|(?:倍率\s*[:：=]?\s*|(?<![a-zA-Z])[x×]\s*)(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?![\d.])|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:日本|🇯🇵|川日|东京|東京|大阪|横滨|橫濱|名古屋|福冈|泉日|埼玉|樱花|櫻花|沪日|深日|广日|京日|港日|japan|tokyo|osaka|yokohama|nagoya|saitama|biglobe|docomo|ucom|softbank|(?<![a-zA-Z])(?:jp|jpn)(?![a-zA-Z]))'
+      priorities:
+        '家宽|优秀': 0.95
+        '\(2\.5x\)': 1.15
+        '\(2x\)': 1.08
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png"
+
+  - select:
+      name: JP Manual
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺]|港[韩韓]|港美|港[新坡]))(?!.*(?:剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:日本|🇯🇵|川日|东京|東京|大阪|横滨|橫濱|名古屋|福冈|泉日|埼玉|樱花|櫻花|沪日|深日|广日|京日|港日|japan|tokyo|osaka|yokohama|nagoya|saitama|biglobe|docomo|ucom|softbank|(?<![a-zA-Z])(?:jp|jpn)(?![a-zA-Z]))'
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png"
+
+  - fallback:
+      name: JP Fallback
+      policies:
+        - JP Auto
+        - REJECT
+      interval: 600
+      timeout: 5
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png"
+
+  # 韩国
+  - smart:
+      name: KR Auto
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺]|港日|港美|港[新坡]))(?!.*(?:不可直连|不可直連|回国|回國|国内直连|国内节点|测试|实验|游戏|🎮|高倍率|校园|(?<![a-zA-Z])hy2(?![a-zA-Z])|hysteria|直连|直連|(?<![a-zA-Z\d.])(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?:\s*倍(?:率)?|[x×](?![a-zA-Z\d.])|\s+[x×](?![a-zA-Z\d.-]))|(?:倍率\s*[:：=]?\s*|(?<![a-zA-Z])[x×]\s*)(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?![\d.])|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:韩国|韓國|韩(?![剧劇漫影综綜流语語文])|韓(?![剧劇漫影综綜流语語文])|🇰🇷|首尔|首爾|釜山|春川|港韩|港韓|沪韩|深韩|京韩|鲁韩|south\s*korea|korea|seoul|busan|chuncheon|(?<![a-zA-Z])(?:kr|kor)(?![a-zA-Z]))'
+      priorities:
+        '家宽|优秀': 0.95
+        '\(2\.5x\)': 1.15
+        '\(2x\)': 1.08
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png"
+
+  - select:
+      name: KR Manual
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺]|港日|港美|港[新坡]))(?!.*(?:剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:韩国|韓國|韩(?![剧劇漫影综綜流语語文])|韓(?![剧劇漫影综綜流语語文])|🇰🇷|首尔|首爾|釜山|春川|港韩|港韓|沪韩|深韩|京韩|鲁韩|south\s*korea|korea|seoul|busan|chuncheon|(?<![a-zA-Z])(?:kr|kor)(?![a-zA-Z]))'
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png"
+
+  - fallback:
+      name: KR Fallback
+      policies:
+        - KR Auto
+        - REJECT
+      interval: 600
+      timeout: 5
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png"
+
+  # 美国
+  - smart:
+      name: US Auto
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*山[东東].*德州)(?!.*(?:港[台臺]|港日|港[韩韓]|港[新坡]))(?!.*(?:不可直连|不可直連|回国|回國|国内直连|国内节点|测试|实验|游戏|🎮|高倍率|校园|(?<![a-zA-Z])hy2(?![a-zA-Z])|hysteria|直连|直連|(?<![a-zA-Z\d.])(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?:\s*倍(?:率)?|[x×](?![a-zA-Z\d.])|\s+[x×](?![a-zA-Z\d.-]))|(?:倍率\s*[:：=]?\s*|(?<![a-zA-Z])[x×]\s*)(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?![\d.])|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:美国|美國|🇺🇸|波特兰|波特蘭|达拉斯|達拉斯|俄勒冈|凤凰城|鳳凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|洛杉磯|圣何塞|聖何塞|圣荷西|聖荷西|圣克拉拉|西雅图|西雅圖|芝加哥|纽约|紐約|亚特兰大|阿什本|弗吉尼亚|迈阿密|丹佛|港美|沪美|深美|广美|京美|united\s*states|america|los\s*angeles|san\s*jose|new\s*york|seattle|dallas|chicago|silicon|atlanta|ashburn|miami|denver|phoenix|portland|las\s*vegas|(?<![a-zA-Z])(?:us|usa)(?![a-zA-Z]))'
+      priorities:
+        '家宽|优秀': 0.95
+        '\(2\.5x\)': 1.15
+        '\(2x\)': 1.08
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png"
+
+  - select:
+      name: US Manual
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*山[东東].*德州)(?!.*(?:港[台臺]|港日|港[韩韓]|港[新坡]))(?!.*(?:剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:美国|美國|🇺🇸|波特兰|波特蘭|达拉斯|達拉斯|俄勒冈|凤凰城|鳳凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|洛杉磯|圣何塞|聖何塞|圣荷西|聖荷西|圣克拉拉|西雅图|西雅圖|芝加哥|纽约|紐約|亚特兰大|阿什本|弗吉尼亚|迈阿密|丹佛|港美|沪美|深美|广美|京美|united\s*states|america|los\s*angeles|san\s*jose|new\s*york|seattle|dallas|chicago|silicon|atlanta|ashburn|miami|denver|phoenix|portland|las\s*vegas|(?<![a-zA-Z])(?:us|usa)(?![a-zA-Z]))'
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png"
+
+  - fallback:
+      name: US Fallback
+      policies:
+        - US Auto
+        - REJECT
+      interval: 600
+      timeout: 5
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png"
+
+  # 新加坡
+  - smart:
+      name: SG Auto
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺]|港日|港[韩韓]|港美))(?!.*(?:不可直连|不可直連|回国|回國|国内直连|国内节点|测试|实验|游戏|🎮|高倍率|校园|(?<![a-zA-Z])hy2(?![a-zA-Z])|hysteria|直连|直連|(?<![a-zA-Z\d.])(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?:\s*倍(?:率)?|[x×](?![a-zA-Z\d.])|\s+[x×](?![a-zA-Z\d.-]))|(?:倍率\s*[:：=]?\s*|(?<![a-zA-Z])[x×]\s*)(?:0(?:\.0\d*|\.10*)?|[3-9](?:\.\d+)?|[1-9]\d+(?:\.\d+)?)(?![\d.])|剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:新加坡|狮城|獅城|🇸🇬|港[新坡]|广新|深新|沪新|京新|singapore|(?<![a-zA-Z])(?:sg|sgp)(?![a-zA-Z]))'
+      priorities:
+        '家宽|优秀': 0.95
+        '\(2\.5x\)': 1.15
+        '\(2x\)': 1.08
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png"
+
+  - select:
+      name: SG Manual
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:港[台臺]|港日|港[韩韓]|港美))(?!.*(?:剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z]))).*(?:新加坡|狮城|獅城|🇸🇬|港[新坡]|广新|深新|沪新|京新|singapore|(?<![a-zA-Z])(?:sg|sgp)(?![a-zA-Z]))'
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png"
+
+  - fallback:
+      name: SG Fallback
+      policies:
+        - SG Auto
+        - REJECT
+      interval: 600
+      timeout: 5
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png"
+
+  # 全球其余地区（自动排除 HK/TW/JP/KR/US/SG 与公告行、Tailnet）
+  - select:
+      name: World Manual
+      policies:
+        - Subscription
+      flatten: true
+      filter: '(?i)^(?!.*(?:Tailnet|Tailscale))(?!.*(?:剩[余餘]|流量|到期|過期|过期|重置|官网|官網|套餐|续费|續費|邀请|邀請|返利|通知|客服|网站|网址|获取|订阅|机场|下次|官址|备用网址|备用地址|备用域名|备用订阅|已用|联系|邮箱|工单|贩卖|倒卖|防失联|最新地址|发布地址|订阅地址|频道|頻道|教程|关注|更新于|更新时间|作者|加入|收藏|好友|群|traffic|expire|remaining|website|panel|channel|author|total|email|(?<![a-zA-Z])(?:USE|USED)(?![a-zA-Z])|\d{4}-\d{2}-\d{2}|\d+(?:\.\d+)?\s*(?:GB|TB|PB)(?![a-zA-Z])))(?!.*(?:香港|🇭🇰|(?<!空)港(?![台臺日韩韓美新坡英德法俄澳印泰越马馬加荷意瑞土菲尼阿巴欧歐亚亞湾灣口区區])|hong\s*kong|(?<![a-zA-Z])(?:hk|hkg)(?![a-zA-Z])|台湾|台灣|臺灣|台北|台中|高雄|新北|彰化|新竹|桃园|台南|板桥|🇹🇼|taiwan|taipei|taibei|taichung|kaohsiung|banqiao|hinet|seednet|(?<![a-zA-Z])(?:tw|twn)(?![a-zA-Z])|日本|🇯🇵|川日|东京|東京|大阪|横滨|橫濱|名古屋|福冈|泉日|埼玉|樱花|櫻花|japan|tokyo|osaka|yokohama|nagoya|saitama|biglobe|docomo|ucom|softbank|(?<![a-zA-Z])(?:jp|jpn)(?![a-zA-Z])|韩国|韓國|韩(?![剧劇漫影综綜流语語文])|韓(?![剧劇漫影综綜流语語文])|🇰🇷|首尔|首爾|釜山|春川|south\s*korea|korea|seoul|busan|chuncheon|(?<![a-zA-Z])(?:kr|kor)(?![a-zA-Z])|新加坡|狮城|獅城|🇸🇬|singapore|(?<![a-zA-Z])(?:sg|sgp)(?![a-zA-Z])|美国|美國|🇺🇸|波特兰|波特蘭|达拉斯|達拉斯|俄勒冈|凤凰城|鳳凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|洛杉磯|圣何塞|聖何塞|圣荷西|聖荷西|圣克拉拉|西雅图|西雅圖|芝加哥|纽约|紐約|亚特兰大|阿什本|弗吉尼亚|迈阿密|丹佛|united\s*states|america|los\s*angeles|san\s*jose|new\s*york|seattle|dallas|chicago|silicon|atlanta|ashburn|miami|denver|phoenix|portland|las\s*vegas|(?<![a-zA-Z])(?:us|usa)(?![a-zA-Z]))).+$'
+      block_quic: true
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Global.png"
+
+# ---------- 分流规则（自上而下首条命中生效） ----------
+rules:
+  # ===== 1. Tailscale 控制平面走代理（100.64.0.0/10 与 *.ts.net 由 Egern 原生自动接管） =====
+  - domain_suffix:
+      match: "tailscale.com"
+      policy: Proxy
+  - domain_suffix:
+      match: "tailscale.io"
+      policy: Proxy
+
+  # ===== 2. 局域网 / 保留地址（不含 100.64.0.0/10） =====
+  - domain_suffix:
+      match: "local"
+      policy: DIRECT
+  - domain_suffix:
+      match: "lan"
+      policy: DIRECT
+  - domain_suffix:
+      match: "home.arpa"
+      policy: DIRECT
+  - ip_cidr:
+      match: "192.168.0.0/16"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr:
+      match: "10.0.0.0/8"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr:
+      match: "172.16.0.0/12"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr:
+      match: "127.0.0.0/8"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr:
+      match: "169.254.0.0/16"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr:
+      match: "224.0.0.0/4"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr6:
+      match: "::1/128"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr6:
+      match: "fe80::/10"
+      policy: DIRECT
+      no_resolve: true
+  # 拦截切换客户端后残留在 App 缓存里的旧 IPv6 Fake-IP，避免卡死超时（必须排在 fc00::/7 之前）
+  - ip_cidr6:
+      match: "fdfe:dcba:9876::/48"
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - ip_cidr6:
+      match: "fd27:712::/32"
+      policy: REJECT-NO-DROP
+      no_resolve: true
+  - ip_cidr6:
+      match: "fc00::/7"
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr6:
+      match: "ff00::/8"
+      policy: DIRECT
+      no_resolve: true
+
+  # ===== 3. 时间同步（精准 UDP 123） =====
+  - and:
+      match:
+        - protocol:
+            match: udp
+        - dest_port:
+            match: "123"
+      policy: DIRECT
+
+  # ===== 4. 本地 Sub-Store 防冷启动死锁、连通性探测、DoH/DoQ、崩溃上报、纯 IPv6 国内业务 =====
+  - domain:
+      match: "sub.store"
+      policy: DIRECT
+  - domain:
+      match: "captive.apple.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "msftconnecttest.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "msftncsi.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "alidns.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "doh.pub"
+      policy: DIRECT
+  - domain_suffix:
+      match: "dns.qq.com"
+      policy: DIRECT
+  - domain:
+      match: "doh.360.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "crashlytics.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "whinbrook.com"
+      policy: DIRECT
+
+  # ===== 5. 易被广告集误杀的精准业务域名放行与海外平台国内独立域 =====
+  - domain:
+      match: "ynuf.alipay.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "sobot.com"
+      policy: DIRECT
+  - domain:
+      match: "m.suning.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "265.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "keyhub.zijieapi.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "sourcecdn.bytegecko.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "id6.me"
+      policy: DIRECT
+  - domain_suffix:
+      match: "cmpassport.com"
+      policy: DIRECT
+  - domain:
+      match: "open.e.189.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "wosms.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "baidustatic.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "juejin.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "juejin.im"
+      policy: DIRECT
+  - domain_suffix:
+      match: "shanghaidisneyresort.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "cloudflare-cn.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "cloudflarecn.net"
+      policy: DIRECT
+  - domain_suffix:
+      match: "cloudflarechina.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "cf-china.info"
+      policy: DIRECT
+  - domain_suffix:
+      match: "amazonaws.com.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "amazonaws.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "cloudfront-cn.net"
+      policy: DIRECT
+  - domain_suffix:
+      match: "cloudfront.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "amazon.cn"
+      policy: DIRECT
+  - domain_suffix:
+      match: "z.cn"
+      policy: DIRECT
+  # Steam 下载 CDN 直连，避免游戏下载消耗代理流量
+  - domain_suffix:
+      match: "steamcontent.com"
+      policy: DIRECT
+  - domain:
+      match: "steamcdn-a.akamaihd.net"
+      policy: DIRECT
+  - domain_suffix:
+      match: "steamserver.net"
+      policy: DIRECT
+  - domain_suffix:
+      match: "steamstatic.com"
+      policy: DIRECT
+  # 固定 GitHub 核心入口，避免被后续宽规则抢流
+  - domain:
+      match: "raw.githubusercontent.com"
+      policy: GitHub
+  - domain:
+      match: "api.github.com"
+      policy: GitHub
+
+  # ===== 6. 精确优先：Gemini / NotebookLM / Antigravity / Colab / YouTube（排在广告硬拦与 Google 宽规则之前） =====
+  # BotGuard 反滥用脚本，必须排在 doubleclick.net 整域 REJECT 之前
+  - domain:
+      match: "static.doubleclick.net"
+      policy: Gemini
+  - domain:
+      match: "alkalimakersuite-pa.clients6.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "upload.video.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "content-push.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "jnn-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "optimizationguide-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "proactivebackend-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "robinfrontend-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "geminiweb-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "appsgenaiserver-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "generativelanguage.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "generativelanguage.mtls.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "aiplatform.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "geller-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "notebooklm-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "notebooklm.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "labstailwind.pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "labstailwind-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "aisandbox-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "cloudaicompanion.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "cloudcode-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "daily-cloudcode-pa.googleapis.com"
+      policy: Gemini
+  - domain:
+      match: "daily-cloudcode-pa.sandbox.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "aicode.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "aida.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "antigravity-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "antigravity.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "antigravity-unleash.goog"
+      policy: Gemini
+  - domain_suffix:
+      match: "oauthaccountmanager.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "people-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "waa-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "signaler-pa.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "colab.googleusercontent.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "colab.research.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "developerprofiles-pa.googleapis.com"
+      policy: Gemini
+  - domain_wildcard:
+      match: "*colab*.google.com"
+      policy: Gemini
+  - domain_wildcard:
+      match: "*colab*.googleusercontent.com"
+      policy: Gemini
+  - domain_wildcard:
+      match: "*colab*.googleapis.com"
+      policy: Gemini
+  - domain_wildcard:
+      match: "*developerprofiles*.googleapis.com"
+      policy: Gemini
+  - domain_wildcard:
+      match: "*generativelanguage*.googleapis.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "gemini.googleusercontent.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "gemini.gstatic.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "makersuite.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "notebooklm.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "notebook.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "aistudio.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "gemini.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "bard.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "labs.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "flow.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "jules.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "opal.google.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "stitch.withgoogle.com"
+      policy: Gemini
+  - domain_suffix:
+      match: "ai.google.dev"
+      policy: Gemini
+  # Google 共享入口归位 Google
+  - domain_suffix:
+      match: "apis.google.com"
+      policy: Google
+  - domain_suffix:
+      match: "clients.google.com"
+      policy: Google
+  - domain_suffix:
+      match: "streetviewpixels-pa.googleapis.com"
+      policy: Google
+  - domain_suffix:
+      match: "content-autofill.googleapis.com"
+      policy: Google
+  # YouTube 专用 googleusercontent / googleapis 子域
+  - domain_suffix:
+      match: "yt3.googleusercontent.com"
+      policy: YouTube
+  - domain_suffix:
+      match: "youtubei.googleapis.com"
+      policy: YouTube
+  - domain_suffix:
+      match: "youtube.googleapis.com"
+      policy: YouTube
+  - domain_suffix:
+      match: "youtubeembeddedplayer.googleapis.com"
+      policy: YouTube
+  - domain_suffix:
+      match: "wide-youtube.l.google.com"
+      policy: YouTube
+  - domain_suffix:
+      match: "youtube-ui.l.google.com"
+      policy: YouTube
+
+  # ===== 7. 平台子域广告与统计硬拦（排在宽后缀业务规则之前防漏拦） =====
+  - domain_suffix:
+      match: "googleadservices.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "googlesyndication.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "googletagmanager.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "googletagservices.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "doubleclick.net"
+      policy: REJECT
+  - domain_suffix:
+      match: "adservice.google.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "amazon-adsystem.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "iadsdk.apple.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "iad.apple.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "api-adservices.apple.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "advertising.apple.com"
+      policy: REJECT
+  - domain:
+      match: "metrics.icloud.com"
+      policy: REJECT
+  - domain:
+      match: "metrics.apple.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ad.zijieapi.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pangolin-sdk-toutiao.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pangolin-sdk-toutiao-b.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pglstatp-toutiao.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ads.byteoversea.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "xlog-va.byteoversea.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "applog.musical.ly"
+      policy: REJECT
+  - domain_suffix:
+      match: "analytics.tiktok.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "analytics-sg.tiktok.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "log.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "mon.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "bds.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "extlog.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pangolin.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "gecko-pangle-lf.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "analytics.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "toblog.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "xlog.snssdk.com"
+      policy: REJECT
+  - domain:
+      match: "mcs.snssdk.com"
+      policy: REJECT
+  - domain:
+      match: "sdfp.snssdk.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ads.google.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pagead.google.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pagead.l.google.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pagead-tpc.l.google.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "mobileads.google.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "mail-ads.google.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "afd.l.google.com"
+      policy: REJECT
+  - domain:
+      match: "imasdk.googleapis.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ads.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ads.eu.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ads1.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ads2.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "adsyndication.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "mobileads.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "rads.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "rad.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "rmads.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "rmads.eu.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "popup.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ac2.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ac3.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "srtb.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "confiant.msn.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "ads.twitter.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "analytics.twitter.com"
+      policy: REJECT
+  - domain:
+      match: "pixel.facebook.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "mads.amazon.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "aax-us-iad.amazon.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "fls-na.amazon.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "adeventtracker.spotify.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pixel.spotify.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "pixel-static.spotify.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "analytics.spotify.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "nmtracking.netflix.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "presentationtracking.netflix.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "beacon.netflix.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "analytics.disneyplus.com"
+      policy: REJECT
+  - domain_suffix:
+      match: "sanalytics.disneyplus.com"
+      policy: REJECT
+
+  # ===== 8. 字节国内业务 API 直连（严格排在 snssdk 日志 REJECT 之后） =====
+  - domain_suffix:
+      match: "snssdk.com"
+      policy: DIRECT
+
+  # ===== 9. 防泄漏与出口检测站点 =====
+  - domain_suffix:
+      match: "browserleaks.com"
+      policy: Final
+  - domain_suffix:
+      match: "browserleaks.net"
+      policy: Final
+  - domain_suffix:
+      match: "browserleaks.org"
+      policy: Final
+  - domain:
+      match: "whoami.akamai.net"
+      policy: Final
+  - domain:
+      match: "whatismyip.akamai.com"
+      policy: Final
+  - domain_suffix:
+      match: "surfshark.com"
+      policy: Final
+  - domain_suffix:
+      match: "surfsharkdns.com"
+      policy: Final
+  - domain_suffix:
+      match: "dnsleaktest.com"
+      policy: Final
+  - domain_suffix:
+      match: "dnsleak.com"
+      policy: Final
+  - domain_suffix:
+      match: "ipleak.net"
+      policy: Final
+  - domain_suffix:
+      match: "perfect-privacy.com"
+      policy: Final
+  - domain_suffix:
+      match: "whoer.net"
+      policy: Final
+  - domain_suffix:
+      match: "pixelscan.net"
+      policy: Final
+  - domain_suffix:
+      match: "ping0.cc"
+      policy: Final
+  - domain_suffix:
+      match: "ipinfo.io"
+      policy: Final
+  - domain_suffix:
+      match: "ip.sb"
+      policy: Final
+  - domain_suffix:
+      match: "ifconfig.me"
+      policy: Final
+  - domain_suffix:
+      match: "ipapi.co"
+      policy: Final
+
+  # ===== 10. DigiCert OCSP、苹果推送 APNs、CDN 抢回与隐私中继 =====
+  - domain:
+      match: "ocsp.digicert.com"
+      policy: Proxy
+  - domain_suffix:
+      match: "push.apple.com"
+      policy: Apple
+  - domain_suffix:
+      match: "push-apple.com.akadns.net"
+      policy: Apple
+  - domain_suffix:
+      match: "apple.com.edgekey.net"
+      policy: Apple
+  - domain_wildcard:
+      match: "*.apple.com.edgekey.net.*"
+      policy: Apple
+  - domain_suffix:
+      match: "apple.com.akadns.net"
+      policy: Apple
+  - domain_suffix:
+      match: "itunes-apple.com.akadns.net"
+      policy: Apple
+  - domain_suffix:
+      match: "ls-apple.com.akadns.net"
+      policy: Apple
+  - domain_suffix:
+      match: "apple-support.akadns.net"
+      policy: Apple
+  - domain_suffix:
+      match: "apple.com.edgekey.net.globalredir.akadns.net"
+      policy: Apple
+  - domain_suffix:
+      match: "icloud.com.akadns.net"
+      policy: DIRECT
+  - domain_suffix:
+      match: "appldnld.apple.com.edgesuite.net"
+      policy: Apple
+  - domain_suffix:
+      match: "ls.apple.com.edgesuite.net"
+      policy: Apple
+  - domain:
+      match: "e16991.b.akamaiedge.net"
+      policy: Apple
+  - domain_suffix:
+      match: "gdmf.apple.com"
+      policy: Apple
+  - domain:
+      match: "mask.icloud.com"
+      policy: Apple
+  - domain:
+      match: "mask-h2.icloud.com"
+      policy: Apple
+  - domain:
+      match: "mask-api.icloud.com"
+      policy: Apple
+  - domain:
+      match: "probe.icloud.com"
+      policy: Apple
+  - domain:
+      match: "pong.icloud.com"
+      policy: Apple
+  - domain_suffix:
+      match: "apple-dns.net"
+      policy: Apple
+  - ip_cidr:
+      match: "17.249.0.0/16"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr:
+      match: "17.252.0.0/16"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr:
+      match: "17.57.144.0/22"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr:
+      match: "17.188.128.0/18"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr:
+      match: "17.188.20.0/23"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr6:
+      match: "2620:149:a44::/48"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr6:
+      match: "2403:300:a42::/48"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr6:
+      match: "2403:300:a51::/48"
+      policy: Apple
+      no_resolve: true
+  - ip_cidr6:
+      match: "2a01:b740:a42::/48"
+      policy: Apple
+      no_resolve: true
+
+  # ===== 11. 精准本地补充（Crypto / CapCut / Trae / ChatGPT / Auth & Voice / AI / PikPak / Talkatone / 通用） =====
+  - domain_suffix:
+      match: "aicoin.com"
+      policy: Crypto
+  - domain_suffix:
+      match: "phantom.com"
+      policy: Crypto
+  - domain_suffix:
+      match: "ledger.com"
+      policy: Crypto
+
+  - domain_suffix:
+      match: "capcut.com"
+      policy: Proxy
+  - domain_suffix:
+      match: "capcutapi.com"
+      policy: Proxy
+  - domain_suffix:
+      match: "capcutapi.us"
+      policy: Proxy
+  - domain_suffix:
+      match: "capcutstatic.com"
+      policy: Proxy
+  - domain_suffix:
+      match: "trae.ai"
+      policy: Proxy
+  - domain_suffix:
+      match: "marscode.com"
+      policy: Proxy
+  - domain:
+      match: "trae-api-sg.mchost.guru"
+      policy: Proxy
+
+  - domain:
+      match: "chat.openai.com.cdn.cloudflare.net"
+      policy: ChatGPT
+  - domain_wildcard:
+      match: "*openaicom*.blob.core.windows.net"
+      policy: ChatGPT
+  - domain_wildcard:
+      match: "*openaicom*.azurefd.net"
+      policy: ChatGPT
+  - domain_wildcard:
+      match: "*openai*.azureedge.net"
+      policy: ChatGPT
+  - domain:
+      match: "cdn.openaimerge.com"
+      policy: ChatGPT
+  - domain:
+      match: "o207216.ingest.sentry.io"
+      policy: ChatGPT
+  - domain:
+      match: "o33249.ingest.sentry.io"
+      policy: ChatGPT
+
+  - domain:
+      match: "cdn.workos.com"
+      policy: Auth & Voice
+  - domain:
+      match: "forwarder.workos.com"
+      policy: Auth & Voice
+  - domain:
+      match: "images.workoscdn.com"
+      policy: Auth & Voice
+  - domain:
+      match: "workos.imgix.net"
+      policy: Auth & Voice
+  - domain:
+      match: "setup.workos.com"
+      policy: Auth & Voice
+  - domain:
+      match: "ct.sendgrid.net"
+      policy: Auth & Voice
+  - domain_suffix:
+      match: "intercomcdn.com"
+      policy: Auth & Voice
+  - domain_suffix:
+      match: "intercom.io"
+      policy: Auth & Voice
+  - domain:
+      match: "rum.browser-intake-datadoghq.com"
+      policy: Auth & Voice
+  - domain:
+      match: "browser-intake-datadoghq.com"
+      policy: Auth & Voice
+  - domain:
+      match: "challenges.cloudflare.com"
+      policy: Auth & Voice
+  - domain_suffix:
+      match: "livekit.cloud"
+      policy: Auth & Voice
+  - domain_suffix:
+      match: "featuregates.org"
+      policy: Auth & Voice
+  - domain_suffix:
+      match: "statsigapi.net"
+      policy: Auth & Voice
+  - domain:
+      match: "api.statsig.com"
+      policy: Auth & Voice
+
+  - domain_suffix:
+      match: "anthropic.io"
+      policy: AI Tools
+  - domain_suffix:
+      match: "claudeusercontent.com.cdn.cloudflare.net"
+      policy: AI Tools
+  - domain_suffix:
+      match: "ai.meta.com"
+      policy: AI Tools
+  - domain_suffix:
+      match: "metaaivm.com"
+      policy: AI Tools
+  - domain_suffix:
+      match: "muse.ai"
+      policy: AI Tools
+  - domain_suffix:
+      match: "museai.com"
+      policy: AI Tools
+  - domain_suffix:
+      match: "metaaiusercontent.com"
+      policy: AI Tools
+  - domain:
+      match: "meta-ohttp-config-prod.fastly-edge.com"
+      policy: AI Tools
+  - domain:
+      match: "meta-ohttp-relay-prod.fastly-edge.com"
+      policy: AI Tools
+  - domain_suffix:
+      match: "copilot.microsoft.com"
+      policy: AI Tools
+  - domain_suffix:
+      match: "copilot.cloud.microsoft"
+      policy: AI Tools
+  - domain_suffix:
+      match: "m365.cloud.microsoft"
+      policy: AI Tools
+  - domain:
+      match: "sydney.bing.com"
+      policy: AI Tools
+  - domain_suffix:
+      match: "edgeservices.bing.com"
+      policy: AI Tools
+  - domain:
+      match: "r.bing.com"
+      policy: AI Tools
+  - domain:
+      match: "services.bingapis.com"
+      policy: AI Tools
+  - domain:
+      match: "gateway.bingviz.microsoft.net"
+      policy: AI Tools
+  - domain:
+      match: "gateway.bingviz.microsoftapp.net"
+      policy: AI Tools
+  - domain_suffix:
+      match: "api.microsoftapp.net"
+      policy: AI Tools
+  - domain_suffix:
+      match: "bing-shopping.microsoft-falcon.io"
+      policy: AI Tools
+  - domain_suffix:
+      match: "githubcopilot.com"
+      policy: AI Tools
+  - domain_suffix:
+      match: "copilot-proxy.githubusercontent.com"
+      policy: AI Tools
+
+  # PikPak（排在国内直连前，防迅雷 CDN 落入国内 IP 段）
+  - domain_suffix:
+      match: "pikpak.com"
+      policy: PikPak
+  - domain:
+      match: "config.pikpak.io"
+      policy: PikPak
+  - domain:
+      match: "dl.pikpak.io"
+      policy: PikPak
+  - domain:
+      match: "dl.pikpak.site"
+      policy: PikPak
+  - domain_suffix:
+      match: "hub5pn.wap.sandai.net"
+      policy: PikPak
+  - domain_suffix:
+      match: "hub5pnc.sandai.net"
+      policy: PikPak
+
+  # Talkatone
+  - domain:
+      match: "ip-api.com"
+      policy: Talkatone
+  - domain_suffix:
+      match: "talkatone.com"
+      policy: Talkatone
+  - domain_suffix:
+      match: "tktn.be"
+      policy: Talkatone
+  - domain_suffix:
+      match: "tktn.at"
+      policy: Talkatone
+  - domain_suffix:
+      match: "agkn.com"
+      policy: Talkatone
+  - ip_cidr:
+      match: "50.117.27.0/24"
+      policy: Talkatone
+      no_resolve: true
+  - ip_cidr:
+      match: "63.251.124.0/24"
+      policy: Talkatone
+      no_resolve: true
+  - ip_cidr:
+      match: "69.46.75.0/24"
+      policy: Talkatone
+      no_resolve: true
+  - ip_cidr:
+      match: "205.164.56.0/24"
+      policy: Talkatone
+      no_resolve: true
+
+  # 流媒体 / 社交 / 支付 / 登录 / 统计精准补充
+  - domain_wildcard:
+      match: "*-spotify-com.akamaized.net"
+      policy: Streaming
+  - domain_suffix:
+      match: "spotifynewsroom.jp"
+      policy: Streaming
+  - ip_cidr:
+      match: "104.154.127.126/32"
+      policy: Streaming
+      no_resolve: true
+  - domain_suffix:
+      match: "goog"
+      policy: Google
+  - domain:
+      match: "graph.facebook.com"
+      policy: Facebook
+  - domain_suffix:
+      match: "nagram.app"
+      policy: Telegram
+  - domain_suffix:
+      match: "swiftgram.app"
+      policy: Telegram
+  - domain_suffix:
+      match: "iturrit.com"
+      policy: Telegram
+  - domain_suffix:
+      match: "imem.app"
+      policy: Telegram
+  - domain_suffix:
+      match: "nicegram.app"
+      policy: Telegram
+  - domain_suffix:
+      match: "nicegram.cloud"
+      policy: Telegram
+  - domain_suffix:
+      match: "intentchat.app"
+      policy: Telegram
+  - domain_suffix:
+      match: "line.naver.jp"
+      policy: Global
+  - domain_suffix:
+      match: "line-website.com"
+      policy: Global
+  - domain_suffix:
+      match: "lineblog.me"
+      policy: Global
+  - domain_suffix:
+      match: "linetoday.com"
+      policy: Global
+  - domain_suffix:
+      match: "stripe.com"
+      policy: Proxy
+  - domain_suffix:
+      match: "auth0.com"
+      policy: Proxy
+  - domain_suffix:
+      match: "sentry.io"
+      policy: Final
+  - domain_suffix:
+      match: "segment.io"
+      policy: Final
+  - domain_suffix:
+      match: "algolia.net"
+      policy: Final
+  - domain:
+      match: "bsbsb.top"
+      policy: Proxy
+  - domain:
+      match: "www.bing.com"
+      policy: Microsoft
+  - domain:
+      match: "bing.com"
+      policy: Microsoft
+
+  # ===== 12. 远程规则集（全部已实测 HTTP 200；Egern 原生 YAML + 兼容 Surge 规则集） =====
+  # --- 广告 / 隐私（SukkaW 分层拦截 + 217heidai Loon Lite 每 8 小时更新 + AWAvenue 国产 App 广告补充） ---
+  - rule_set:
+      name: RejectNoDrop
+      match: "https://ruleset.skk.moe/List/non_ip/reject-no-drop.conf"
+      policy: REJECT-NO-DROP
+      update_interval: 86400
+  - rule_set:
+      name: RejectDrop
+      match: "https://ruleset.skk.moe/List/non_ip/reject-drop.conf"
+      policy: REJECT-DROP
+      update_interval: 86400
+  - rule_set:
+      name: RejectDomainSet
+      match: "https://ruleset.skk.moe/List/domainset/reject.conf"
+      policy: REJECT
+      update_interval: 86400
+  - rule_set:
+      name: RejectNonIP
+      match: "https://ruleset.skk.moe/List/non_ip/reject.conf"
+      policy: REJECT
+      update_interval: 86400
+  - rule_set:
+      name: AdBlockLite
+      match: "https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockloonlite.list"
+      policy: REJECT
+      update_interval: 86400
+  - rule_set:
+      name: AWAvenue
+      match: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list"
+      policy: REJECT
+      update_interval: 86400
+
+  # --- 测速（排在 Netflix 之前，确保 fast.com 与 speedtest.net 走 Speedtest） ---
+  - rule_set:
+      name: Speedtest
+      match: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Speedtest/Speedtest.list"
+      policy: Speedtest
+      update_interval: 86400
+
+  # --- 流媒体与网盘单站（MultiClientProxyCore 原生 Egern YAML） ---
+  - rule_set:
+      name: YouTube
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/YouTube.yaml"
+      policy: YouTube
+      update_interval: 86400
+  - rule_set:
+      name: Netflix
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Netflix.yaml"
+      policy: Streaming
+      update_interval: 86400
+  - rule_set:
+      name: Disney
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Disney.yaml"
+      policy: Streaming
+      update_interval: 86400
+  - rule_set:
+      name: Spotify
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Spotify.yaml"
+      policy: Streaming
+      update_interval: 86400
+  - rule_set:
+      name: AmazonPrimeVideo
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/AmazonPrimeVideo.yaml"
+      policy: Streaming
+      update_interval: 86400
+  - rule_set:
+      name: Emby
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Emby.yaml"
+      policy: Streaming
+      update_interval: 86400
+  - rule_set:
+      name: TikTok
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/TikTok.yaml"
+      policy: TikTok
+      update_interval: 86400
+  - rule_set:
+      name: Twitch
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Twitch.yaml"
+      policy: Streaming
+      update_interval: 86400
+  - rule_set:
+      name: Bahamut
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Bahamut.yaml"
+      policy: Streaming
+      update_interval: 86400
+  - rule_set:
+      name: PikPak
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/PikPak.yaml"
+      policy: PikPak
+      update_interval: 86400
+
+  # --- AI 专项（排在 Google / Microsoft 之前防抢流） ---
+  - rule_set:
+      name: Gemini
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Gemini.yaml"
+      policy: Gemini
+      update_interval: 86400
+  - rule_set:
+      name: OpenAI
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/OpenAI.yaml"
+      policy: ChatGPT
+      update_interval: 86400
+  - rule_set:
+      name: Anthropic
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Anthropic.yaml"
+      policy: AI Tools
+      update_interval: 86400
+  - rule_set:
+      name: Grok
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Grok.yaml"
+      policy: AI Tools
+      update_interval: 86400
+  - rule_set:
+      name: Cursor
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Cursor.yaml"
+      policy: AI Tools
+      update_interval: 86400
+  - rule_set:
+      name: HuggingFace
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/HuggingFace.yaml"
+      policy: AI Tools
+      update_interval: 86400
+  - rule_set:
+      name: Perplexity
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Perplexity.yaml"
+      policy: AI Tools
+      update_interval: 86400
+  - rule_set:
+      name: Windsurf
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Windsurf.yaml"
+      policy: AI Tools
+      update_interval: 86400
+  - rule_set:
+      name: AIGC
+      match: "https://ruleset.skk.moe/List/non_ip/ai.conf"
+      policy: AI Tools
+      update_interval: 86400
+
+  # --- 加密货币、支付与游戏平台 ---
+  - rule_set:
+      name: Crypto
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Cryptocurrency.yaml"
+      policy: Crypto
+      update_interval: 86400
+  - rule_set:
+      name: PayPal
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/PayPal.yaml"
+      policy: PayPal
+      update_interval: 86400
+  - rule_set:
+      name: SteamCN
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/SteamCN.yaml"
+      policy: DIRECT
+      update_interval: 86400
+  - rule_set:
+      name: Steam
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Steam.yaml"
+      policy: Steam
+      update_interval: 86400
+
+  # --- 平台服务 ---
+  - rule_set:
+      name: iCloud
+      match: "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/icloud.txt"
+      policy: DIRECT
+      update_interval: 86400
+  - rule_set:
+      name: Microsoft
+      match: "https://ruleset.skk.moe/List/non_ip/microsoft.conf"
+      policy: Microsoft
+      update_interval: 86400
+  - rule_set:
+      name: MicrosoftCDN
+      match: "https://ruleset.skk.moe/List/non_ip/microsoft_cdn.conf"
+      policy: Microsoft
+      update_interval: 86400
+  - rule_set:
+      name: OneDrive
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/OneDrive.yaml"
+      policy: Microsoft
+      update_interval: 86400
+  - rule_set:
+      name: Apple
+      match: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Apple/Apple_All_No_Resolve.list"
+      policy: Apple
+      update_interval: 86400
+
+  # --- 社交 / 开发 / 云（Instagram/Threads/WhatsApp 排在 Facebook 前；GitHub 排在 Amazon 前防 S3 抢流） ---
+  - rule_set:
+      name: Telegram
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Telegram.yaml"
+      policy: Telegram
+      update_interval: 86400
+  - rule_set:
+      name: Instagram
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Instagram.yaml"
+      policy: Instagram
+      update_interval: 86400
+  - rule_set:
+      name: Threads
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Threads.yaml"
+      policy: Instagram
+      update_interval: 86400
+  - rule_set:
+      name: WhatsApp
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Whatsapp.yaml"
+      policy: WhatsApp
+      update_interval: 86400
+  - rule_set:
+      name: Facebook
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Facebook.yaml"
+      policy: Facebook
+      update_interval: 86400
+  - rule_set:
+      name: Twitter
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Twitter.yaml"
+      policy: Twitter
+      update_interval: 86400
+  - rule_set:
+      name: Discord
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Discord.yaml"
+      policy: Global
+      update_interval: 86400
+  - rule_set:
+      name: Reddit
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Reddit.yaml"
+      policy: Global
+      update_interval: 86400
+  - rule_set:
+      name: Line
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Line.yaml"
+      policy: Global
+      update_interval: 86400
+  - rule_set:
+      name: Pixiv
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Pixiv.yaml"
+      policy: Global
+      update_interval: 86400
+  - rule_set:
+      name: LinkedIn
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/LinkedIn.yaml"
+      policy: Global
+      update_interval: 86400
+  - rule_set:
+      name: Wikipedia
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Wikipedia.yaml"
+      policy: Global
+      update_interval: 86400
+  - rule_set:
+      name: GitHub
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/GitHub.yaml"
+      policy: GitHub
+      update_interval: 86400
+  - rule_set:
+      name: Cloudflare
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Cloudflare.yaml"
+      policy: Cloudflare
+      update_interval: 86400
+  - rule_set:
+      name: Amazon
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/Amazon.yaml"
+      policy: Amazon
+      update_interval: 86400
+
+  # --- 国际流媒体总表兜底 ---
+  - rule_set:
+      name: GlobalMedia
+      match: "https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Egern/GlobalMedia.yaml"
+      policy: Streaming
+      update_interval: 86400
+
+  # --- 国内直连域名 → Google 通用表 → 国内 IP / GeoIP 兜底 ---
+  - rule_set:
+      name: ChinaDirectLoyalsoldier
+      match: "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/direct.txt"
+      policy: DIRECT
+      update_interval: 86400
+  - rule_set:
+      name: ChinaDirect
+      match: "https://ruleset.skk.moe/List/non_ip/direct.conf"
+      policy: DIRECT
+      update_interval: 86400
+  - rule_set:
+      name: ChinaDomestic
+      match: "https://ruleset.skk.moe/List/non_ip/domestic.conf"
+      policy: DIRECT
+      update_interval: 86400
+  - domain_suffix:
+      match: "weixin.qq.com"
+      policy: DIRECT
+  - domain_suffix:
+      match: "wechat.com"
+      policy: DIRECT
+  # Google 通用表放国内域名表之后（防宽词误抢国内），排在 IP/GeoIP 之前（防提前触发 DNS 解析）
+  - rule_set:
+      name: Google
+      match: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Google/Google.list"
+      policy: Google
+      update_interval: 86400
+  - rule_set:
+      name: ChinaIP
+      match: "https://ruleset.skk.moe/List/ip/china_ip.conf"
+      policy: DIRECT
+      update_interval: 86400
+  - rule_set:
+      name: ChinaIPv6
+      match: "https://ruleset.skk.moe/List/ip/china_ip_ipv6.conf"
+      policy: DIRECT
+      update_interval: 86400
+  - geoip:
+      match: CN
+      policy: DIRECT
+
+  # ===== 13. 最终兜底 =====
+  - default:
+      policy: Final
+
+# ---------- MITM（主配置仅保留负向排除，不主动解密任何域名） ----------
+# 注意：Egern excludes 中直接写域名/通配符，不加 Surge 的 "-" 前缀。
+# 后续在 App 中生成并信任根证书后，再按需启用具体模块。
+mitm:
+  ca_p12: ""
+  ca_passphrase: ""
+  hostnames:
+    includes: []
+    excludes:
+      # 字节系与抖音
+      - "keyhub.zijieapi.com"
+      - "*.keyhub.zijieapi.com"
+      - "tnc*.zijieapi.com"
+      - "lf-cdn-tos.bytescm.com"
+      - "snssdk.com"
+      - "*.snssdk.com"
+      - "amemv.com"
+      - "*.amemv.com"
+      # Tailscale 与 Let's Encrypt
+      - "tailscale.com"
+      - "*.tailscale.com"
+      - "*.ts.net"
+      - "*.letsencrypt.org"
+      # Apple / iCloud 敏感与系统证书锁定接口
+      - "gateway.icloud.com"
+      - "gateway.icloud.com.cn"
+      - "weather-data.apple.com"
+      - "buy.itunes.apple.com"
+      - "appleid.apple.com"
+      - "idmsa.apple.com"
+      - "gsa.apple.com"
+      - "itunes.apple.com"
+      - "testflight.apple.com"
+      # Google / AI / Gemini / Antigravity（不排除 *.googleapis.com，保留 youtubei.googleapis.com 给 YouTube 去广告模块）
+      - "google.com"
+      - "*.google.com"
+      - "googleusercontent.com"
+      - "*.googleusercontent.com"
+      - "gstatic.com"
+      - "*.gstatic.com"
+      - "chatgpt.com"
+      - "*.chatgpt.com"
+      - "openai.com"
+      - "*.openai.com"
+      - "*.oaistatic.com"
+      - "*.oaiusercontent.com"
+      - "sora.com"
+      - "*.sora.com"
+      - "claude.ai"
+      - "*.claude.ai"
+      - "claude.com"
+      - "*.claude.com"
+      - "anthropic.com"
+      - "*.anthropic.com"
+      - "*.claudeusercontent.com"
+      - "grok.com"
+      - "*.grok.com"
+      - "x.ai"
+      - "*.x.ai"
+      - "content-push.googleapis.com"
+      - "generativelanguage.googleapis.com"
+      - "aiplatform.googleapis.com"
+      - "cloudaicompanion.googleapis.com"
+      - "cloudcode-pa.googleapis.com"
+      - "daily-cloudcode-pa.googleapis.com"
+      - "aicode.googleapis.com"
+      - "antigravity.googleapis.com"
+      - "notebooklm.googleapis.com"
+      - "notebooklm-pa.googleapis.com"
+      - "aisandbox-pa.googleapis.com"
+      - "labstailwind.pa.googleapis.com"
+      - "labstailwind-pa.googleapis.com"
+      - "geminiweb-pa.googleapis.com"
+      - "jnn-pa.googleapis.com"
+      - "signaler-pa.googleapis.com"
+      - "oauthaccountmanager.googleapis.com"
+      - "people-pa.googleapis.com"
+      - "waa-pa.googleapis.com"
+      - "appsgenaiserver-pa.googleapis.com"
+      - "geller-pa.googleapis.com"
+      - "robinfrontend-pa.googleapis.com"
+      - "proactivebackend-pa.googleapis.com"
+      - "optimizationguide-pa.googleapis.com"
+      - "streetviewpixels-pa.googleapis.com"
+      - "content-autofill.googleapis.com"
+      - "aida.googleapis.com"
+      - "antigravity-pa.googleapis.com"
+      - "static.doubleclick.net"
+      - "gemini.google"
+      - "*.gemini.google"
+      - "deepmind.google"
+      - "*.deepmind.google"
+      - "ai.google.dev"
+      - "*.ai.google.dev"
+      - "antigravity-unleash.goog"
+      - "*.antigravity-unleash.goog"
+      - "developerprofiles-pa.googleapis.com"
+      # 支付、银行与 DRM
+      - "paypal.com"
+      - "*.paypal.com"
+      - "paypalobjects.com"
+      - "*.paypalobjects.com"
+      - "*.alipay.com"
+      - "*.alipayobjects.com"
+      - "pay.weixin.qq.com"
+      - "mbasecc.bas.cmbchina.com"
+      - "*.icbc.com.cn"
+      - "*.ccb.com"
+      - "*.abchina.com.cn"
+      - "*.bankcomm.cn"
+      - "*.boc.cn"
+      - "*.psbc.com"
+      - "*.spdb.com.cn"
+      - "*.ecitic.com"
+      - "fairplay.l.qq.com"
+
+# ---------- 模块（需要 Egern Pro；可直接导入 Surge .sgmodule 与 Loon .lpx 插件） ----------
+modules: []
+  # 示例（取消注释即可启用）：
+  # - name: "自用去广告（综合无冲突）"
+  #   url: "https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Surge/Modules/AdBlock-Bundle.sgmodule"
+  #   update_interval: 86400
+  #   enabled: true
+  # - name: "Sub-Store"
+  #   url: "https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Surge.sgmodule"
+  #   update_interval: 86400
+  #   enabled: true
+  # - name: "Script-Hub"
+  #   url: "https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.loon.plugin"
+  #   update_interval: 86400
+  #   enabled: true
+  # - name: "BoxJs"
+  #   url: "https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.loon.plugin"
+  #   update_interval: 86400
+  #   enabled: true

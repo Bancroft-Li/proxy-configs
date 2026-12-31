@@ -9,8 +9,8 @@ const rootDir =
     : path.resolve(process.cwd());
 
 const RAW_BASE = "https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main";
-const EXPECTED_RAW_SURGE_AUDIT = `${RAW_BASE}/surge/Script/node-audit-surge.js`;
-const EXPECTED_RAW_LOON_AUDIT = `${RAW_BASE}/loon/Script/node-audit-loon.js`;
+const EXPECTED_RAW_SURGE_AUDIT = `${RAW_BASE}/Surge/Scripts/node-audit.js`;
+const EXPECTED_RAW_LOON_AUDIT = `${RAW_BASE}/Loon/Scripts/node-audit.js`;
 
 const BINARY_EXTS = new Set([
   ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
@@ -130,7 +130,7 @@ function scanFile(fullPath, rel, name) {
   scannedCount++;
   const ext = path.extname(name).toLowerCase();
 
-  // 1. Forbidden filenames (keep repo strictly pure online configs/modules/plugins/scripts)
+  // 1. Forbidden filenames
   if (/^tailscale\.conf$/i.test(name)) {
     addViolation(rel, 0, "Forbidden live config filename (Tailscale.conf)");
   }
@@ -146,8 +146,8 @@ function scanFile(fullPath, rel, name) {
 
   if (BINARY_EXTS.has(ext)) return;
 
-  // 2. Encoding check for all client configs, modules, plugins, YAML, and JS (UTF-8 no BOM + LF)
-  const mustBeLfNoBom = /^(surge|loon|egern|quantumultx|clash|stash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$/.test(rel);
+  // 2. Encoding & trailing LF check for all client configs, modules, plugins, YAML, and JS
+  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -156,41 +156,44 @@ function scanFile(fullPath, rel, name) {
     if (buf.includes(0x0d)) {
       addViolation(rel, 0, "CRLF/CR line ending detected (must be LF)");
     }
+    if (buf.length > 0 && buf[buf.length - 1] !== 0x0a) {
+      addViolation(rel, 0, "Missing trailing LF newline");
+    }
   }
 
-  // Skip self for regex literal patterns
   if (rel === ".github/scripts/ci-check.mjs") return;
 
   const content = buf.toString("utf8");
 
   // 3. Remote Raw script/plugin path checks
-  if (rel.toLowerCase() === "surge/module/node-audit-pro.sgmodule") {
-    if (/^.*script-path\s*=\s*node-audit-surge\.js(?:\s*,|\s*$)/m.test(content)) {
+  if (rel === "Surge/Modules/NodeAudit.sgmodule") {
+    if (/^.*script-path\s*=\s*node-audit(?:-surge)?\.js(?:\s*,|\s*$)/m.test(content)) {
       addViolation(rel, 0, "Local script-path detected (must use GitHub Raw URL)");
     }
     if (!content.includes(`script-path=${EXPECTED_RAW_SURGE_AUDIT}`)) {
-      addViolation(rel, 0, "Node-Audit-Pro.sgmodule missing expected GitHub Raw script-path");
+      addViolation(rel, 0, "NodeAudit.sgmodule missing expected GitHub Raw script-path");
     }
   }
-  if (rel.toLowerCase() === "loon/plugin/23-nodeaudit-pro.lpx") {
-    if (/script\("node-audit-loon\.js"/.test(content)) {
+  if (rel === "Loon/Plugins/NodeAudit.lpx") {
+    if (/script\("node-audit(?:-loon)?\.js"/.test(content)) {
       addViolation(rel, 0, "Local script path detected (must use GitHub Raw URL)");
     }
     if (!content.includes(`script("${EXPECTED_RAW_LOON_AUDIT}"`)) {
-      addViolation(rel, 0, "23-NodeAudit-Pro.lpx missing expected GitHub Raw script URL");
+      addViolation(rel, 0, "NodeAudit.lpx missing expected GitHub Raw script URL");
     }
   }
 
   const lines = content.split(/\r?\n/);
   const isConfigOrDoc = [".conf", ".sgmodule", ".lpx", ".yaml", ".yml", ".md", ".json"].includes(ext);
-  const isSurgeConf = /^surge\/Conf\/.*\.conf$/.test(rel);
-  const isLoonConf = /^loon\/Conf\/.*\.conf$/.test(rel);
-  const isQxConf = /^quantumultx\/Conf\/.*\.conf$/.test(rel);
-  const isEgernYaml = /^egern\/Conf\/.*\.ya?ml$/.test(rel);
-  const isStashYaml = /^stash\/Conf\/.*\.ya?ml$/.test(rel);
-  const isClashJs = /^clash\/.*\.js$/.test(rel);
+  const isSurgeConf = /^Surge\/.*\.conf$/.test(rel);
+  const isLoonConf = /^Loon\/.*\.conf$/.test(rel);
+  const isQxConf = /^QuantumultX\/.*\.conf$/.test(rel);
+  const isShadowrocketConf = /^Shadowrocket\/.*\.conf$/.test(rel);
+  const isEgernYaml = /^Egern\/.*\.ya?ml$/.test(rel);
+  const isStashYaml = /^Stash\/.*\.ya?ml$/.test(rel);
+  const isClashJs = /^Clash\/.*\.js$/.test(rel);
 
-  // Collect defined policies for Surge / Loon / QX .conf files
+  // Collect defined policies for Surge / Loon / QX / Shadowrocket .conf files
   const definedPolicies = new Set();
   if (isSurgeConf) {
     ["DIRECT", "REJECT", "REJECT-TINYGIF", "REJECT-DROP", "REJECT-NO-DROP", "COMPATIBLE"].forEach((p) => definedPolicies.add(p));
@@ -214,6 +217,19 @@ function scanFile(fullPath, rel, name) {
       if (sm) { sec = sm[1].trim().toLowerCase(); continue; }
       if (!t || t.startsWith("#")) continue;
       if (sec === "proxy" || sec === "proxy group") {
+        const eqIdx = t.indexOf("=");
+        if (eqIdx > 0) definedPolicies.add(t.slice(0, eqIdx).trim());
+      }
+    }
+  } else if (isShadowrocketConf) {
+    ["DIRECT", "REJECT", "PROXY", "TAILSCALE", "REJECT-TINYGIF", "REJECT-DROP", "REJECT-NO-DROP", "REJECT-IMG"].forEach((p) => definedPolicies.add(p));
+    let sec = "";
+    for (const rawLine of lines) {
+      const t = rawLine.trim();
+      const sm = t.match(/^\[([^\]]+)\]\s*$/);
+      if (sm) { sec = sm[1].trim().toLowerCase(); continue; }
+      if (!t || t.startsWith("#")) continue;
+      if (sec === "proxy group") {
         const eqIdx = t.indexOf("=");
         if (eqIdx > 0) definedPolicies.add(t.slice(0, eqIdx).trim());
       }
@@ -251,14 +267,12 @@ function scanFile(fullPath, rel, name) {
       }
     }
 
-    // Forbidden personal/local/airport markers across all lines
     for (const f of FORBIDDEN_LITERALS) {
       if (f.re.test(line)) {
         addViolation(rel, lineNum, `Forbidden leak marker (${f.label})`);
       }
     }
 
-    // Secret patterns across all lines including comments
     if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(line)) {
       addViolation(rel, lineNum, "PEM private key header detected");
     }
@@ -323,6 +337,11 @@ function scanFile(fullPath, rel, name) {
       if (currentSection === "plugin") {
         if (!/^https:\/\//i.test(trimmed)) {
           addViolation(rel, lineNum, "Loon [Plugin] entry must be a remote https:// URL");
+        } else if (trimmed.startsWith(`${RAW_BASE}/`)) {
+          const urlPath = trimmed.split(",")[0].trim().slice(RAW_BASE.length + 1);
+          if (!fs.existsSync(path.join(rootDir, urlPath))) {
+            addViolation(rel, lineNum, `Loon [Plugin] points to missing repo file: ${urlPath}`);
+          }
         }
       }
       if (currentSection === "remote filter") {
@@ -353,6 +372,41 @@ function scanFile(fullPath, rel, name) {
         const m = trimmed.match(/policy\s*=\s*([^,]+)/);
         if (m && !definedPolicies.has(m[1].trim())) {
           addViolation(rel, lineNum, `Dangling Loon remote rule policy target: ${m[1].trim()}`);
+        }
+      }
+    }
+
+    // --- Shadowrocket .conf checks ---
+    if (isShadowrocketConf) {
+      if (currentSection === "proxy") {
+        addViolation(rel, lineNum, "Active plaintext proxy node detected in Shadowrocket [Proxy]");
+      }
+      if (currentSection === "proxy group") {
+        const rm = trimmed.match(/policy-regex-filter=(.+)$/);
+        if (rm) {
+          let rx = rm[1].trim();
+          if (rx.includes(",")) {
+            addViolation(rel, lineNum, "Comma detected inside Shadowrocket policy-regex-filter");
+          }
+          let fl = "";
+          if (rx.startsWith("(?i)")) { rx = rx.slice(4); fl = "i"; }
+          try { new RegExp(rx, fl); } catch {
+            addViolation(rel, lineNum, "Invalid Shadowrocket policy-regex-filter syntax");
+          }
+        }
+      }
+      if (currentSection === "rule") {
+        let targetPolicy = "";
+        if (trimmed.startsWith("FINAL,")) targetPolicy = trimmed.split(",")[1]?.trim() || "";
+        else if (/^(?:AND|OR|NOT),\(/.test(trimmed)) {
+          const m = trimmed.match(/^(?:AND|OR|NOT),\(.+\),([^,]+)/);
+          targetPolicy = m ? m[1].trim() : "";
+        } else {
+          const parts = trimmed.split(",");
+          if (parts.length >= 3) targetPolicy = parts[2].trim();
+        }
+        if (targetPolicy && !definedPolicies.has(targetPolicy)) {
+          addViolation(rel, lineNum, `Dangling Shadowrocket rule policy target: ${targetPolicy}`);
         }
       }
     }
@@ -459,7 +513,7 @@ function scanFile(fullPath, rel, name) {
       }
     }
 
-    // --- Shared Surge/generic sensitive directives (never print matched values) ---
+    // --- Shared Surge/generic sensitive directives ---
     let m;
     if ((m = line.match(/^\s*ca-p12\s*=(.*)$/i))) {
       const v = m[1].trim();
@@ -498,7 +552,6 @@ function scanFile(fullPath, rel, name) {
       addViolation(rel, lineNum, "Unredacted WireGuard/proxy private-key");
     }
 
-    // Personal email addresses in non-comment config/doc lines
     if (
       isConfigOrDoc &&
       /\b[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com\b|example\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/.test(line)
@@ -507,7 +560,6 @@ function scanFile(fullPath, rel, name) {
     }
   }
 
-  // Run JS dry-run validation for Clash / FlClash overrides
   if (isClashJs) {
     validateClashOverride(rel, content);
   }

@@ -1,0 +1,92 @@
+#!name=地图出行与生活净化
+#!desc=2026-12-29 升级版：高德地图（升级 Hey 高德 v7 / AmapPure.v8.js，支持 17.06.0）、百度地图、顺丰快递/小程序、车来了、华住会/汉庭、墨迹天气、下厨房七合一净化。
+#!author=fmz200 / Bancroft-Li 适配
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Amap.png
+#!tag=购物出行,去广告
+#!loon_version=3.5.1(992)
+#!date=2026-12-29
+
+[Argument]
+bdduditu_enable = switch, true, tag = 启用百度地图脚本去广告, desc = 开启后执行 baidumap.js 净化百度地图推广卡片
+
+[Rule]
+DOMAIN,lnds.ossproxy.alibaba-inc.com,REJECT-NO-DROP
+DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adiu.amap.com, REJECT
+DOMAIN, aboard.apilocate.amap.com, REJECT
+DOMAIN, apiinit.amap.com, REJECT
+DOMAIN, icloud-amap.com, REJECT
+DOMAIN-SUFFIX,dualstack-logs.amap.com, REJECT
+DOMAIN-SUFFIX,logs.amap.com, REJECT
+DOMAIN-SUFFIX,optimus-ads.amap.com, REJECT
+DOMAIN-SUFFIX,page.amap.com, REJECT
+DOMAIN, optimus-ads.amap.com.w.alikunlun.com, REJECT
+DOMAIN-SUFFIX,shouji.sougou.com, REJECT
+DOMAIN-SUFFIX,u51.me, REJECT
+DOMAIN, afd.baidu.com, REJECT
+DOMAIN, afdconf.baidu.com, REJECT
+DOMAIN, httpdns.baidubce.com, REJECT
+DOMAIN, lc.map.baidu.com, REJECT
+DOMAIN-SUFFIX,atrace.chelaile.net.cn, REJECT
+DOMAIN, logs.chelaile.net.cn, REJECT
+DOMAIN, ad.chelaile.net.cn, REJECT
+DOMAIN-KEYWORD,me.api.moji.com, REJECT
+DOMAIN-KEYWORD,android.bugly.qq.com, REJECT
+DOMAIN-KEYWORD,av1.xdrig.com, REJECT
+DOMAIN-KEYWORD,adash.man.aliyuncs.com, REJECT
+DOMAIN, ad.api.moji.com, REJECT
+DOMAIN, adlaunch.moji.com, REJECT
+DOMAIN, ads.mojicdn.com, REJECT
+DOMAIN, v1.log.moji.com, REJECT
+DOMAIN-SUFFIX, cdn.moji.com, REJECT
+DOMAIN-SUFFIX, fds.api.moji.com, REJECT
+DOMAIN-SUFFIX, app.moji001.com, REJECT
+DOMAIN-SUFFIX, ugc.moji001.com, REJECT
+DOMAIN-SUFFIX, cdn.moji002.com, REJECT
+DOMAIN-SUFFIX, cdn2.moji002.com, REJECT
+
+[Rewrite]
+^https?:\/\/amap-aos-info-nogw\.amap\.com\/ws\/aos\/alimama\/splash_screen_rt reject-dict
+^https?:\/\/m5\.amap\.com\/ws\/(?:info_bff\/rankingCard|shield\/search_business\/process\/marketingOperationStructured|shield\/search_poi\/tips_adv|aos\/activity\/bus\/sign\/task) reject-dict
+^https?:\/\/m5-zb\.amap\.com\/ws\/boss\/transportation\/diversion\/resource\/(?:driving|bus_only_refresh) reject-dict
+^https?:\/\/ai\.amap\.com\/v1\/ai_rec\/nav_start reject-dict
+request if ${url} ~= /^https?:\/\/dss0\.bdstatic\.com\/-0U0bnSm1A5BphGlnYG\//i then reject(200)
+request if ${url} ~= /^https?:\/\/dss0\.bdstatic\.com\/.+\/tam-ogel\/.+\.(jpg|mp4)/i then reject(404)
+request if ${url} ~= /^https?:\/\/tb1\.bdstatic\.com\/tb\/cms\/ngmis\/adsense\/*.jpg/i then reject(404)
+request if ${url} ~= /^https?:\/\/tb2\.bdstatic\.com\/tb\/mobile\/spb\/widget\/jump/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/ss0\.bdstatic\.com\/.+?_\d{3}_\d{4}\.jpg/i then reject(200)
+request if ${url} ~= /^https?:\/\/gss0\.bdstatic\.com\/.+?\/static\/wiseindex\/img\/bd_red_packet\.png/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberGoods\/pointMallService\/goodsList/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ccsp-egmas\.sf-express\.com\/cx-app-video\/video\/app\/video\/labelClusterList/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/ad\/queryInfoFlow/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/bms\/queryRecommend/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/mcs-mimp-web\.sf-express\.com\/mcs-mimp\/integralPlanet\/getCxAdvertiseList/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ucmp-static\.sf-express\.com\/proxy\/wxbase\/wxTicket\/wxLiveStreamInfo\?pageNo/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ucmp\.sf-express\.com\/proxy\/operation-platform\/info-flow-adver\/query/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberManage\/memberEquity\/queryRecommendEquity/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberActLengthy\/fullGiveActivityService\/fullGiveInfo/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/pic1\.chelaile\.net\.cn\/adv\//i then reject(404)
+request if ${url} ~= /^https?:\/\/(api|atrace)\.chelaile\.net\.cn\/adpub\//i then reject(404)
+request if ${url} ~= /^https?:\/\/api\.chelaile\.net\.cn\/goocity\/advert\//i then reject(404)
+request if ${url} ~= /^https?:\/\/atrace\.chelaile\.net\.cn\/adpub\//i then reject_img(200)
+request if ${url} ~= /^https?:\/\/atrace\.chelaile\.net\.cn\/exhibit\?&adv_image/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/web\.chelaile\.net\.cn\/api\/adpub\/ad/i then reject(404)
+request if ${url} ~= /^https?:\/\/cdn\.\w{3}\.chelaileapp\.cn\/(api\/)?adpub/i then reject(404)
+request if ${url} ~= /^https?:\/\/appapi\.huazhu\.com:\d+\/client\/app\/getAppStartPage\//i then reject(404)
+request if ${url} ~= /^https?:\/\/hweb-hotel\.huazhu\.com\/home\/queryRecommond/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/hweb-hotel\.huazhu\.com\/{1,2}home\/(?>queryNewNotice|querySelectHotel|queryHotelBrand|queryMall|huazhuWorld)/i then reject(200)
+request if ${url} ~= /^https?:\/\/hweb-manager\.huazhu\.com\/notice\/getAppPopupNotifyAlert/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/hweb-manager\.huazhu\.com\/bundle\/upgrade\/check/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/hweb-manager\.huazhu\.com\/hotels\/ad\//i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/api\.xiachufang\.com\/v\d\/ad\//i then reject(404)
+request if ${url} ~= /^http:\/\/res1\.hubcloud\.com\.cn/i then reject(200)
+
+[Script]
+response if ${url} ~= /^https?:\/\/newclient\.map\.baidu\.com\/client\/phpui2\/\?qt=ads/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/baidumap.js") with enable=${bdduditu_enable}, tag="百度地图广告", timeout=60, requires_body=true
+
+http-request ^https?:\/\/m5\.amap\.com\/ws\/valueadded\/alimama\/splash_screen script-path=https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Amap/AmapPure.v8.js, requires-body=false, timeout=5, tag=高德开屏秒空
+http-response ^https?:\/\/ai\.amap\.com\/v1\/ai_rec\/home_qs(?:\?|$) script-path=https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Amap/AmapPure.v8.js, requires-body=true, timeout=10, tag=高德首页卡片净化
+http-response ^https?:\/\/m5(?:-zb)?\.amap\.com\/ws\/(?:promotion-web\/resource(?:\/home)?|boss\/car\/order\/content_info|shield\/dsp\/profile\/index\/nodefaasv3|faas\/amap-navigation\/main-page-(?:aiqs|assets))(?:\?|$) script-path=https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/Amap/AmapPure.v8.js, requires-body=true, timeout=10, tag=高德打车页我的页首页图层净化
+
+[MitM]
+hostname = ai.amap.com, m5.amap.com, m5-zb.amap.com, amap-aos-info-nogw.amap.com, dss0.bdstatic.com, tb1.bdstatic.com, tb2.bdstatic.com, ss0.bdstatic.com, gss0.bdstatic.com, newclient.map.baidu.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, mcs-mimp-web.sf-express.com, pic1.chelaile.net.cn, api.chelaile.net.cn, atrace.chelaile.net.cn, web.chelaile.net.cn, cdn.*.chelaileapp.cn, appapi.huazhu.com, hweb-hotel.huazhu.com, hweb-manager.huazhu.com, res1.hubcloud.com.cn, api.xiachufang.com
