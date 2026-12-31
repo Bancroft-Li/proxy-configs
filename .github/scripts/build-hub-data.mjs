@@ -1,10 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 
 const ROOT = path.resolve(process.cwd());
 const OUT_FILE = path.join(ROOT, "docs", "data.js");
+const INDEX_FILE = path.join(ROOT, "docs", "index.html");
+const STYLES_FILE = path.join(ROOT, "docs", "styles.css");
+const APP_FILE = path.join(ROOT, "docs", "app.js");
 const CHECK_MODE = process.argv.includes("--check");
+
+function shortHash(text) {
+  return crypto.createHash("sha256").update(text, "utf8").digest("hex").slice(0, 8);
+}
 
 function getGitDate(relPath) {
   try {
@@ -617,6 +625,16 @@ const generated =
   JSON.stringify(payload, null, 2) +
   ";\n";
 
+const cssHash = shortHash(fs.readFileSync(STYLES_FILE, "utf8"));
+const dataHash = shortHash(generated);
+const appHash = shortHash(fs.readFileSync(APP_FILE, "utf8"));
+
+const currentIndex = fs.readFileSync(INDEX_FILE, "utf8");
+const updatedIndex = currentIndex
+  .replace(/href="styles\.css(?:\?v=[a-f0-9]+)?"/, `href="styles.css?v=${cssHash}"`)
+  .replace(/src="data\.js(?:\?v=[a-f0-9]+)?"/, `src="data.js?v=${dataHash}"`)
+  .replace(/src="app\.js(?:\?v=[a-f0-9]+)?"/, `src="app.js?v=${appHash}"`);
+
 if (CHECK_MODE) {
   if (!fs.existsSync(OUT_FILE)) {
     console.error("[FAIL] docs/data.js does not exist.");
@@ -627,13 +645,20 @@ if (CHECK_MODE) {
     console.error("[FAIL] docs/data.js is out of date. Run: node .github/scripts/build-hub-data.mjs");
     process.exit(1);
   }
-  console.log("[PASS] docs/data.js is up to date.");
+  if (currentIndex !== updatedIndex) {
+    console.error("[FAIL] docs/index.html asset cache-bust hashes are out of date. Run: node .github/scripts/build-hub-data.mjs");
+    process.exit(1);
+  }
+  console.log("[PASS] docs/data.js and docs/index.html asset hashes are up to date.");
   process.exit(0);
 }
 
 fs.writeFileSync(OUT_FILE, generated, "utf8");
+if (currentIndex !== updatedIndex) {
+  fs.writeFileSync(INDEX_FILE, updatedIndex, "utf8");
+}
 const localIcons = loonPlugins.filter((p) => p.icon).length;
 const zeroJsLoon = loonPlugins.filter((p) => p.zeroJs).length;
 console.log(
-  `[DONE] Generated docs/data.js (${clients.length} configs, ${surgeModules.length} Surge modules, ${SURGE_BUNDLE_ITEMS.length} bundle items, ${loonPlugins.length} Loon plugins [${localIcons} icons, ${zeroJsLoon} zero-JS]).`
+  `[DONE] Generated docs/data.js (${clients.length} configs, ${surgeModules.length} Surge modules, ${SURGE_BUNDLE_ITEMS.length} bundle items, ${loonPlugins.length} Loon plugins [${localIcons} icons, ${zeroJsLoon} zero-JS]) & synced asset hashes (css=${cssHash}, data=${dataHash}, app=${appHash}).`
 );

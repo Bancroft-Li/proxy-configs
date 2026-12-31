@@ -491,9 +491,13 @@
   }
 
   // ==================== CATALOG LOADING (SHARDED) ====================
+  const CATALOG_VER = encodeURIComponent(
+    `${DATA.catalogManifest?.syncedAt || "1"}-${DATA.catalogManifest?.totalUniqueItems || 0}`
+  );
+
   async function loadRulesetsCore() {
     if (rulesetsCoreCache) return rulesetsCoreCache;
-    const res = await fetch("catalog/rulesets-core.json");
+    const res = await fetch(`catalog/rulesets-core.json?v=${CATALOG_VER}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     rulesetsCoreCache = await res.json();
     return rulesetsCoreCache;
@@ -501,7 +505,7 @@
 
   async function loadClientShard(clientId) {
     if (shardCache.has(clientId)) return shardCache.get(clientId);
-    const res = await fetch(`catalog/${clientId}.json`);
+    const res = await fetch(`catalog/${clientId}.json?v=${CATALOG_VER}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const arr = await res.json();
     shardCache.set(clientId, arr);
