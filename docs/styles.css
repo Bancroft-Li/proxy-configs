@@ -1822,31 +1822,57 @@ html[data-theme="light"] .trust-pill {
 }
 
 .res-author-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   border: 0;
   background: transparent;
-  padding: 0;
+  padding: 1px 5px 1px 4px;
+  margin-left: -4px;
+  border-radius: 5px;
   font-size: 12.2px;
   font-weight: 500;
   color: var(--ink-2);
+  max-width: 152px;
+  min-width: 0;
+  text-align: left;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.res-author-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 145px;
-  text-align: left;
+  min-width: 0;
 }
 
-button.res-author-btn {
-  text-decoration: underline dotted;
-  text-decoration-color: var(--control-border);
-  text-underline-offset: 3px;
+.author-filter-ico {
+  flex-shrink: 0;
+  opacity: 0.62;
+  color: var(--ink-3);
+  transition: opacity 140ms ease, color 140ms ease;
 }
 
 @media (hover: hover) {
   button.res-author-btn:hover {
+    background: var(--accent-soft);
     color: var(--accent);
-    text-decoration-style: solid;
-    text-decoration-color: var(--accent);
   }
+  button.res-author-btn:hover .author-filter-ico {
+    opacity: 1;
+    color: var(--accent);
+  }
+}
+
+button.res-author-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+button.res-author-btn.is-active .author-filter-ico {
+  opacity: 1;
+  color: var(--accent);
 }
 
 .res-date {
@@ -3895,6 +3921,10 @@ dialog::backdrop {
 
 .detail-meta-row .res-author-btn {
   max-width: none;
+  margin-left: 0;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
   white-space: normal;
 }
 

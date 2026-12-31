@@ -1762,7 +1762,55 @@
     renderExploreFilterDrawer(baseScope);
     renderActiveFiltersBar();
     renderRulesetPolicyBar();
-    renderExploreGrid();
+    return await renderExploreGrid();
+  }
+
+  function getAuthorFilterKey(raw) {
+    return String(raw || "").replace(/[（(][^）)]*[）)]/g, "").trim() || String(raw || "").trim();
+  }
+
+  function filterIconSvg() {
+    return svgEl("svg", {
+      class: "author-filter-ico",
+      width: 11,
+      height: 11,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2.2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true"
+    }, svgEl("path", { d: "M3 5h18l-7 8v5l-4 2v-7L3 5z" }));
+  }
+
+  async function applyAuthorFilter(rawAuthor, fromDialog = false) {
+    const key = getAuthorFilterKey(rawAuthor);
+    if (!key) return;
+    if (!fromDialog && state.authorFilter === key) {
+      state.authorFilter = "";
+      state.limit = PAGE_SIZE;
+      syncUrlState();
+      await renderExploreGrid();
+      showToast(`已取消 @${key} 作者筛选`);
+      return;
+    }
+    state.authorFilter = key;
+    state.limit = PAGE_SIZE;
+    let count = 0;
+    if (fromDialog) {
+      switchView("explore");
+      syncUrlState();
+      count = await renderExploreAll();
+    } else {
+      syncUrlState();
+      count = await renderExploreGrid();
+    }
+    showToast(`已筛选作者 @${key}，共 ${count} 项`);
+    const bar = document.getElementById("explore-active-filters");
+    if (bar && !bar.hidden && bar.getBoundingClientRect().top < 64) {
+      bar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   }
 
   async function renderExploreGrid() {
@@ -1776,7 +1824,7 @@
     let list = all.filter((it) => {
       if (activeApp && !matchesPhoneApp(it, activeApp)) return false;
       if (state.repoFilter && getItemRepoKey(it) !== state.repoFilter) return false;
-      if (state.authorFilter && (it.a || it.s || "") !== state.authorFilter) return false;
+      if (state.authorFilter && getAuthorFilterKey(it.a || it.s || "") !== state.authorFilter) return false;
       if (state.mitmFilter === "yes" && !it.m) return false;
       if (state.mitmFilter === "no" && it.m) return false;
       if (state.panelOnly && !isPanelItem(it)) return false;
@@ -1853,6 +1901,7 @@
         moreHint.textContent = `已加载 ${shown.length.toLocaleString()} / ${total.toLocaleString()}`;
       }
     }
+    return total;
   }
 
   function resetAllExploreFilters() {
@@ -2026,20 +2075,20 @@
       ? makeClientEmblem(clientId, "card")
       : makeIconNode(item.i, item.n);
 
+    const authorKey = getAuthorFilterKey(authorMeta);
+    const isActiveAuthor = Boolean(state.authorFilter && state.authorFilter === authorKey);
     const authorNode = item.custom
       ? el("span", { class: "res-author-btn", text: authorMeta })
       : el("button", {
           type: "button",
-          class: "res-author-btn",
-          title: `点击仅看 @${authorMeta} 的资源`,
-          text: authorMeta,
-          onClick: () => {
-            state.authorFilter = authorMeta;
-            state.limit = PAGE_SIZE;
-            syncUrlState();
-            renderExploreGrid();
-          }
-        });
+          class: isActiveAuthor ? "res-author-btn is-active" : "res-author-btn",
+          "aria-pressed": String(isActiveAuthor),
+          title: isActiveAuthor ? `当前已筛选 @${authorKey}，点击取消` : `按作者筛选：只看 @${authorKey} 的资源`,
+          onClick: () => applyAuthorFilter(authorKey, false)
+        },
+          filterIconSvg(),
+          el("span", { class: "res-author-name", text: authorMeta })
+        );
 
     return el("article", {
       class: deferRender ? "res-card res-card-clickable res-card-deferred" : "res-card res-card-clickable",
@@ -2216,16 +2265,15 @@
         ? el("button", {
             type: "button",
             class: "res-author-btn",
-            text: `作者：${authorLabel}`,
+            title: `按作者筛选：只看 @${getAuthorFilterKey(authorLabel)} 的资源`,
             onClick: () => {
               closeTopLayer(dlg);
-              state.authorFilter = authorLabel;
-              state.limit = PAGE_SIZE;
-              switchView("explore");
-              syncUrlState();
-              renderExploreAll();
+              applyAuthorFilter(authorLabel, true);
             }
-          })
+          },
+            filterIconSvg(),
+            el("span", { text: `作者：${authorLabel}` })
+          )
         : el("span", { text: `作者：${authorLabel}` }),
       item.s && item.s !== item.a ? el("span", { text: `· 来源：${item.s}` }) : null,
       item.dt ? el("span", { class: "res-date", text: `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}` }) : null,
