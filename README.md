@@ -31,14 +31,14 @@
 
 > [!IMPORTANT]
 > **在线站点四大独立工作区**：
-> - **资源广场**：按 **10 款客户端**独立归档 **7,500+ 唯一开源资源（18,000+ 分端条目）**——聚合 `zhiaon/surge-modules`（Surge 1,940+）、`ShadowStore`（小火箭 1,500+）、`Egern Hub`（1,470+）、`Rule-Hub`（Stash 150+）、`YFamily`（Loon 480+）、`R-Store` + `墨鱼`（QX 720+）、`MultiClientProxyCore`（8 端 1,184 规则集）及 Mihomo / FlClash / sing-box / OpenClash 二进制与覆写精选；支持真实 App 图标、分类侧栏、收藏、源码抽屉与一键导入。
+> - **资源广场**：按 **10 款客户端**独立归档 **7,500+ 唯一开源资源（18,200+ 分端条目）**——聚合 `zhiaon/surge-modules`（Surge 1,940+）、`ShadowStore`（小火箭 1,500+）、`Egern Hub`（1,470+）、`Rule-Hub`（Stash 150+）、`YFamily`（Loon 480+）、`R-Store` + `墨鱼`（QX 720+）、`MultiClientProxyCore`（8 端 1,183 规则集）及 Mihomo / FlClash / sing-box / OpenClash 二进制与覆写精选；全部附带真实更新日期（支持近 30 天筛选与最近更新排序）、真实 App 图标、分类侧栏、收藏、源码抽屉与一键导入。
 > - **自用 8 端**：个人审计脱敏的 9 份主配置、Surge 30 合 1 去广告模块与 Loon 26 套无冲突插件。
 > - **配置工坊**：纯浏览器本地替换订阅、密钥与 OPT 开关，实时高亮 Diff 对比与文件导出（零上传）。
-> - **全网导航**：精选 10 大代理聚合站（墨鱼手记 / YFamily / ShadowStore / Rule-Hub / Lanxu Space / Surge Hub / Egern Hub / 可莉 / 松果库 / SukkaW）、103 个已测活 HTTP 200 上游仓库、图标库与官方 Telegram 社区。
+> - **全网导航**：精选 10 大代理聚合站（墨鱼手记 / YFamily / ShadowStore / Rule-Hub / Lanxu Space / Surge Hub / Egern Hub / 可莉 / 松果库 / SukkaW）、100 个已测活 HTTP 200 上游仓库、图标库与官方 Telegram 社区。
 
 > [!NOTE]
-> - 仓库不含任何节点、订阅地址、CA 证书或 API 密钥；所有敏感字段均已替换为 `REPLACE_WITH_...` 占位符，导入后请保存为本地副本并切勿回传含私人订阅的配置。
-> - 仓库处于 **Private** 状态时，下方免认证 CDN / Raw 链接无法直接拉取；切回 **Public** 后即可一键远程导入并自动更新。
+> - 仓库不含任何节点、订阅地址、CA 证书或 API 密钥；所有敏感字段均已替换为 `REPLACE_WITH_...` 占位符，导入后请保存为本地副本，切勿回传含私人订阅的配置。
+> - 仓库已公开，支持通过 `jsDelivr`（国内加速）或 `GitHub Raw` 直链一键远程导入与自动更新。
 
 ## 配置下载
 

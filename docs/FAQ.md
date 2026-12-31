@@ -1,7 +1,7 @@
 # 常见问题（FAQ）
 
-## 1. 仓库处于 Private 状态时，客户端能直接用 Raw / jsDelivr 链接吗？
-不能。GitHub 私有仓库的 `raw.githubusercontent.com` 和 jsDelivr 均无法免认证访问。正式启用远程直装前请将仓库切回 Public；私有期间可复制文件内容导入本地使用。
+## 1. 可以直接用 Raw / jsDelivr 链接远程导入吗？
+可以。本仓库已公开，各客户端可直接使用 `jsDelivr` 或 `raw.githubusercontent.com` 免认证远程导入并自动更新。如果你 Fork 为私有仓库或处于离线环境，可在在线站点的「配置工坊」点击「载入本地文件」进行定制并导出。
 
 ## 2. Surge：`http://purity.test/report` 提示「暂无检测报告」或打不开？
 - **提示暂无报告**：先在「策略」页选好 `IP Check` 节点，再到首页「全能节点深度体检」面板点 `⟳` 运行一次检测。

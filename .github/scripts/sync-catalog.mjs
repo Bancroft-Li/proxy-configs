@@ -37,6 +37,58 @@ function cleanUrl(u) {
   return t;
 }
 
+function normDate(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  const m = raw.trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (!m) return "";
+  const y = m[1];
+  const mo = m[2].padStart(2, "0");
+  const d = m[3].padStart(2, "0");
+  const iso = `${y}-${mo}-${d}`;
+  if (Number(y) < 2015 || Number(y) > 2035) return "";
+  return iso;
+}
+
+function extractGithubRepo(u) {
+  if (!u || typeof u !== "string") return "";
+  let m = u.match(/^https:\/\/(?:raw\.githubusercontent\.com|github\.com)\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/i);
+  if (m) return m[1].replace(/\.git$/i, "");
+  m = u.match(/^https:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:@[^/]+)?\//i);
+  if (m) return `${m[1]}/${m[2]}`;
+  return "";
+}
+
+async function fetchRepoDates(repoList, concurrency = 16) {
+  const unique = [...new Set(repoList.filter((r) => /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r)))];
+  const dateMap = new Map();
+  let ok = 0;
+  let fail = 0;
+  const queue = [...unique];
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, queue.length || 1) }, async () => {
+      while (queue.length) {
+        const repo = queue.shift();
+        try {
+          const res = await fetch(`https://github.com/${repo}/commits.atom`, {
+            headers: { "User-Agent": UA },
+            redirect: "follow",
+            signal: AbortSignal.timeout(12000)
+          });
+          if (!res.ok) { fail++; continue; }
+          const txt = await res.text();
+          const m = txt.match(/<updated>(\d{4}-\d{2}-\d{2})/);
+          if (m) { dateMap.set(repo.toLowerCase(), m[1]); ok++; }
+          else { fail++; }
+        } catch {
+          fail++;
+        }
+      }
+    })
+  );
+  console.log(`[OK] Fetched commit dates for ${ok}/${unique.length} repos (${fail} skipped/failed).`);
+  return dateMap;
+}
+
 function encodeRepoPath(p) {
   return String(p || "")
     .replace(/^\/+/, "")
@@ -141,7 +193,27 @@ const CURATED_ICON_ENTRIES = [
   [["final", "兜底"], `${ICON_QURE}Final.png`],
   [["dns", "doh", "doq", "fakeip"], `${ICON_QURE}Server.png`],
   [["warp", "cloudflare"], `${ICON_QURE}Cloudflare.png`],
-  [["tailscale"], `${ICON_QURE}Global.png`]
+  [["tailscale"], `${ICON_QURE}Global.png`],
+  [["baidu", "百度", "网盘"], `${ICON_QURE}Baidu.png`],
+  [["weibo", "微博"], `${ICON_QURE}Weibo.png`],
+  [["xiaohongshu", "小红书"], `${ICON_QURE}Xiaohongshu.png`],
+  [["zhihu", "知乎"], `${ICON_QURE}Zhihu.png`],
+  [["taobao", "淘宝", "天猫", "tmall"], `${ICON_QURE}Taobao.png`],
+  [["jd", "京东", "历史价格", "比价"], `${ICON_QURE}JD.png`],
+  [["meituan", "美团"], `${ICON_QURE}Meituan.png`],
+  [["amap", "高德", "地图"], `${ICON_QURE}Amap.png`],
+  [["coolapk", "酷安"], `${ICON_QURE}CoolApk.png`],
+  [["tieba", "贴吧"], `${ICON_QURE}Tieba.png`],
+  [["alipay", "支付宝"], `${ICON_QURE}Alipay.png`],
+  [["douban", "豆瓣"], `${ICON_QURE}Douban.png`],
+  [["mango", "芒果", "mgtv"], `${ICON_QURE}MGTV.png`],
+  [["qidian", "起点", "新书", "小说", "漫画", "阅读"], `${ICON_QURE}Book.png`],
+  [["qqmusic", "qq音乐", "酷狗", "热歌", "音乐", "billboard"], `${ICON_QURE}QQMusic.png`],
+  [["movie", "电影", "电视", "影院", "视频", "热映"], `${ICON_QURE}Media.png`],
+  [["面板", "热榜", "辟谣", "油价", "汇率", "天气", "历史上的今天", "生活指数", "小组件", "widget", "签到", "流量", "机场信息"], `${ICON_QURE}Speedtest.png`],
+  [["safari", "浏览器", "搜索", "直跳", "转换", "工具"], `${ICON_QURE}Google_Search.png`],
+  [["updater", "禁用ios更新", "ios更新", "更新"], `${ICON_QURE}Apple.png`],
+  [["解锁", "vip", "pro", "premium", "会员"], `${ICON_QURE}Global.png`]
 ];
 
 function classifyCategory(text, fallback = "tools") {
@@ -495,7 +567,7 @@ async function main() {
     const hasMitm = Array.isArray(en.tech?.mitm) && en.tech.mitm.length > 0;
     const rawUrl = `https://raw.githubusercontent.com/${x.repo}/${x.branch || "main"}/${encodeRepoPath(x.path)}`;
     const icon = resolveSmartIcon({ name, id: slug, repo: x.repo });
-    const dt = typeof x.updatedAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.updatedAt) ? x.updatedAt.slice(0, 10) : "";
+    const dt = normDate(x.updatedAt);
     const mappedCat = zhiaonCatMap[zCat] || classifyCategory(`${name} ${desc}`, "adblock");
     return {
       n: name,
@@ -524,8 +596,7 @@ async function main() {
       const name = x.name || "Untitled";
       const desc = x.description || "";
       const kw = `${name} ${desc} ${x._searchKeywords || ""}`;
-      const repoMatch = (x.sourceURL || "").match(/github\.com\/([^/]+\/[^/#?]+)/i);
-      const repo = repoMatch ? repoMatch[1] : "";
+      const repo = extractGithubRepo(x.sourceURL) || extractGithubRepo(x.rawURL);
       const c = kind === "theme" ? "theme" : classifyCategory(kw, kind === "tool" ? "tools" : "adblock");
       const icon = resolveSmartIcon({ name, id: name, repo, existingIcon: x.icon });
       return {
@@ -559,8 +630,8 @@ async function main() {
       const icon = x.icon
         ? (x.icon.startsWith("http") ? x.icon : `https://egern.pages.dev/${x.icon.replace(/^\.\//, "")}`)
         : resolveSmartIcon({ name: x.name, id: x.id, repo: "" });
-      const repoMatch = (x.upstream || "").match(/github\.com\/([^/]+\/[^/#?]+)/i);
-      const dt = typeof x.updated_at === "string" && /^\d{4}-\d{2}-\d{2}/.test(x.updated_at) ? x.updated_at.slice(0, 10) : "";
+      const repo = extractGithubRepo(x.upstream) || extractGithubRepo(u);
+      const dt = normDate(x.updated_at);
       return {
         n: x.name || x.id,
         d: x.description || "",
@@ -572,7 +643,7 @@ async function main() {
         k: x.kind === "widgets" ? "widget" : "module",
         m: x.mitm ? 1 : 0,
         dt,
-        repo: repoMatch ? repoMatch[1] : ""
+        repo
       };
     });
   const a13609yItems = (a13609yFlatRaw.files || [])
@@ -690,7 +761,7 @@ async function main() {
       c: classifyCategory(`${tagsStr} ${p.name} ${p.desc}`, "adblock"),
       k: "override",
       m: p.needsMitm ? 1 : 0,
-      dt: p.date || "",
+      dt: normDate(p.date),
       v: p.version || "",
       repo: "your98k/Rule-Hub"
     };
@@ -786,6 +857,14 @@ async function main() {
     const label = decodeHtmlEntities(am[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
     if (!url || !label || label.length > 80) continue;
     const slug = url.split("/").pop().replace(/\.(plugin|lpx)$/i, "");
+    const hay = `${label} ${slug}`.toLowerCase();
+    let cat = "";
+    if (/去广告|广告|adblock|adlite|adultra|净化|开屏|屏蔽/.test(hay)) cat = "adblock";
+    else if (/面板|热榜|辟谣|油价|汇率|天气|历史上的今天|生活指数|小组件|签到|cookie|ip检测|测速|流量|机场信息/.test(hay)) cat = "scripts";
+    else if (/电影|电视|视频|音乐|热歌|billboard|新书|小说|漫画|影|播|听|字幕|声田/.test(hay)) cat = "media";
+    else if (/解锁|vip|pro|premium|plus|会员|破解|内购/.test(hay)) cat = "unlock";
+    else if (/加速|搜索|浏览器|网盘|比价|历史价格|直跳|禁用|更新|工具|转换/.test(hay)) cat = "tools";
+    else cat = classifyCategory(hay, "tools");
     const icon = resolveSmartIcon({ name: label, id: slug, repo: "" });
     yfamilyPlugins.push({
       n: label,
@@ -794,7 +873,7 @@ async function main() {
       i: icon,
       a: "YFamily",
       s: "YFamily",
-      c: classifyCategory(`${label} ${slug}`, "unlock"),
+      c: cat,
       k: "plugin",
       home: "https://yfamilys.com/loon"
     });
@@ -1152,10 +1231,94 @@ async function main() {
       u: "https://github.com/hiddify/hiddify-app",
       i: `${ICON_QURE}Proxy.png`,
       a: "hiddify", s: "官方仓库", c: "dev", k: "tool", repo: "hiddify/hiddify-app"
+    },
+    {
+      n: "SagerNet sing-geosite",
+      d: "sing-box 官方 GeoSite 规则集数据源，cn 体积精简。",
+      u: "https://github.com/SagerNet/sing-geosite",
+      i: `${ICON_QURE}Global.png`,
+      a: "SagerNet", s: "官方仓库", c: "network", k: "ruleset", repo: "SagerNet/sing-geosite"
+    },
+    {
+      n: "SagerNet sing-geoip",
+      d: "sing-box 官方 GeoIP rule-set 数据源，提供轻量 .srs。",
+      u: "https://github.com/SagerNet/sing-geoip",
+      i: `${ICON_QURE}Global.png`,
+      a: "SagerNet", s: "官方仓库", c: "network", k: "ruleset", repo: "SagerNet/sing-geoip"
+    },
+    {
+      n: "Loyalsoldier v2ray-rules-dat",
+      d: "增强版 geoip.dat / geosite.dat 路由数据库。",
+      u: "https://github.com/Loyalsoldier/v2ray-rules-dat",
+      i: `${ICON_QURE}China.png`,
+      a: "Loyalsoldier", s: "Loyalsoldier", c: "network", k: "ruleset", repo: "Loyalsoldier/v2ray-rules-dat"
+    },
+    {
+      n: "217heidai 去广告 (.srs)",
+      d: "每 8 小时自动聚合去重的 sing-box 二进制广告拦截规则集。",
+      u: "https://github.com/217heidai/adblockfilters/releases/download/rule/adblocksingbox.srs",
+      i: `${ICON_QURE}Advertising.png`,
+      a: "217heidai", s: "217heidai", c: "adblock", k: "ruleset", repo: "217heidai/adblockfilters"
+    },
+    {
+      n: "Cats-Team AdRules",
+      d: "长期维护的全端广告与追踪拦截规则集。",
+      u: "https://github.com/Cats-Team/AdRules",
+      i: `${ICON_QURE}Advertising.png`,
+      a: "Cats-Team", s: "Cats-Team", c: "adblock", k: "ruleset", repo: "Cats-Team/AdRules"
+    },
+    {
+      n: "DustinWin CN (.srs)",
+      d: "日更国内域名 sing-box 二进制规则集。",
+      u: "https://raw.githubusercontent.com/DustinWin/ruleset_geodata/sing-box-ruleset/cn.srs",
+      i: `${ICON_QURE}China.png`,
+      a: "DustinWin", s: "DustinWin", c: "network", k: "ruleset", repo: "DustinWin/ruleset_geodata"
+    },
+    {
+      n: "Lanlan13-14 Rules",
+      d: "高频日更的多端分流规则集与 sing-box 配置参考。",
+      u: "https://github.com/Lanlan13-14/Rules",
+      i: `${ICON_QURE}Server.png`,
+      a: "Lanlan13-14", s: "Lanlan13-14", c: "config", k: "config", repo: "Lanlan13-14/Rules"
+    },
+    {
+      n: "YaNet 规则与覆写",
+      d: "面向 mihomo / sing-box 的现代分流规则与模板仓库。",
+      u: "https://github.com/dahaha-365/YaNet",
+      i: `${ICON_QURE}Server.png`,
+      a: "dahaha-365", s: "YaNet", c: "config", k: "config", repo: "dahaha-365/YaNet"
+    },
+    {
+      n: "v2rayN 桌面端",
+      d: "Windows / Linux / macOS 多内核客户端（支持 sing-box 核心）。",
+      u: "https://github.com/2dust/v2rayN",
+      i: `${ICON_QURE}Proxy.png`,
+      a: "2dust", s: "官方仓库", c: "dev", k: "tool", repo: "2dust/v2rayN"
+    },
+    {
+      n: "Zashboard Web 控制台",
+      d: "设计现代、交互流畅的 sing-box / mihomo Web 管理面板。",
+      u: "https://github.com/Zephyruso/zashboard",
+      i: `${ICON_QURE}Speedtest.png`,
+      a: "Zephyruso", s: "Zephyruso", c: "dev", k: "tool", repo: "Zephyruso/zashboard"
+    },
+    {
+      n: "Sub-Store 订阅管理",
+      d: "多端订阅聚合、重命名、地区过滤与 sing-box 格式转换工具。",
+      u: "https://github.com/sub-store-org/Sub-Store",
+      i: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/SubStore.png",
+      a: "sub-store-org", s: "Sub-Store 官方", c: "scripts", k: "tool", repo: "sub-store-org/Sub-Store"
+    },
+    {
+      n: "Sublink Worker",
+      d: "可部署至 Cloudflare Workers 的免服务器订阅转换工具。",
+      u: "https://github.com/7Sageer/sublink-worker",
+      i: `${ICON_QURE}Cloudflare.png`,
+      a: "7Sageer", s: "7Sageer", c: "tools", k: "tool", repo: "7Sageer/sublink-worker"
     }
   ]);
 
-  // ── Phase 12: Write shards & manifest ──
+  // ── Phase 12: Backfill genuine GitHub commit dates & write shards ──
   const clientShards = {
     surge: surgeItems,
     loon: loonItems,
@@ -1169,6 +1332,40 @@ async function main() {
     openclash: openclashItems
   };
 
+  const reposNeedingDates = new Set(["Valiumlove/MultiClientProxyCore", "deezertidal/private"]);
+  for (const list of Object.values(clientShards)) {
+    for (const it of list) {
+      if (!it.dt && it.repo) reposNeedingDates.add(it.repo);
+    }
+  }
+  const repoDateMap = await fetchRepoDates([...reposNeedingDates]);
+  const mcpcDate = repoDateMap.get("valiumlove/multiclientproxycore") || SYNCED_AT;
+  const yfamilyDate = repoDateMap.get("deezertidal/private") || "";
+  const egernBuildDate = normDate(egernHtmlRaw.match(/构建于\s*(\d{4}\/\d{1,2}\/\d{1,2})/)?.[1] || "");
+
+  rulesetsCore.meta.updatedAt = mcpcDate;
+
+  let backfilled = 0;
+  for (const [cid, list] of Object.entries(clientShards)) {
+    for (const it of list) {
+      if (it.dt) continue;
+      if (it.repo && repoDateMap.has(it.repo.toLowerCase())) {
+        it.dt = repoDateMap.get(it.repo.toLowerCase());
+        it.dts = "r";
+        backfilled++;
+      } else if (cid === "loon" && it.s === "YFamily" && yfamilyDate) {
+        it.dt = yfamilyDate;
+        it.dts = "r";
+        backfilled++;
+      } else if (cid === "egern" && it.s === "Egern Hub" && egernBuildDate) {
+        it.dt = egernBuildDate;
+        it.dts = "r";
+        backfilled++;
+      }
+    }
+  }
+  console.log(`[OK] Backfilled ${backfilled} missing item date(s) from genuine upstream commit/build dates.`);
+
   const written = [];
   written.push(writeJsonFile("rulesets-core.json", rulesetsCore));
 
@@ -1179,11 +1376,13 @@ async function main() {
     written.push(writeJsonFile(file, list));
     const total = list.length + rulesetItems.length;
     totalResources += total;
+    const withDt = list.filter((x) => x.dt).length;
     manifestClients[cid] = {
       shard: `catalog/${file}`,
       items: list.length,
       rulesets: rulesetItems.length,
-      total
+      total,
+      withDate: withDt
     };
   }
 
@@ -1191,6 +1390,8 @@ async function main() {
   const manifest = {
     syncedAt: SYNCED_AT,
     rulesetCoreCount: rulesetItems.length,
+    rulesetUpdatedAt: mcpcDate,
+    egernBuildDate,
     totalUniqueItems,
     totalClientEntries: totalResources,
     clients: manifestClients,

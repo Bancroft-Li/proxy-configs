@@ -90,6 +90,7 @@
     kind: "all",
     search: "",
     sort: "featured",
+    recentOnly: false,
     favOnly: false,
     limit: PAGE_SIZE,
     favs: new Set(loadFavs()),
@@ -101,6 +102,7 @@
     loonZeroJs: false,
     hubCat: "all",
     hubSearch: "",
+    hubSort: "featured",
     builderClientId: "surge",
     builderTemplate: "",
     builderOriginText: "",
@@ -137,6 +139,15 @@
   function saveFavs() {
     saveStorage(STORAGE_FAV, JSON.stringify([...state.favs]));
   }
+  function isWithinDays(isoDate, days, refIso) {
+    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+    const refMs = Date.parse(`${refIso || new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+    const dtMs = Date.parse(`${isoDate}T00:00:00Z`);
+    if (Number.isNaN(refMs) || Number.isNaN(dtMs)) return false;
+    const diff = (refMs - dtMs) / 86400000;
+    return diff >= -2 && diff <= days;
+  }
+
   function normSearch(s) {
     return String(s || "").toLowerCase().replace(/\s+/g, "");
   }
@@ -473,7 +484,7 @@
           _id: `self:${p.path || p.externalUrl}`, n: p.name, d: p.summary,
           u: p.path ? repoRawUrl(p.path) : p.externalUrl, localPath: p.path || "",
           i: p.icon || "", a: p.author || "Bancroft-Li", s: p.isExternal ? "官方活仓" : "本站自用",
-          c: "self", k: "plugin", self: 1, dt: p.date || p.updatedAt
+          c: "self", k: "plugin", self: p.isExternal ? 0 : 1, dt: p.date || p.updatedAt || "", dts: p.isExternal ? "r" : "", repo: p.repo || ""
         });
       }
     } else {
@@ -527,7 +538,9 @@
           s: "MCPC 规则集",
           c: r.c || "network",
           k: "ruleset",
-          dt: core.meta?.syncedAt || ""
+          dt: core.meta?.updatedAt || core.meta?.syncedAt || "",
+          dts: "r",
+          repo: core.meta?.source || ""
         }))
       : [];
     const normalizedShard = (shard || []).map((it, idx) => ({
@@ -611,6 +624,10 @@
   function renderExploreSelfCallout() {
     const box = document.getElementById("explore-self-callout");
     if (!box) return;
+    if (state.category === "self" || state.kind === "self") {
+      box.hidden = true;
+      return;
+    }
     const selfItems = getSelfItemsForClient(state.client);
     const mainCfg = selfItems.find((x) => x.builderId);
     if (!mainCfg) {
@@ -737,8 +754,9 @@
       if (state.category === "self" && !it.self) return false;
       if (state.category !== "all" && state.category !== "self" && it.c !== state.category) return false;
       if (state.favOnly && !state.favs.has(it._id)) return false;
+      if (state.recentOnly && !isWithinDays(it.dt, 30, DATA.catalogManifest?.syncedAt)) return false;
       if (q) {
-        const hay = normSearch(`${it.n} ${it.d || ""} ${it.a || ""} ${it.s || ""} ${CAT_LABELS[it.c] || ""}`);
+        const hay = normSearch(`${it.n} ${it.d || ""} ${it.a || ""} ${it.s || ""} ${it.dt || ""} ${CAT_LABELS[it.c] || ""}`);
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -747,13 +765,13 @@
     if (state.sort === "name") {
       list = [...list].sort((a, b) => (a.n || "").localeCompare(b.n || "", "zh-Hans-CN"));
     } else if (state.sort === "updated") {
-      list = [...list].sort((a, b) => (b.dt || "").localeCompare(a.dt || ""));
+      list = [...list].sort((a, b) => (b.dt || "").localeCompare(a.dt || "") || ((b.self ? 1 : 0) - (a.self ? 1 : 0)));
     } else {
       // Featured: self-hosted first, then official curated modules, then rulesets last when browsing "all"
       list = [...list].sort((a, b) => {
         const sa = (a.self ? 3 : 0) + (a.k === "ruleset" ? -1 : 1) + (a.s?.includes("官方") ? 1 : 0);
         const sb = (b.self ? 3 : 0) + (b.k === "ruleset" ? -1 : 1) + (b.s?.includes("官方") ? 1 : 0);
-        return sb - sa;
+        return sb - sa || (b.dt || "").localeCompare(a.dt || "");
       });
     }
 
@@ -866,7 +884,14 @@
       }));
     }
 
-    const authorMeta = [item.a ? `@${item.a}` : "", item.s && item.s !== item.a ? item.s : ""].filter(Boolean).join(" · ") || "开源社区";
+    const authorMeta = item.a || item.s || "开源社区";
+    const dateNode = item.dt
+      ? el("span", {
+          class: "res-date",
+          title: item.dts === "r" ? `上游仓库更新于 ${item.dt}` : `更新于 ${item.dt}`,
+          text: item.dt
+        })
+      : null;
 
     const iconNode = item.builderId
       ? el("div", { class: "res-icon-wrap", style: { background: CLIENT_MAP[clientId]?.bg || "#2563eb", borderColor: "transparent" } }, makeClientIcon(clientId, 22))
@@ -877,7 +902,10 @@
         iconNode,
         el("div", { class: "res-title-box" },
           el("h3", { class: "res-title", title: item.n, text: item.n }),
-          el("span", { class: "res-author", text: authorMeta })
+          el("div", { class: "res-meta-row" },
+            el("span", { class: "res-author", title: [item.a, item.s].filter(Boolean).join(" · "), text: authorMeta }),
+            dateNode
+          )
         ),
         favBtn
       ),
@@ -924,12 +952,23 @@
           label: `Mihomo / Stash rule-providers (${isMrs ? "MRS" : "Classical"})`,
           code: `${slug}:\n  type: http\n  behavior: ${isMrs ? "domain" : "classical"}\n  format: ${isMrs ? "mrs" : "yaml"}\n  interval: 86400\n  url: "${activeUrl}"\n  path: ./ruleset/${slug}.${isMrs ? "mrs" : "yaml"}`
         });
+        blocks.push({
+          label: "配套 rules 引用",
+          code: `- RULE-SET,${slug},Proxy`
+        });
       }
     } else {
       blocks.push({ label: "直链地址", code: activeUrl });
     }
 
+    const metaLine = [
+      item.a ? `作者 ${item.a}` : "",
+      item.s ? `来源 ${item.s}` : "",
+      item.dt ? `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}` : ""
+    ].filter(Boolean).join(" · ");
+
     body.replaceChildren(
+      metaLine ? el("div", { style: { fontSize: "12px", color: "var(--ink-3)" }, text: metaLine }) : null,
       el("p", { style: { margin: "0" }, text: item.d || "" }),
       ...blocks.map((b) =>
         el("div", { class: "snippet-block" },
@@ -945,6 +984,7 @@
     const scheme = buildInstallScheme(clientId, item, activeUrl);
     foot.replaceChildren(
       scheme ? el("a", { class: "btn btn-primary", href: scheme, text: `导入 ${CLIENT_MAP[clientId]?.name || ""}` }) : null,
+      item.repo ? el("a", { class: "btn", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", text: "上游仓库" }) : null,
       el("a", { class: "btn", href: activeUrl, target: "_blank", rel: "noopener", text: "打开原始链接" })
     );
 
@@ -1080,8 +1120,9 @@
       if (q && !normSearch(`${x.name} ${x.keywords || ""} ${x.summary} ${x.category}`).includes(q)) return false;
       return true;
     });
+    const bundleMod = (DATA.surgeModules || []).find((m) => m.id === "adblock-bundle");
     const cnt = document.getElementById("surge-bundle-count");
-    if (cnt) cnt.textContent = `显示 ${items.length} / ${DATA.surgeBundleItems.length} 项`;
+    if (cnt) cnt.textContent = `显示 ${items.length} / ${DATA.surgeBundleItems.length} 项${bundleMod?.updatedAt ? ` · 合集更新于 ${bundleMod.updatedAt}` : ""}`;
     const grid = document.getElementById("surge-bundle-grid");
     if (grid) {
       grid.replaceChildren(...items.map((x) =>
@@ -1131,7 +1172,10 @@
           s: p.counts || "",
           c: p.zeroJs ? "clean" : "self",
           k: "plugin",
-          self: p.isExternal ? 0 : 1
+          self: p.isExternal ? 0 : 1,
+          dt: p.date || p.updatedAt || "",
+          dts: p.isExternal ? "r" : "",
+          repo: p.repo || ""
         };
         return buildResourceCard(adapted, "loon", false);
       }));
@@ -1164,14 +1208,17 @@
       ));
     }
     const q = normSearch(state.hubSearch);
-    const list = (eco.items || []).filter((it) => {
+    let list = (eco.items || []).filter((it) => {
       if (state.hubCat !== "all" && it.category !== state.hubCat) return false;
-      if (q && !normSearch(`${it.name} ${it.author || ""} ${it.summary} ${it.repo || ""} ${(it.clients || []).join(" ")}`).includes(q)) return false;
+      if (q && !normSearch(`${it.name} ${it.author || ""} ${it.summary} ${it.repo || ""} ${it.updatedAt || ""} ${(it.clients || []).join(" ")}`).includes(q)) return false;
       return true;
     });
+    if (state.hubSort === "updated") {
+      list = [...list].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+    }
 
     const sub = document.getElementById("hubs-subtitle");
-    if (sub) sub.textContent = `收录 ${eco.items.length} 个已测活 HTTP 200 聚合站、上游仓库、图标库与官方 Telegram 社区。`;
+    if (sub) sub.textContent = `收录 ${eco.items.length} 个已测活 HTTP 200 聚合站、上游仓库、图标库与官方 Telegram 社区（显示 ${list.length} 条）。`;
 
     const grid = document.getElementById("hubs-grid");
     if (grid) {
@@ -1204,7 +1251,12 @@
           ),
           el("p", { class: "hub-desc", title: it.summary, text: it.summary }),
           el("div", { class: "hub-foot" },
-            el("span", { class: isFeatured ? "tag-pill tag-pill-self" : "tag-pill", text: isFeatured ? "精选聚合" : (it.updatedAt || "活跃") }),
+            el("div", { class: "hub-foot-meta" },
+              isFeatured ? el("span", { class: "tag-pill tag-pill-self", text: "精选聚合" }) : null,
+              it.updatedAt
+                ? el("span", { class: isFeatured ? "hub-date" : "tag-pill", title: `最近更新 ${it.updatedAt}`, text: it.updatedAt })
+                : (!isFeatured ? el("span", { class: "tag-pill", text: "活跃" }) : null)
+            ),
             el("div", { class: "actions" }, ...btns)
           )
         );
@@ -1309,17 +1361,33 @@
         el("span", { text: "开启 [MITM] enable = true（需先在 App 生成根证书）" })
       ));
     }
-    if (cfg.id === "flclash" || cfg.id === "clash-ios") {
+    if (cfg.id === "clash-ios") {
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.compactGroups = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "合并同类策略组（compactGroups: true，40→23 组）" })
+      ));
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.dnsIPv6 = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "开启 dnsIPv6 向 App 返回 AAAA 记录" })
+      ));
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.disableAds = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "关闭内置广告拦截（blockAds: false）" })
+      ));
+    }
+    if (cfg.id === "flclash") {
       nodes.push(el("label", { class: "check-row" },
         el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.useCdnRules = e.target.checked; updateBuilderDiff(); } }),
         el("span", { text: "规则源切换为 jsDelivr 国内加速镜像" })
       ));
-      if (cfg.id === "flclash") {
-        nodes.push(el("label", { class: "check-row" },
-          el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.disableIpv6 = e.target.checked; updateBuilderDiff(); } }),
-          el("span", { text: "关闭 IPv6（网络环境不支持时勾选）" })
-        ));
-      }
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.enableIpv6 = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "开启 IPv6（网络支持双栈时勾选）" })
+      ));
+      nodes.push(el("label", { class: "check-row" },
+        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.useSmartGroup = e.target.checked; updateBuilderDiff(); } }),
+        el("span", { text: "启用 smart 智能策略组（FlClash 0.9.6+）" })
+      ));
     }
     box.replaceChildren(...nodes);
   }
@@ -1370,35 +1438,68 @@
     const sub = state.builderFields.sub;
     if (sub) {
       if (cfg.id === "surge") {
-        out = out.replace(/policy-path\s*=\s*REPLACE_WITH_SUBSCRIPTION_URL/g, (m) => m.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub));
+        out = out.replace(
+          /^(\s*Subscription\s*=\s*select,\s*policy-path\s*=\s*)REPLACE_WITH_SUBSCRIPTION_URL/gm,
+          (m) => m.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub)
+        );
       } else if (cfg.id === "loon" || cfg.id === "loon-lite") {
-        out = out.replace("https://example.com/REPLACE_WITH_SUBSCRIPTION_URL", sub).replace(/enabled\s*=\s*false/i, "enabled=true");
+        out = out.replace(
+          /^(\s*Subscription\s*=\s*)https:\/\/example\.com\/REPLACE_WITH_SUBSCRIPTION_URL(.*)$/gm,
+          (_, head, tail) => `${head}${sub}${tail.replace(/(,\s*)enabled\s*=\s*false\b/i, "$1enabled=true")}`
+        );
       } else if (cfg.id === "egern") {
-        out = out.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub);
+        out = out.replace(
+          /^(\s*-\s*["']?)REPLACE_WITH_SUBSCRIPTION_URL(["']?\s*)$/gm,
+          (_, head, tail) => `${head}${sub}${tail}`
+        );
       } else if (cfg.id === "stash") {
-        out = out.replace("https://example.com/REPLACE_WITH_SUBSCRIPTION_URL", sub);
+        out = out.replace(
+          /^(\s*url\s*:\s*['"]?)https:\/\/example\.com\/REPLACE_WITH_SUBSCRIPTION_URL(['"]?\s*)$/gm,
+          (_, head, tail) => `${head}${sub}${tail}`
+        );
       } else if (cfg.id === "qx") {
-        out = out.replace("https://example.com/REPLACE_WITH_QX_SUBSCRIPTION", sub).replace(/enabled\s*=\s*false/i, "enabled=true");
+        out = out.replace(
+          /^https:\/\/example\.com\/REPLACE_WITH_QX_SUBSCRIPTION(.*)$/gm,
+          (_, tail) => `${sub}${tail.replace(/(,\s*)enabled\s*=\s*false\b/i, "$1enabled=true")}`
+        );
       }
     }
     if (cfg.id === "surge" && state.builderFields.apiKey) {
       out = out.replace(/^(\s*http-api\s*=\s*)REPLACE_WITH_HTTP_API_KEY/gm, `$1${state.builderFields.apiKey}`);
     }
     if (cfg.id === "surge" && state.builderOptions.stripTailscale) {
-      out = out.replace(/^.*=\s*tailscale\b.*(?:\r?\n)?/gim, "");
+      out = out.replace(/^(?!#).*=\s*tailscale\b.*(?:\r?\n)?/gim, "");
       out = out.replace(/\[Tailscale[^\]]*\][\s\S]*$/i, "");
     }
     if (cfg.id === "qx" && state.builderOptions.optParser) {
-      out = out.replace(/(server_remote[\s\S]*?)opt-parser\s*=\s*false/i, "$1opt-parser=true");
+      out = out.replace(
+        /^((?!#|;).*(?:REPLACE_WITH_QX_SUBSCRIPTION|tag\s*=\s*Subscription).*?)opt-parser\s*=\s*false/gm,
+        "$1opt-parser=true"
+      );
     }
     if (cfg.id === "shadowrocket" && state.builderOptions.enableMitm) {
-      out = out.replace(/(\[MITM\][\s\S]*?enable\s*=\s*)false/i, "$1true");
+      let inMitm = false;
+      out = out.split("\n").map((line) => {
+        const t = line.trim();
+        if (/^\[([^\]]+)\]\s*$/.test(t)) inMitm = /^\[MITM\]\s*$/i.test(t);
+        else if (inMitm && /^enable\s*=\s*false\b/i.test(t)) return line.replace(/false/i, "true");
+        return line;
+      }).join("\n");
     }
-    if ((cfg.id === "flclash" || cfg.id === "clash-ios") && state.builderOptions.useCdnRules) {
-      out = out.replace(/https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//g, "https://fastly.jsdelivr.net/gh/$1/$2@$3/");
+    if (cfg.id === "clash-ios") {
+      if (state.builderOptions.compactGroups) out = out.replace(/^(\s*compactGroups\s*:\s*)false\b/gm, "$1true");
+      if (state.builderOptions.dnsIPv6) out = out.replace(/^(\s*dnsIPv6\s*:\s*)false\b/gm, "$1true");
+      if (state.builderOptions.disableAds) out = out.replace(/^(\s*blockAds\s*:\s*)true\b/gm, "$1false");
     }
-    if (cfg.id === "flclash" && state.builderOptions.disableIpv6) {
-      out = out.replace(/enableIPv6\s*:\s*true/, "enableIPv6: false");
+    if (cfg.id === "flclash") {
+      if (state.builderOptions.useCdnRules) {
+        out = out.replace(
+          /^(\s*ruleBaseUrl\s*:\s*['"])https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//gm,
+          "$1https://fastly.jsdelivr.net/gh/$2/$3@$4/"
+        );
+      }
+      if (state.builderOptions.enableIpv6) out = out.replace(/^(\s*enableIPv6\s*:\s*)false\b/gm, "$1true");
+      if (state.builderOptions.useSmartGroup) out = out.replace(/^(\s*useSmartGroup\s*:\s*)false\b/gm, "$1true");
     }
     return out;
   }
@@ -1522,7 +1623,11 @@
     const url = rewriteMirrorUrl(item.u);
     const dlg = document.getElementById("drawer-dialog");
     document.getElementById("drawer-title").textContent = item.n;
-    document.getElementById("drawer-meta").textContent = `${item.s || "上游直链"} · ${item.a ? `@${item.a}` : ""}`;
+    document.getElementById("drawer-meta").textContent = [
+      item.s || "上游直链",
+      item.a ? `@${item.a}` : "",
+      item.dt ? `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}` : ""
+    ].filter(Boolean).join(" · ");
     document.getElementById("drawer-github-link").href = item.repo ? `https://github.com/${item.repo}` : item.u;
     document.getElementById("drawer-customize-btn").hidden = true;
     state.drawerFilename = (item.u.split("/").pop() || "module.txt").split("?")[0];
@@ -1738,6 +1843,12 @@
       state.sort = e.target.value;
       renderExploreGrid();
     });
+    document.getElementById("explore-recent-toggle")?.addEventListener("click", (e) => {
+      state.recentOnly = !state.recentOnly;
+      e.currentTarget.setAttribute("aria-pressed", String(state.recentOnly));
+      state.limit = PAGE_SIZE;
+      renderExploreGrid();
+    });
     document.getElementById("explore-fav-toggle")?.addEventListener("click", (e) => {
       state.favOnly = !state.favOnly;
       e.currentTarget.setAttribute("aria-pressed", String(state.favOnly));
@@ -1763,8 +1874,9 @@
       renderSelfLoon();
     });
 
-    // Hubs search
+    // Hubs search & sort
     document.getElementById("hubs-search")?.addEventListener("input", (e) => { state.hubSearch = e.target.value; renderHubs(); });
+    document.getElementById("hubs-sort")?.addEventListener("change", (e) => { state.hubSort = e.target.value; renderHubs(); });
 
     // Builder events
     document.getElementById("builder-client-select")?.addEventListener("change", (e) => {

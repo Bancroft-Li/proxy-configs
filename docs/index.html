@@ -17,9 +17,9 @@
   <title>proxy-configs · 全端代理资源广场与配置工坊</title>
   <meta name="description" content="分端索引 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash(mihomo)、FlClash、sing-box 与 OpenClash 开源模块、插件、覆写与分流规则集，附自用 8 端配置、纯本地配置工坊与全网精选导航。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230066ff'/%3E%3Cpath d='M8.5 21.5l5.5-9.5 4 6.5 5.5-8.5' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23.5' cy='10' r='2.1' fill='%2334d399'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=93497bc2" />
-  <script src="data.js?v=5f83ef3e" defer></script>
-  <script src="app.js?v=33ad43e4" defer></script>
+  <link rel="stylesheet" href="styles.css?v=1aefce91" />
+  <script src="data.js?v=62b5c480" defer></script>
+  <script src="app.js?v=4b576904" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -117,6 +117,13 @@
           <div class="store-controls">
             <div class="type-pills" id="explore-type-pills" role="group" aria-label="资源类型"></div>
             <div class="store-toolbar-right">
+              <button type="button" class="recent-filter-btn" id="explore-recent-toggle" aria-pressed="false" title="仅显示近 30 天内有更新的资源">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                <span>近 30 天</span>
+              </button>
               <button type="button" class="fav-filter-btn" id="explore-fav-toggle" aria-pressed="false">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 7 5c2.2 0 3.8 1.2 5 2.8C13.2 6.2 14.8 5 17 5c3.8 0 6 3.8 4.2 7.3C19 16.5 12 21 12 21z" />
@@ -285,7 +292,13 @@
           <h1>全网生态导航与社区</h1>
           <p id="hubs-subtitle">精选聚合站、活跃上游仓库、高清图标库、客户端内核与官方 Telegram 社区，定期自动测活 HTTP 200。</p>
         </div>
-        <input type="search" id="hubs-search" class="search-input-plain" placeholder="搜索站点、仓库或 TG 社区…" aria-label="搜索全网导航" />
+        <div class="hubs-tools">
+          <input type="search" id="hubs-search" class="search-input-plain" placeholder="搜索站点、仓库或 TG 社区…" aria-label="搜索全网导航" />
+          <select id="hubs-sort" class="select-compact" aria-label="导航排序方式">
+            <option value="featured">默认推荐</option>
+            <option value="updated">最近更新</option>
+          </select>
+        </div>
       </div>
 
       <div class="chip-row chip-row-spaced" id="hubs-cat-chips" aria-label="按分类筛选"></div>

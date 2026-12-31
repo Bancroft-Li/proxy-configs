@@ -84,9 +84,9 @@ window.PROXY_HUB_DATA = {
         }
       ],
       "steps": [
-        "点击「导入 Surge」或使用「本地配置助手」填入订阅与密钥后下载副本。",
-        "若不使用 Tailscale，可在助手勾选移除 Tailnet 行与末尾 [Tailscale home] 段。",
-        "按需前往「Surge 模块」一键安装 30 合 1 去广告、节点深度体检或 MCP 断连模块。"
+        "点击「导入 Surge」或使用「配置工坊」填入订阅与密钥后下载副本。",
+        "若不使用 Tailscale，可在工坊勾选移除 Tailnet 行与末尾 [Tailscale home] 段。",
+        "按需前往「自用 8 端 → Surge 模块」一键安装 30 合 1 去广告、节点深度体检或 MCP 断连模块。"
       ],
       "notes": "主配置默认不解密任何域名，仅维护高危域名负向排除表；IP Check 策略组不绑分流规则，专供体检切节点使用。",
       "sizeKB": 63.4,
@@ -124,7 +124,7 @@ window.PROXY_HUB_DATA = {
         }
       ],
       "steps": [
-        "点击「导入 Loon」拉起客户端导入，或用「本地配置助手」一键生成启用订阅的配置文件。",
+        "点击「导入 Loon」拉起客户端导入，或用「配置工坊」一键生成启用订阅的配置文件。",
         "支持并排添加多家机场自动合并，顶部运行模式选择「自动分流（Filter）」。",
         "如需远程 MCP，在「节点 → Tailscale」完成网页授权。"
       ],
@@ -163,7 +163,7 @@ window.PROXY_HUB_DATA = {
       "steps": [
         "导入 Loon-Lite.conf 并把 [Remote Proxy] 的订阅地址替换后改 enabled=true。",
         "顶部模式选择「自动分流（Filter）」。",
-        "后续在「Loon 插件」栏按需单独一键安装。"
+        "后续在「自用 8 端 → Loon 插件」栏按需单独一键安装。"
       ],
       "notes": "与 Loon.conf 共享完全一致的分流、策略组与 DNS 架构，区别仅在于不含预置插件。",
       "sizeKB": 56.6,
@@ -198,7 +198,7 @@ window.PROXY_HUB_DATA = {
         }
       ],
       "steps": [
-        "点击「导入 Egern」或使用「本地配置助手」替换订阅 URL 后导入。",
+        "点击「导入 Egern」或使用「配置工坊」替换订阅 URL 后导入。",
         "Tailscale 请在 App「工具 → 代理 → + → Tailscale」中添加（勿手写 YAML）。",
         "切换接受入站后重启一次 VPN。"
       ],
@@ -272,8 +272,8 @@ window.PROXY_HUB_DATA = {
         }
       ],
       "steps": [
-        "复制链接或通过「本地配置助手」生成配置后导入 QX「设置 → 配置文件」。",
-        "非 QX 原生订阅（如 Clash / V2Ray）请在助手勾选开启 opt-parser=true。",
+        "复制链接或通过「配置工坊」生成配置后导入 QX「设置 → 配置文件」。",
+        "非 QX 原生订阅（如 Clash / V2Ray）请在工坊勾选开启 opt-parser=true。",
         "导入后点击「语法检测」核验，确认运行模式为「规则分流（Filter）」。"
       ],
       "notes": "主手选组命名为 Proxy Select（避免撞保留字 proxy）；全部 server-tag-regex 已通过无逗号与编译校验。",
@@ -313,7 +313,7 @@ window.PROXY_HUB_DATA = {
         "首页添加订阅，顶部「全局路由」选「配置」，「设置 → 延迟测试方法」选「CONNECT」。",
         "如需 Tailscale，在「设置 → Tailscale」填入 Auth Key（普通互访不开出口节点）。"
       ],
-      "notes": "配置内 [MITM] 默认关闭（enable = false），避免未生成证书时报错；如需模块重写，可在助手切换或生成证书后开启。",
+      "notes": "配置内 [MITM] 默认关闭（enable = false），避免未生成证书时报错；如需模块重写，可在工坊切换或生成证书后开启。",
       "sizeKB": 60.3,
       "lines": 663,
       "updatedAt": "2026-12-31",
@@ -345,7 +345,7 @@ window.PROXY_HUB_DATA = {
       ],
       "steps": [
         "复制 Clash-iOS.js 链接或源码，在 Clash for Apple「覆写 / Script」新建并绑定订阅。",
-        "可在「本地配置助手」可视化调整 compactGroups、dnsIPv6、blockAds 等 OPT 开关。",
+        "可在「配置工坊」可视化调整 compactGroups、dnsIPv6、blockAds 等 OPT 开关。",
         "重新更新配置合并节点后生效（适配 mihomo v1.19.35+）。"
       ],
       "notes": "以 .mrs 二进制规则集为主，降低 iOS Network Extension 内存压力；内置假节点结构与名称双重过滤。",
@@ -375,13 +375,13 @@ window.PROXY_HUB_DATA = {
         {
           "key": "OPTIONS",
           "value": "免改即用",
-          "note": "可在助手一键切换 enableIPv6 / useSmartGroup / ruleBaseUrl 镜像"
+          "note": "可在工坊一键切换 enableIPv6 / useSmartGroup / ruleBaseUrl 镜像"
         }
       ],
       "steps": [
-        "复制 FlClash-Win11.js 或通过「本地配置助手」定制 OPTIONS 后粘贴到「覆写 / Script」。",
+        "复制 FlClash-Win11.js 或通过「配置工坊」定制 OPTIONS 后粘贴到「覆写 / Script」。",
         "把覆写绑定到现有订阅，确认不冲突后启用 TUN 模式（不覆盖 GUI 托管的端口与控制器字段）。",
-        "国内环境建议在助手把 ruleBaseUrl 切换至 jsDelivr 镜像。"
+        "国内环境建议在工坊把 ruleBaseUrl 切换至 jsDelivr 镜像。"
       ],
       "notes": "修复 Win11 24H2/25H2 TUN 缺少 fake-ip-range6 的超时问题，拦截 YouTube / Google UDP 443 防止 Chrome/Edge QUIC 断流。",
       "sizeKB": 66.1,
@@ -723,32 +723,34 @@ window.PROXY_HUB_DATA = {
       "name": "Script-Hub",
       "file": "script-hub.loon.plugin",
       "externalUrl": "https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.loon.plugin",
+      "repo": "Script-Hub-Org/Script-Hub",
       "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Script.png",
       "author": "Script-Hub-Org",
       "category": "核心效率",
       "zeroJs": false,
       "counts": "官方活仓",
       "summary": "跨端重写/规则转换工具（随上游自动更新）",
-      "date": "",
+      "date": "2026-12-17",
       "sizeKB": null,
       "lines": null,
-      "updatedAt": "",
+      "updatedAt": "2026-12-17",
       "isExternal": true
     },
     {
       "name": "BoxJs",
       "file": "boxjs.rewrite.loon.plugin",
       "externalUrl": "https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.loon.plugin",
+      "repo": "chavyleung/scripts",
       "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Lab.png",
       "author": "chavyleung",
       "category": "核心效率",
       "zeroJs": false,
       "counts": "官方活仓",
       "summary": "脚本数据与配置管理面板（随上游自动更新）",
-      "date": "",
+      "date": "2026-12-16",
       "sizeKB": null,
       "lines": null,
-      "updatedAt": "",
+      "updatedAt": "2026-12-16",
       "isExternal": true
     },
     {
@@ -900,16 +902,16 @@ window.PROXY_HUB_DATA = {
       "name": "贴吧 Lite",
       "file": "Tieba.Lite.lpx",
       "externalUrl": "https://raw.githubusercontent.com/nekosayax/TiebaLite/main/Tieba.Lite.lpx",
+      "date": "2026-12-29",
       "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Tieba.png",
       "author": "nekosayax",
       "category": "社交社区",
       "zeroJs": false,
       "counts": "官方活仓（默认关）",
       "summary": "百度贴吧 Lite 版净化插件，按需启用",
-      "date": "",
       "sizeKB": null,
       "lines": null,
-      "updatedAt": "",
+      "updatedAt": "2026-12-29",
       "isExternal": true
     },
     {
@@ -1075,11 +1077,11 @@ window.PROXY_HUB_DATA = {
   ],
   "faqs": [
     {
-      "q": "仓库设为 Private 时能直接用一键导入吗？",
-      "a": "不能。GitHub 私有仓库的 Raw 和 jsDelivr 均无法免认证拉取。准备远程直装时，将仓库切回 Public 即可；私有期间可在「本地配置助手」点击「载入本地文件」定制并导出。"
+      "q": "可以直接远程导入并自动更新吗？",
+      "a": "可以。本仓库已公开，客户端通过 jsDelivr 或 GitHub Raw 链接即可免认证导入；若你维护私有 Fork 或离线环境，可在「配置工坊」点击「载入本地文件」定制并导出。"
     },
     {
-      "q": "「本地配置助手」会不会上传我的订阅链接或密钥？",
+      "q": "「配置工坊」会不会上传我的订阅链接或密钥？",
       "a": "不会。所有占位符替换、随机密钥生成、Diff 计算与文件导出均在当前浏览器内存完成，不发送任何网络请求，关闭或刷新页面后输入立即清空。"
     },
     {
@@ -1102,68 +1104,80 @@ window.PROXY_HUB_DATA = {
   "catalogManifest": {
     "syncedAt": "2026-12-31",
     "rulesetCoreCount": 1183,
-    "totalUniqueItems": 7557,
-    "totalClientEntries": 18204,
+    "rulesetUpdatedAt": "2026-12-31",
+    "egernBuildDate": "",
+    "totalUniqueItems": 7569,
+    "totalClientEntries": 18216,
     "clients": {
       "surge": {
         "shard": "catalog/surge.json",
         "items": 1940,
         "rulesets": 1183,
-        "total": 3123
+        "total": 3123,
+        "withDate": 1940
       },
       "loon": {
         "shard": "catalog/loon.json",
         "items": 483,
         "rulesets": 1183,
-        "total": 1666
+        "total": 1666,
+        "withDate": 483
       },
       "egern": {
         "shard": "catalog/egern.json",
         "items": 1477,
         "rulesets": 1183,
-        "total": 2660
+        "total": 2660,
+        "withDate": 1474
       },
       "stash": {
         "shard": "catalog/stash.json",
         "items": 153,
         "rulesets": 1183,
-        "total": 1336
+        "total": 1336,
+        "withDate": 153
       },
       "qx": {
         "shard": "catalog/qx.json",
         "items": 726,
         "rulesets": 1183,
-        "total": 1909
+        "total": 1909,
+        "withDate": 726
       },
       "shadowrocket": {
         "shard": "catalog/shadowrocket.json",
         "items": 1502,
         "rulesets": 1183,
-        "total": 2685
+        "total": 2685,
+        "withDate": 1500
       },
       "clash": {
         "shard": "catalog/clash.json",
         "items": 27,
         "rulesets": 1183,
-        "total": 1210
+        "total": 1210,
+        "withDate": 27
       },
       "flclash": {
         "shard": "catalog/flclash.json",
         "items": 26,
         "rulesets": 1183,
-        "total": 1209
+        "total": 1209,
+        "withDate": 26
       },
       "singbox": {
         "shard": "catalog/singbox.json",
-        "items": 11,
+        "items": 23,
         "rulesets": 1183,
-        "total": 1194
+        "total": 1206,
+        "withDate": 23
       },
       "openclash": {
         "shard": "catalog/openclash.json",
         "items": 29,
         "rulesets": 1183,
-        "total": 1212
+        "total": 1212,
+        "withDate": 29
       }
     },
     "sources": [
@@ -1406,7 +1420,8 @@ window.PROXY_HUB_DATA = {
           "egern"
         ],
         "summary": "Egern 原生模块、桌面/锁屏小组件与规则集聚合浏览站（1,460+ 模块/小组件已同步至资源广场）。",
-        "homepage": "https://egern.pages.dev/"
+        "homepage": "https://egern.pages.dev/",
+        "updatedAt": "2026-11-30"
       },
       {
         "id": "hub-kelee",
