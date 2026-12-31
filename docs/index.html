@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="color-scheme" content="dark" />
   <script>
     try {
       const s = localStorage.getItem("color-scheme");
       document.querySelector('meta[name="color-scheme"]').content =
-        s === "dark" || s === "light" ? s : "light dark";
+        s === "light" || s === "dark" ? s : "dark";
     } catch {}
   </script>
-  <title>proxy-configs · 多端代理配置与模块中心</title>
-  <meta name="description" content="个人维护的 Surge 6、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash iOS 与 FlClash Win11 线上配置、去广告模块与覆写脚本导航站。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M10 11h12M10 16h8M10 21h10' stroke='%2360a5fa' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>proxy-configs · 多端代理配置工作台</title>
+  <meta name="description" content="个人长期维护的 Surge 6、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash iOS 与 FlClash Windows 11 线上配置、去广告模块/插件与本地配置工作台。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12' stroke='%232e3545'/%3E%3Cpath d='M9 21l6-10 4 6 4-6' fill='none' stroke='%235e9eff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23' cy='11' r='2' fill='%2334d399'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script src="data.js" defer></script>
   <script src="app.js" defer></script>
@@ -21,28 +21,55 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="#overview">
-        <span class="brand-mark" aria-hidden="true">PC</span>
-        <span>proxy-configs</span>
-      </a>
+      <div class="topbar-left">
+        <a class="brand" href="#clients" id="brand-home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17l5.5-9.5L14 14l5.5-8" />
+              <circle cx="19.5" cy="6" r="1.8" fill="#34d399" stroke="none" />
+            </svg>
+          </span>
+          <span>proxy-configs</span>
+        </a>
+        <span class="sync-pill" id="repo-updated-pill" title="仓库最近提交日期">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="repo-updated-text">同步中</span>
+        </span>
+      </div>
 
-      <div class="topbar-controls">
+      <button type="button" class="cmd-trigger" id="cmd-trigger" aria-label="打开全局快搜">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span class="cmd-trigger-text">搜索客户端、App、模块或插件</span>
+        <kbd id="cmd-kbd">⌘K</kbd>
+      </button>
+
+      <div class="topbar-right">
         <div class="segmented" role="group" aria-label="下载源切换">
           <button type="button" data-source-btn="cdn" aria-pressed="true">国内加速</button>
           <button type="button" data-source-btn="raw" aria-pressed="false">GitHub Raw</button>
         </div>
 
-        <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换浅色或深色主题">
+        <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换浅色或深色主题" title="切换主题">
           <span class="icon-sun" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
           </span>
           <span class="icon-moon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
           </span>
         </button>
 
-        <a class="icon-btn" href="https://github.com/Bancroft-Li/proxy-configs" target="_blank" rel="noopener" aria-label="打开 GitHub 仓库">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        <a class="icon-btn" href="https://github.com/Bancroft-Li/proxy-configs" target="_blank" rel="noopener" aria-label="打开 GitHub 仓库" title="GitHub 仓库">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" />
+          </svg>
         </a>
       </div>
     </div>
@@ -50,136 +77,109 @@
 
   <section class="hero">
     <div class="container">
-      <div class="hero-grid">
-        <div>
-          <h1>多端代理配置与模块中心</h1>
-          <p class="hero-lead">
-            集中管理 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash iOS 与 FlClash Windows 11 的线上配置、去广告模块/插件与覆写脚本。切换顶部「国内加速 / GitHub Raw」，下方所有复制与一键导入链接实时同步。
-          </p>
+      <div class="hero-main">
+        <h1>多端代理配置工作台</h1>
+        <p class="hero-lead">
+          覆盖 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash iOS 与 FlClash Windows 11 的线上配置、去广告模块、源码预览与纯本地生成器。
+        </p>
+
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="hero-open-builder">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            打开本地配置助手
+          </button>
+          <button type="button" class="btn btn-lg" id="hero-open-cmd">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            全局快搜
+            <kbd class="btn-kbd" id="hero-kbd">⌘K</kbd>
+          </button>
         </div>
 
-        <div class="hero-meta" aria-label="仓库规模概览">
-          <div class="metric">
-            <span class="metric-val">8</span>
-            <span class="metric-label">客户端</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">1,562</span>
-            <span class="metric-label">Surge 合集规则</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">26</span>
-            <span class="metric-label">Loon 插件</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">CI</span>
-            <span class="metric-label">脱敏与校验</span>
-          </div>
+        <div class="telemetry-row" aria-label="仓库规模">
+          <span><strong id="stat-clients">8</strong> 客户端 · <strong id="stat-configs">9</strong> 份配置</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span><strong id="stat-surge-items">30</strong> 合 1 去广告模块</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span><strong id="stat-loon-plugins">26</strong> 套 Loon 插件</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span>CI 脱敏与自动同步</span>
         </div>
       </div>
 
-      <div class="source-notice">
-        <span>当前源前缀：<code id="current-source-url">https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/</code></span>
-        <span>不含任何节点或密钥，敏感字段均为 <code>REPLACE_WITH_...</code> 占位符。</span>
+      <div class="source-strip">
+        <div class="source-strip-left">
+          <span class="source-label">当前镜像</span>
+          <code id="current-source-url">https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/</code>
+        </div>
+        <span class="source-strip-note">零硬编码密钥 · 敏感字段均为 REPLACE_WITH_ 占位符</span>
       </div>
     </div>
   </section>
 
-  <nav class="tabs-shell" aria-label="内容分类">
+  <nav class="tabs-shell" aria-label="工作台导航">
     <div class="container">
-      <div class="tablist" role="tablist" aria-label="客户端切换">
-        <button type="button" role="tab" id="tab-overview" class="tab-btn" data-hash="overview" aria-selected="true" tabindex="0">全部总览</button>
+      <div class="tablist" role="tablist" aria-label="视图切换">
+        <button type="button" role="tab" id="tab-clients" class="tab-btn" data-hash="clients" aria-selected="true" tabindex="0">客户端配置</button>
         <button type="button" role="tab" id="tab-surge" class="tab-btn" data-hash="surge" aria-selected="false" tabindex="-1">Surge 模块</button>
         <button type="button" role="tab" id="tab-loon" class="tab-btn" data-hash="loon" aria-selected="false" tabindex="-1">Loon 插件</button>
-        <button type="button" role="tab" id="tab-clash" class="tab-btn" data-hash="clash" aria-selected="false" tabindex="-1">Clash / FlClash</button>
+        <button type="button" role="tab" id="tab-builder" class="tab-btn" data-hash="builder" aria-selected="false" tabindex="-1">本地配置助手</button>
         <button type="button" role="tab" id="tab-faq" class="tab-btn" data-hash="faq" aria-selected="false" tabindex="-1">常见问题</button>
       </div>
     </div>
   </nav>
 
   <main class="container">
-    <!-- Overview -->
-    <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+    <!-- Clients View -->
+    <div role="tabpanel" id="panel-clients" aria-labelledby="tab-clients">
       <div class="panel-body">
         <section>
           <div class="section-head">
-            <h2>八端配置下载</h2>
-            <p>支持 URL Scheme 的客户端可一键唤起，其余端一键复制或点「说明」查看替换步骤。</p>
+            <div>
+              <h2>八端配置库</h2>
+              <p>每张卡片实时同步文件体积、行数与最近更新日期；点击「源码」在站内预览，点击「定制 / 配置助手」进入本地生成器。</p>
+            </div>
+            <div class="chip-row" id="track-filter-chips" aria-label="按架构线筛选"></div>
           </div>
-          <div tabindex="0" role="region" aria-label="八端配置下载表" class="table-wrapper">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">客户端</th>
-                  <th scope="col">平台</th>
-                  <th scope="col">规模</th>
-                  <th scope="col">DNS</th>
-                  <th scope="col">Tailscale</th>
-                  <th scope="col">操作</th>
-                </tr>
-              </thead>
-              <tbody id="clients-tbody"></tbody>
-            </table>
-          </div>
+          <div class="client-grid" id="clients-grid"></div>
         </section>
 
         <section>
           <div class="section-head">
-            <h2>三线体系划分</h2>
-            <p>按实际规则源与策略组命名如实分组，各自针对所在平台调优。</p>
-          </div>
-          <div class="tracks" id="tracks-grid"></div>
-        </section>
-
-        <section>
-          <div class="section-head">
-            <h2>常用扩展入口</h2>
-          </div>
-          <div class="module-list">
-            <div class="module-row">
-              <div>
-                <div class="module-title-line">
-                  <strong>Surge 30 合 1 去广告与效率模块</strong>
-                  <span class="badge">1,562 条 · 16 项零 JS</span>
-                </div>
-                <p class="module-desc">包含「自用去广告（综合无冲突）」「全能节点深度体检 Pro」「打断连接 (MCP)」，支持按 App 搜索与筛选零 JS 子模块。</p>
-              </div>
-              <div class="actions">
-                <a class="btn btn-primary" href="#surge" data-jump-tab="tab-surge">查看 Surge 模块</a>
-              </div>
-            </div>
-            <div class="module-row">
-              <div>
-                <div class="module-title-line">
-                  <strong>Loon 26 套原生无冲突插件</strong>
-                  <span class="badge">23 托管 + 3 官方</span>
-                </div>
-                <p class="module-desc">已去除序号前缀、统一远程直链，支持分类筛选、关键词检索与 loon:// 一键安装。</p>
-              </div>
-              <div class="actions">
-                <a class="btn btn-primary" href="#loon" data-jump-tab="tab-loon">查看 Loon 插件</a>
-              </div>
+            <div>
+              <h2>三线体系对照</h2>
+              <p>按真实规则源与策略组风格划分，各自针对所在平台深度调优。</p>
             </div>
           </div>
+          <div class="tracks-grid" id="tracks-grid"></div>
         </section>
       </div>
     </div>
 
-    <!-- Surge -->
+    <!-- Surge View -->
     <div role="tabpanel" id="panel-surge" aria-labelledby="tab-surge" hidden>
       <div class="panel-body">
         <section>
           <div class="section-head">
-            <h2>Surge 6 模块直装</h2>
-            <p>点击即可唤起 Surge（去广告合集亦支持直接导入 Egern）。</p>
+            <div>
+              <h2>Surge 6 模块直装</h2>
+              <p>由构建脚本自动读取模块头版本、作者、大小与 MITM 需求；去广告合集兼容 Egern 直接导入。</p>
+            </div>
           </div>
-          <div class="module-list" id="surge-modules-list"></div>
+          <div class="module-grid" id="surge-modules-grid"></div>
         </section>
 
         <section>
           <div class="section-head">
-            <h2>「自用去广告（综合无冲突）」30 合 1 明细</h2>
-            <p id="surge-bundle-count">显示 30 / 30 项</p>
+            <div>
+              <h2>「自用去广告（综合无冲突）」30 合 1 明细</h2>
+              <p id="surge-bundle-count">显示 30 / 30 项</p>
+            </div>
           </div>
           <div class="toolbar">
             <input type="search" id="surge-search" class="search-input" placeholder="搜索 App 或效果（B站、小红书、PCDN）" aria-label="搜索 Surge 30 合 1 子模块" />
@@ -188,72 +188,107 @@
               <button type="button" id="surge-zerojs-toggle" class="chip" aria-pressed="false">仅看零 JS 原生 (16)</button>
             </div>
           </div>
-          <div tabindex="0" role="region" aria-label="Surge 30 合 1 子模块明细表" class="table-wrapper">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">子模块</th>
-                  <th scope="col">分类</th>
-                  <th scope="col">实现方式</th>
-                  <th scope="col">说明与规则构成</th>
-                </tr>
-              </thead>
-              <tbody id="surge-bundle-tbody"></tbody>
-            </table>
-          </div>
+          <div class="bundle-grid" id="surge-bundle-grid"></div>
         </section>
       </div>
     </div>
 
-    <!-- Loon -->
+    <!-- Loon View -->
     <div role="tabpanel" id="panel-loon" aria-labelledby="tab-loon" hidden>
       <div class="panel-body">
         <section>
           <div class="section-head">
-            <h2>Loon 26 套原生无冲突插件</h2>
-            <p id="loon-plugin-count">显示 26 / 26 套</p>
+            <div>
+              <h2>Loon 26 套原生无冲突插件</h2>
+              <p id="loon-plugin-count">显示 26 / 26 套 · 自动读取 #!icon、作者与规则统计</p>
+            </div>
           </div>
           <div class="toolbar">
-            <input type="search" id="loon-search" class="search-input" placeholder="搜索插件名或文件名（如 微信、NodeAudit）" aria-label="搜索 Loon 插件" />
-            <div class="chip-row" id="loon-cat-chips"></div>
+            <input type="search" id="loon-search" class="search-input" placeholder="搜索插件、App 或文件名（B站、微信）" aria-label="搜索 Loon 插件" />
+            <div class="chip-row">
+              <div class="chip-row" id="loon-cat-chips"></div>
+              <button type="button" id="loon-zerojs-toggle" class="chip" aria-pressed="false">仅看零 JS</button>
+            </div>
           </div>
-          <div tabindex="0" role="region" aria-label="Loon 26 套插件列表" class="table-wrapper">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">插件</th>
-                  <th scope="col">分类</th>
-                  <th scope="col">说明与规模</th>
-                  <th scope="col">操作</th>
-                </tr>
-              </thead>
-              <tbody id="loon-plugins-tbody"></tbody>
-            </table>
-          </div>
+          <div class="plugin-grid" id="loon-plugins-grid"></div>
         </section>
       </div>
     </div>
 
-    <!-- Clash / FlClash -->
-    <div role="tabpanel" id="panel-clash" aria-labelledby="tab-clash" hidden>
+    <!-- Local Config Builder View -->
+    <div role="tabpanel" id="panel-builder" aria-labelledby="tab-builder" hidden>
       <div class="panel-body">
-        <section>
-          <div class="section-head">
-            <h2>JavaScript 覆写脚本</h2>
-            <p>入口函数均为 main(config)，请在客户端「覆写 / Script」中绑定现有订阅使用。</p>
+        <div class="trust-bar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span>纯前端本地生成：所有订阅链接、密钥与选项开关仅在浏览器内存处理，不上传任何服务器，关闭页面即清除。</span>
+        </div>
+
+        <div class="builder-layout">
+          <div class="card builder-form-card">
+            <div class="builder-field">
+              <label for="builder-client-select">选择客户端配置</label>
+              <select id="builder-client-select" class="select-input"></select>
+            </div>
+
+            <div class="template-status" id="builder-template-status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="builder-status-text">尚未载入模板</span>
+            </div>
+
+            <div class="builder-load-actions">
+              <button type="button" class="btn btn-sm" id="builder-reload-btn">重新拉取模板</button>
+              <label class="btn btn-sm file-btn" for="builder-local-file">
+                载入本地文件
+                <input type="file" id="builder-local-file" accept=".conf,.yaml,.yml,.js,.sgmodule,.lpx,.txt" class="sr-only" />
+              </label>
+            </div>
+
+            <hr class="divider" />
+
+            <div id="builder-controls"></div>
+
+            <hr class="divider" />
+
+            <div class="builder-steps">
+              <h3>导入步骤</h3>
+              <ol id="builder-steps-list"></ol>
+            </div>
           </div>
-          <div class="module-list" id="clash-overrides-list"></div>
-        </section>
+
+          <div class="card builder-preview-card">
+            <div class="preview-head">
+              <div>
+                <strong id="builder-output-name">Surge.conf</strong>
+                <span class="badge" id="builder-diff-badge">等待模板</span>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-sm" id="builder-preview-full">预览全文</button>
+                <span class="copy-wrap">
+                  <button type="button" class="btn btn-sm btn-copy" id="builder-copy-output">复制配置</button>
+                  <span class="sr-only" role="status"></span>
+                </span>
+                <button type="button" class="btn btn-sm btn-primary" id="builder-download-btn">下载文件</button>
+              </div>
+            </div>
+
+            <div class="diff-viewport" id="builder-diff-view" role="region" aria-label="配置变更对比"></div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- FAQ -->
+    <!-- FAQ View -->
     <div role="tabpanel" id="panel-faq" aria-labelledby="tab-faq" hidden>
       <div class="panel-body">
         <section>
           <div class="section-head">
-            <h2>常见问题与避坑</h2>
-            <p>涵盖私有仓库限制、MITM 证书、订阅格式转换与客户端差异。</p>
+            <div>
+              <h2>常见问题与避坑</h2>
+              <p>涵盖私有仓库限制、纯本地配置助手隐私机制、MITM 证书与跨端格式差异。</p>
+            </div>
           </div>
           <div class="faq-list" id="faq-list"></div>
         </section>
@@ -272,20 +307,71 @@
     </div>
   </footer>
 
-  <!-- Native Modal Dialog -->
-  <dialog id="detail-dialog" closedby="any" aria-labelledby="dialog-title">
-    <div class="dialog-head">
-      <h1 id="dialog-title">配置说明</h1>
+  <!-- Global Command Palette (Cmd+K / Ctrl+K) -->
+  <dialog id="cmd-dialog" class="cmd-dialog" closedby="any" aria-label="全局快搜">
+    <div class="cmd-head">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input type="search" id="cmd-input" placeholder="输入客户端、App（如 B站）、模块、插件或命令…" autocomplete="off" spellcheck="false" />
       <form method="dialog">
-        <button type="submit" class="btn" autofocus aria-label="关闭弹窗">关闭</button>
+        <button type="submit" class="cmd-esc">ESC</button>
       </form>
     </div>
-    <div class="dialog-body" id="dialog-body"></div>
-    <div class="dialog-foot">
-      <a class="btn" id="dialog-open-source" href="#" target="_blank" rel="noopener">查看 GitHub 源码</a>
+    <div class="cmd-list" id="cmd-results" role="listbox" aria-label="搜索结果"></div>
+    <div class="cmd-foot">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> 切换</span>
+      <span><kbd>Enter</kbd> 执行</span>
+      <span><kbd>ESC</kbd> 关闭</span>
+    </div>
+  </dialog>
+
+  <!-- Right Slide-Over Source Code Inspector Drawer -->
+  <dialog id="drawer-dialog" class="drawer" closedby="any" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <div class="drawer-title-wrap">
+        <h2 id="drawer-title">源码预览</h2>
+        <div class="drawer-meta" id="drawer-meta"></div>
+      </div>
       <form method="dialog">
-        <button type="submit" class="btn btn-primary">知道了</button>
+        <button type="submit" class="btn btn-sm" aria-label="关闭源码抽屉">关闭</button>
       </form>
+    </div>
+
+    <div class="drawer-toolbar">
+      <div class="drawer-search-wrap">
+        <input type="search" id="drawer-search" class="search-input search-input-sm" placeholder="在文件内搜索…" aria-label="在文件内搜索" />
+        <span class="drawer-match-count" id="drawer-match-count"></span>
+        <button type="button" class="btn btn-sm" id="drawer-prev-match" title="上一个匹配" aria-label="上一个匹配">↑</button>
+        <button type="button" class="btn btn-sm" id="drawer-next-match" title="下一个匹配" aria-label="下一个匹配">↓</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-sm btn-primary" id="drawer-customize-btn" hidden>在助手中定制</button>
+        <span class="copy-wrap">
+          <button type="button" class="btn btn-sm btn-copy" id="drawer-copy-btn">复制源码</button>
+          <span class="sr-only" role="status"></span>
+        </span>
+        <button type="button" class="btn btn-sm" id="drawer-download-btn">下载</button>
+        <a class="btn btn-sm" id="drawer-github-link" href="#" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+
+    <div class="drawer-body" id="drawer-body"></div>
+  </dialog>
+
+  <!-- Quick Client Guide Modal (used from overview '说明' button) -->
+  <dialog id="info-dialog" class="info-dialog" closedby="any" aria-labelledby="info-dialog-title">
+    <div class="dialog-head">
+      <h2 id="info-dialog-title">配置说明</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn-sm">关闭</button>
+      </form>
+    </div>
+    <div class="dialog-body" id="info-dialog-body"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="info-open-builder">打开本地配置助手</button>
+      <a class="btn btn-primary" id="info-open-github" href="#" target="_blank" rel="noopener">查看 GitHub 源码</a>
     </div>
   </dialog>
 </body>

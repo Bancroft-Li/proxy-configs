@@ -30,8 +30,12 @@ jobs:
           node --check Loon/Scripts/node-audit.js
           node --check Clash/Clash-iOS.js
           node --check Clash/FlClash-Win11.js
+          node --check .github/scripts/build-hub-data.mjs
           node --check docs/data.js
           node --check docs/app.js
+
+      - name: Verify docs/data.js is in sync
+        run: node .github/scripts/build-hub-data.mjs --check
 
       - name: Validate Egern & Stash YAML schemas
         run: |
