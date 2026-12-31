@@ -617,6 +617,18 @@ function scanFile(fullPath, rel, name) {
               addViolation(`docs/${entry.shard}`, 0, `Empty or invalid shard array for ${cid}`);
             }
           }
+          for (const cid of expectedClients) {
+            const iconRel = `docs/assets/clients/${cid}.png`;
+            const iconFull = path.join(rootDir, iconRel);
+            if (!fs.existsSync(iconFull)) {
+              addViolation(iconRel, 0, `Missing client official icon for ${cid}`);
+              continue;
+            }
+            const iconBuf = fs.readFileSync(iconFull);
+            if (iconBuf.length < 500 || iconBuf[0] !== 0x89 || iconBuf[1] !== 0x50 || iconBuf[2] !== 0x4e || iconBuf[3] !== 0x47) {
+              addViolation(iconRel, 0, `Invalid or corrupt PNG client icon for ${cid}`);
+            }
+          }
           const corePath = path.join(rootDir, "docs", "catalog", "rulesets-core.json");
           if (!fs.existsSync(corePath)) {
             addViolation("docs/catalog/rulesets-core.json", 0, "Missing rulesets-core.json");

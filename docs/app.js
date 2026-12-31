@@ -14,16 +14,16 @@
   ]);
 
   const CLIENTS = [
-    { id: "surge", name: "Surge", sub: "iOS / macOS", bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", accent: "#2563eb" },
-    { id: "loon", name: "Loon", sub: "iOS / iPadOS", bg: "linear-gradient(135deg,#8b5cf6,#6366f1)", accent: "#7c3aed" },
-    { id: "egern", name: "Egern", sub: "iOS / macOS", bg: "linear-gradient(135deg,#f59e0b,#ea580c)", accent: "#d97706" },
-    { id: "stash", name: "Stash", sub: "iOS / macOS", bg: "linear-gradient(135deg,#06b6d4,#0284c7)", accent: "#0284c7" },
-    { id: "qx", name: "Quantumult X", sub: "iOS", bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", accent: "#db2777" },
-    { id: "shadowrocket", name: "Shadowrocket", sub: "iOS", bg: "linear-gradient(135deg,#38bdf8,#0ea5e9)", accent: "#0284c7" },
-    { id: "clash", name: "Clash / Mihomo", sub: "桌面多端", bg: "linear-gradient(135deg,#10b981,#059669)", accent: "#059669" },
-    { id: "flclash", name: "FlClash", sub: "Win / Android", bg: "linear-gradient(135deg,#14b8a6,#0d9488)", accent: "#0d9488" },
-    { id: "singbox", name: "sing-box", sub: "全平台内核", bg: "linear-gradient(135deg,#6366f1,#4338ca)", accent: "#4f46e5" },
-    { id: "openclash", name: "OpenClash / 路由", sub: "OpenWrt", bg: "linear-gradient(135deg,#475569,#1e293b)", accent: "#334155" }
+    { id: "surge", name: "Surge", sub: "iOS / macOS", icon: "assets/clients/surge.png", bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", accent: "#2563eb" },
+    { id: "loon", name: "Loon", sub: "iOS / iPadOS", icon: "assets/clients/loon.png", bg: "linear-gradient(135deg,#8b5cf6,#6366f1)", accent: "#7c3aed" },
+    { id: "egern", name: "Egern", sub: "iOS / macOS", icon: "assets/clients/egern.png", bg: "linear-gradient(135deg,#f59e0b,#ea580c)", accent: "#d97706" },
+    { id: "stash", name: "Stash", sub: "iOS / macOS", icon: "assets/clients/stash.png", bg: "linear-gradient(135deg,#06b6d4,#0284c7)", accent: "#0284c7" },
+    { id: "qx", name: "Quantumult X", sub: "iOS", icon: "assets/clients/qx.png", bg: "linear-gradient(135deg,#ec4899,#8b5cf6)", accent: "#db2777" },
+    { id: "shadowrocket", name: "Shadowrocket", sub: "iOS", icon: "assets/clients/shadowrocket.png", bg: "linear-gradient(135deg,#38bdf8,#0ea5e9)", accent: "#0284c7" },
+    { id: "clash", name: "Clash / Mihomo", sub: "桌面多端", icon: "assets/clients/clash.png", padded: true, bg: "linear-gradient(135deg,#10b981,#059669)", accent: "#059669" },
+    { id: "flclash", name: "FlClash", sub: "Win / Android", icon: "assets/clients/flclash.png", padded: true, bg: "linear-gradient(135deg,#14b8a6,#0d9488)", accent: "#0d9488" },
+    { id: "singbox", name: "sing-box", sub: "全平台内核", icon: "assets/clients/singbox.png", bg: "linear-gradient(135deg,#6366f1,#4338ca)", accent: "#4f46e5" },
+    { id: "openclash", name: "OpenClash / 路由", sub: "OpenWrt", icon: "assets/clients/openclash.png", padded: true, bg: "linear-gradient(135deg,#475569,#1e293b)", accent: "#334155" }
   ];
   const CLIENT_MAP = Object.fromEntries(CLIENTS.map((c) => [c.id, c]));
 
@@ -221,6 +221,44 @@
     };
     const key = clientId === "loon-lite" ? "loon" : clientId === "clash-ios" ? "clash" : clientId;
     return svgEl("svg", { width: size, height: size, viewBox: "0 0 24 24", "aria-hidden": "true" }, ...(map[key] || map.clash));
+  }
+
+  function makeClientEmblem(clientId, variant = "dock") {
+    const key = clientId === "loon-lite" ? "loon" : clientId === "clash-ios" ? "clash" : clientId;
+    const meta = CLIENT_MAP[key] || CLIENT_MAP.clash;
+    const isCard = variant === "card";
+    const px = isCard ? 44 : 36;
+    const fallbackSize = isCard ? 22 : 19;
+    const baseClass = isCard ? "res-icon-wrap is-client-icon" : "client-emblem has-logo";
+    const cls = meta.padded ? `${baseClass} is-padded` : baseClass;
+    const wrap = el(isCard ? "div" : "span", { class: cls });
+    if (!meta.icon) {
+      wrap.className = isCard ? "res-icon-wrap" : "client-emblem";
+      if (isCard) wrap.style.background = meta.bg;
+      else wrap.style.setProperty("--client-bg", meta.bg);
+      wrap.appendChild(makeClientIcon(key, fallbackSize));
+      return wrap;
+    }
+    const img = el("img", {
+      class: "client-emblem-img",
+      src: meta.icon,
+      alt: "",
+      width: px,
+      height: px,
+      decoding: "async"
+    });
+    img.addEventListener("error", () => {
+      wrap.classList.remove("has-logo", "is-padded");
+      if (isCard) {
+        wrap.style.background = meta.bg;
+        wrap.style.borderColor = "transparent";
+      } else {
+        wrap.style.setProperty("--client-bg", meta.bg);
+      }
+      wrap.replaceChildren(makeClientIcon(key, fallbackSize));
+    });
+    wrap.appendChild(img);
+    return wrap;
   }
 
   function makeCatIcon(catId) {
@@ -567,9 +605,9 @@
           "aria-pressed": String(state.client === c.id),
           onClick: () => selectClient(c.id)
         },
-          el("span", { class: "client-emblem", style: { "--client-bg": c.bg } }, makeClientIcon(c.id, 19)),
+          makeClientEmblem(c.id, "dock"),
           el("span", { class: "dock-meta" },
-            el("span", { class: "dock-name", text: c.name }),
+            el("span", { class: "dock-name notranslate", translate: "no", text: c.name }),
             el("span", { class: "dock-count", text: countLabel })
           )
         );
@@ -637,7 +675,10 @@
     box.hidden = false;
     box.replaceChildren(
       el("span", {},
-        el("strong", { text: `${CLIENT_MAP[state.client].name} 本站自用配置` }),
+        el("strong", {},
+          el("span", { class: "notranslate", translate: "no", text: CLIENT_MAP[state.client].name }),
+          " 本站自用配置"
+        ),
         `：${mainCfg.d}`
       ),
       el("span", { class: "self-callout-actions" },
@@ -894,7 +935,7 @@
       : null;
 
     const iconNode = item.builderId
-      ? el("div", { class: "res-icon-wrap", style: { background: CLIENT_MAP[clientId]?.bg || "#2563eb", borderColor: "transparent" } }, makeClientIcon(clientId, 22))
+      ? makeClientEmblem(clientId, "card")
       : makeIconNode(item.i, item.n);
 
     return el("article", { class: deferRender ? "res-card res-card-deferred" : "res-card" },
@@ -1022,9 +1063,9 @@
       const scheme = c.schemePrefix ? c.schemePrefix + encodeURIComponent(url) : "";
       return el("article", { class: "client-card" },
         el("div", { class: "client-card-head" },
-          el("span", { class: "client-emblem", style: { "--client-bg": c.accent || "#2563eb" } }, makeClientIcon(c.id, 19)),
+          makeClientEmblem(c.id, "dock"),
           el("div", { class: "client-card-title" },
-            el("h3", { text: c.name }),
+            el("h3", { class: "notranslate", translate: "no", text: c.name }),
             el("span", { text: `${c.platform} · ${c.format} · 更新 ${c.updatedAt}` })
           )
         ),
