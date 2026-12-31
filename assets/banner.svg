@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="SurgeForge — Online Surge Suite">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111C33"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="78%" cy="32%" r="42%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowIndigo" cx="18%" cy="85%" r="45%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.18"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1280" height="360" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="18" fill="url(#grid)"/>
+  <rect width="1280" height="360" rx="18" fill="url(#glowCyan)"/>
+  <rect width="1280" height="360" rx="18" fill="url(#glowIndigo)"/>
+  <rect x="1" y="1" width="1278" height="358" rx="17" fill="none" stroke="#334155" stroke-opacity="0.65" stroke-width="1.5"/>
+
+  <!-- Top accent bar -->
+  <rect x="0" y="0" width="1280" height="4" rx="2" fill="url(#accent)"/>
+
+  <!-- Decorative routing network (right side) -->
+  <g fill="none" stroke-linecap="round" opacity="0.92">
+    <circle cx="1040" cy="180" r="126" stroke="#38BDF8" stroke-opacity="0.12" stroke-width="1.2" stroke-dasharray="6 8"/>
+    <circle cx="1040" cy="180" r="88" stroke="#818CF8" stroke-opacity="0.20" stroke-width="1.2"/>
+    <path d="M 880 120 C 940 120, 965 180, 1040 180" stroke="#38BDF8" stroke-opacity="0.52" stroke-width="1.8"/>
+    <path d="M 865 235 C 930 235, 970 180, 1040 180" stroke="#818CF8" stroke-opacity="0.52" stroke-width="1.8"/>
+    <path d="M 1040 180 C 1110 180, 1135 110, 1195 100" stroke="#34D399" stroke-opacity="0.58" stroke-width="1.8"/>
+    <path d="M 1040 180 C 1110 180, 1130 215, 1198 225" stroke="#38BDF8" stroke-opacity="0.52" stroke-width="1.8"/>
+    <path d="M 1040 180 C 1090 180, 1110 278, 1165 288" stroke="#818CF8" stroke-opacity="0.45" stroke-width="1.5"/>
+
+    <!-- Outer nodes -->
+    <circle cx="880" cy="120" r="5.5" fill="#38BDF8"/>
+    <circle cx="865" cy="235" r="5" fill="#818CF8"/>
+    <circle cx="1195" cy="100" r="6" fill="#34D399"/>
+    <circle cx="1198" cy="225" r="5" fill="#38BDF8"/>
+    <circle cx="1165" cy="288" r="4.5" fill="#818CF8"/>
+
+    <!-- Mini node labels -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#CBD5E1" opacity="0.82">
+      <text x="842" y="106">Tailnet</text>
+      <text x="826" y="256">DoH DNS</text>
+      <text x="1162" y="85">AI / Media</text>
+      <text x="1168" y="246">CN Direct</text>
+      <text x="1126" y="309">AdBlock</text>
+    </g>
+
+    <!-- Center shield emblem -->
+    <path d="M 1040 132 L 1082 149 L 1076 196 C 1072 215 1058 228 1040 236 C 1022 228 1008 215 1004 196 L 998 149 Z" fill="url(#shieldFill)" stroke="url(#accent)" stroke-width="2.2"/>
+    <path d="M 1025 184 L 1036 195 L 1057 171" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Left content -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <!-- Eyebrow tag -->
+    <rect x="64" y="62" width="320" height="28" rx="14" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1"/>
+    <circle cx="82" cy="76" r="4" fill="#34D399"/>
+    <text x="94" y="80.5" font-size="11.5" font-weight="600" fill="#BAE6FD" letter-spacing="0.8">SURGE 6 · ONLINE CONFIGS · MODULES · SCRIPTS</text>
+
+    <!-- Main title -->
+    <text x="64" y="156" font-size="56" font-weight="800" fill="#F8FAFC" letter-spacing="-1.2">SurgeForge</text>
+    <text x="386" y="156" font-size="27" font-weight="500" fill="url(#accent)">· Online Surge Suite</text>
+
+    <!-- Subtitle -->
+    <text x="64" y="198" font-size="18.5" fill="#94A3B8" font-weight="400">长期维护的 Surge 6 线上配置  ·  50 策略组精调分流  ·  1,562 条 30 合 1 去广告</text>
+
+    <!-- Feature pills -->
+    <g transform="translate(64, 236)" font-size="13" font-weight="600">
+      <rect x="0" y="0" width="144" height="36" rx="10" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <text x="72" y="23" text-anchor="middle" fill="#38BDF8">50 Strategy Groups</text>
+
+      <rect x="158" y="0" width="160" height="36" rx="10" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <text x="238" y="23" text-anchor="middle" fill="#818CF8">1,562 Rules · 30-in-1</text>
+
+      <rect x="332" y="0" width="128" height="36" rx="10" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <text x="396" y="23" text-anchor="middle" fill="#34D399">NodeAudit Pro</text>
+
+      <rect x="474" y="0" width="152" height="36" rx="10" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <text x="550" y="23" text-anchor="middle" fill="#FDE68A">Long-Term Maintained</text>
+    </g>
+
+    <!-- Footer meta -->
+    <text x="64" y="314" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" fill="#64748B">github.com/Bancroft-Li/proxy-configs  ·  MIT License  ·  Configs · Routing · Modules · Scripts</text>
+  </g>
+</svg>

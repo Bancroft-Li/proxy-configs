@@ -1,0 +1,31 @@
+name: Config & Script Check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run privacy, encoding, URL & regex check
+        run: node .github/scripts/ci-check.mjs
+
+      - name: Check script syntax
+        run: node --check surge/Script/node-audit-surge.js
+
+      - name: Validate SVG banner XML
+        run: python3 -c "import xml.etree.ElementTree as ET; ET.parse('assets/banner.svg'); print('SVG XML valid')"

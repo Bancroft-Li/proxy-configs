@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.conf text eol=lf
+*.sgmodule text eol=lf
+*.list text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.yml text eol=lf

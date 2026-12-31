@@ -1,0 +1,13 @@
+# Live configs with secrets (only sanitized templates are tracked)
+surge/Conf/Tailscale.conf
+
+# Backups, certificates, and private keys
+*.bak
+*.p12
+*.pfx
+*.pem
+*.key
+
+# OS artifacts
+.DS_Store
+Thumbs.db
