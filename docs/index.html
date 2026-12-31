@@ -32,10 +32,10 @@
   <meta name="description" content="Bancroft_Li 维护的全端代理资源广场：独立归档 Surge、Loon、Egern、Stash、Quantumult X、Shadowrocket、Clash(mihomo)、FlClash、sing-box 与 OpenClash 模块、插件、覆写与分流规则集，内置离线扫码、分流测试、图标广场、订阅转换与配置工坊。" />
   <link rel="icon" type="image/png" href="assets/brand/crest-64.png" />
   <link rel="apple-touch-icon" href="assets/brand/crest.jpg" />
-  <link rel="stylesheet" href="styles.css?v=06cc006a" />
+  <link rel="stylesheet" href="styles.css?v=ad082768" />
   <script src="qr.js?v=e880a85a" defer></script>
   <script src="data.js?v=546d2029" defer></script>
-  <script src="app.js?v=656d4e31" defer></script>
+  <script src="app.js?v=ada616fc" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -132,11 +132,31 @@
       <!-- 2-Column Store Layout -->
       <div class="store-layout">
         <aside class="store-sidebar" aria-label="资源分类">
-          <div class="sidebar-title">浏览分类</div>
+          <div class="sidebar-mode-bar segmented" id="explore-sidebar-mode" role="group" aria-label="侧栏浏览维度">
+            <button type="button" data-side-mode="cat" aria-pressed="true">按功能</button>
+            <button type="button" data-side-mode="app" aria-pressed="false">按应用</button>
+          </div>
           <nav class="sidebar-list" id="explore-cat-list"></nav>
         </aside>
 
         <div class="store-main">
+          <div class="app-strip-wrap" id="explore-app-strip-wrap">
+            <div class="app-strip-head">
+              <span class="app-strip-label">手机应用</span>
+              <div class="app-strip-scroll" id="explore-app-strip" role="group" aria-label="热门手机应用快选"></div>
+              <button type="button" class="btn btn-sm btn-ghost app-drawer-toggle" id="explore-app-drawer-toggle" aria-expanded="false">全部应用</button>
+            </div>
+            <div class="app-library-drawer" id="explore-app-drawer" hidden>
+              <div class="app-library-head">
+                <input type="search" id="explore-app-filter" class="search-input-plain search-input-sm" placeholder="筛选应用（京东、B站、微信、YouTube…）" aria-label="筛选手机应用" />
+                <button type="button" class="btn btn-sm btn-ghost" id="explore-app-drawer-close">收起</button>
+              </div>
+              <div class="app-library-groups" id="explore-app-library-groups"></div>
+            </div>
+          </div>
+
+          <div class="active-app-banner" id="explore-active-app-banner" hidden></div>
+
           <div class="store-controls">
             <div class="type-pills" id="explore-type-pills" role="group" aria-label="资源类型"></div>
             <div class="store-toolbar-right">
@@ -265,11 +285,19 @@
         </span>
       </div>
 
+      <div class="builder-client-dock" id="builder-client-dock" role="group" aria-label="选择要定制的客户端配置"></div>
+
       <div class="builder-layout">
         <div class="panel-card builder-form-card">
-          <div class="builder-field">
-            <label for="builder-client-select">选择目标客户端配置</label>
-            <select id="builder-client-select" class="select-input"></select>
+          <div class="builder-card-head">
+            <div class="builder-client-identity" id="builder-client-identity"></div>
+            <div class="actions">
+              <button type="button" class="btn btn-sm btn-ghost" id="builder-reload-btn" title="重新拉取在线模板">重载</button>
+              <label class="btn btn-sm btn-ghost file-btn" for="builder-local-file" title="从本机打开配置文件">
+                本地文件
+                <input type="file" id="builder-local-file" accept=".conf,.yaml,.yml,.js,.sgmodule,.lpx,.txt" class="sr-only" />
+              </label>
+            </div>
           </div>
 
           <div class="template-status" id="builder-template-status">
@@ -277,22 +305,14 @@
             <span id="builder-status-text">尚未载入模板</span>
           </div>
 
-          <div class="builder-load-actions">
-            <button type="button" class="btn btn-sm" id="builder-reload-btn">重新拉取模板</button>
-            <label class="btn btn-sm file-btn" for="builder-local-file">
-              载入本地文件
-              <input type="file" id="builder-local-file" accept=".conf,.yaml,.yml,.js,.sgmodule,.lpx,.txt" class="sr-only" />
-            </label>
-          </div>
+          <div class="builder-readiness" id="builder-readiness"></div>
 
-          <hr class="divider" />
-          <div id="builder-controls"></div>
-          <hr class="divider" />
+          <div id="builder-controls" class="builder-steps-stack"></div>
 
-          <div class="builder-steps">
-            <h3>导入步骤</h3>
+          <details class="builder-steps-details" open>
+            <summary><span class="step-num">3</span>导入步骤与注意事项</summary>
             <ol id="builder-steps-list"></ol>
-          </div>
+          </details>
         </div>
 
         <div class="panel-card builder-preview-card">
@@ -301,16 +321,21 @@
               <strong id="builder-output-name">Surge.conf</strong>
               <span class="badge" id="builder-diff-badge">等待模板</span>
             </div>
+            <div class="segmented" id="builder-preview-mode" role="group" aria-label="预览模式">
+              <button type="button" data-bmode="keys" aria-pressed="true">关键项</button>
+              <button type="button" data-bmode="diff" aria-pressed="false">变更对比</button>
+              <button type="button" data-bmode="full" aria-pressed="false">全文预览</button>
+            </div>
             <div class="actions">
-              <button type="button" class="btn btn-sm" id="builder-preview-full">预览全文</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="builder-qr-btn" title="生成原模板手机扫码二维码">扫码</button>
               <span class="copy-wrap">
-                <button type="button" class="btn btn-sm btn-copy" id="builder-copy-output">复制配置</button>
+                <button type="button" class="btn btn-sm btn-copy" id="builder-copy-output">复制全文</button>
                 <span class="sr-only" role="status"></span>
               </span>
               <button type="button" class="btn btn-sm btn-primary" id="builder-download-btn">下载文件</button>
             </div>
           </div>
-          <div class="diff-viewport" id="builder-diff-view" role="region" aria-label="配置变更对比"></div>
+          <div class="diff-viewport" id="builder-diff-view" role="region" aria-label="配置预览与变更对比"></div>
         </div>
       </div>
     </section>
@@ -320,42 +345,57 @@
       <div class="view-header view-banner view-banner-sym">
         <div>
           <h1>全端实用工具箱</h1>
-          <p>整合安装链接生成与离线扫码、分流命中测试、策略组图标广场、订阅转换拼装与 10 端特性横评。</p>
+          <p>纯本地运行：安装链接与离线扫码、分流命中测试、策略组图标广场、订阅转换拼装与 10 端特性横评。</p>
         </div>
-        <div class="subtab-bar" role="tablist" aria-label="实用工具切换">
-          <button type="button" role="tab" class="subtab-btn" data-tooltab="install" aria-selected="true">安装与扫码</button>
-          <button type="button" role="tab" class="subtab-btn" data-tooltab="ruletest" aria-selected="false">分流测试</button>
-          <button type="button" role="tab" class="subtab-btn" data-tooltab="icons" aria-selected="false">图标广场</button>
-          <button type="button" role="tab" class="subtab-btn" data-tooltab="subconv" aria-selected="false">订阅转换</button>
-          <button type="button" role="tab" class="subtab-btn" data-tooltab="compare" aria-selected="false">客户端横评</button>
-        </div>
+        <span class="trust-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          离线计算 · 零上传
+        </span>
       </div>
+
+      <div class="tools-dock" id="tools-dock" role="tablist" aria-label="实用工具切换"></div>
 
       <!-- Tool 1: Install Link & Offline QR Generator -->
       <div id="tool-panel-install" class="tool-panel">
         <div class="tool-split">
           <div class="panel-card tool-card">
-            <h2 class="tool-card-title">一键安装链接生成器</h2>
-            <p class="tool-card-desc">粘贴任意模块、插件、覆写或配置直链，自动识别类型并生成 6 大客户端唤起协议（离线生成二维码，零上传）。</p>
-            <div class="builder-field">
-              <label for="install-url-input">资源或订阅 Raw 直链</label>
-              <input id="install-url-input" type="url" class="text-input" placeholder="https://raw.githubusercontent.com/.../*.sgmodule" />
+            <div class="tool-head-row">
+              <div>
+                <h2 class="tool-card-title">一键安装链接生成器</h2>
+                <p class="tool-card-desc">粘贴任意模块、插件、覆写或配置直链，自动识别类型并生成 6 大客户端唤起协议。</p>
+              </div>
+              <span class="tag-pill tag-pill-self" id="install-type-badge">自动识别</span>
             </div>
-            <div class="builder-field">
-              <label for="install-name-input">显示名称（可选，用于 Egern 等）</label>
-              <input id="install-name-input" type="text" class="text-input" placeholder="例如：自用去广告合集" />
+            <div class="tool-section-box">
+              <div class="builder-field">
+                <label for="install-url-input">资源或订阅 Raw 直链</label>
+                <input id="install-url-input" type="url" class="text-input" placeholder="https://raw.githubusercontent.com/.../*.sgmodule" />
+              </div>
+              <div class="builder-field">
+                <label for="install-name-input">显示名称（可选，用于 Egern 等）</label>
+                <input id="install-name-input" type="text" class="text-input" placeholder="例如：自用去广告合集" />
+              </div>
+              <div class="chip-row" id="install-preset-chips"></div>
             </div>
-            <div class="chip-row" id="install-preset-chips"></div>
             <div class="install-list" id="install-output-list"></div>
           </div>
 
           <div class="panel-card tool-card qr-stage-card">
-            <h2 class="tool-card-title">手机扫码直装</h2>
-            <p class="tool-card-desc" id="install-qr-caption">在左侧点击任意客户端的「二维码」按钮，手机相机或微信扫码即可直接唤起安装。</p>
-            <div class="qr-canvas-box" id="install-qr-box"></div>
-            <div class="qr-url-preview" id="install-qr-url"></div>
-            <div class="actions">
-              <button type="button" class="btn btn-sm btn-copy" id="install-qr-copy">复制当前链接</button>
+            <div class="qr-client-pill" id="install-qr-client"></div>
+            <div class="qr-stage-frame">
+              <div class="qr-canvas-box qr-canvas-box-stage" id="install-qr-box"></div>
+            </div>
+            <p class="tool-card-desc" id="install-qr-caption">点击左侧任意客户端即可切换二维码，手机相机扫码直装。</p>
+            <details class="qr-raw-details">
+              <summary>查看当前协议链接</summary>
+              <div class="qr-url-preview" id="install-qr-url"></div>
+            </details>
+            <div class="actions" style="justify-content:center">
+              <button type="button" class="btn btn-sm btn-ghost" id="install-qr-download">保存 SVG</button>
+              <button type="button" class="btn btn-sm btn-copy" id="install-qr-copy">复制协议</button>
               <a class="btn btn-sm btn-primary" id="install-qr-open" href="#">直接唤起</a>
             </div>
           </div>
@@ -368,7 +408,7 @@
           <div class="tool-head-row">
             <div>
               <h2 class="tool-card-title">分流规则命中测试器</h2>
-              <p class="tool-card-desc">完全在浏览器本地模拟代理内核自上而下匹配：DOMAIN / SUFFIX / KEYWORD / REGEX / IP-CIDR 位运算 / DST-PORT / MATCH。</p>
+              <p class="tool-card-desc">在浏览器本地模拟代理内核自上而下匹配：DOMAIN / SUFFIX / KEYWORD / REGEX / IP-CIDR 位运算 / DST-PORT / MATCH。</p>
             </div>
             <div class="segmented" role="group" aria-label="规则来源">
               <button type="button" id="rt-mode-self" aria-pressed="true">本站自用配置</button>
@@ -376,23 +416,20 @@
             </div>
           </div>
 
-          <div class="rt-controls">
+          <div class="tool-section-box rt-controls">
+            <div class="rt-probe-hero">
+              <input id="rt-target-input" type="text" class="text-input rt-probe-input" placeholder="输入域名或 IP（可带端口，如 api.openai.com、google.com:443、100.64.0.10）" value="api.openai.com" aria-label="目标域名或 IP" />
+              <button type="button" class="btn btn-primary rt-run-btn" id="rt-run-btn">立即探测</button>
+            </div>
+            <div class="chip-row" id="rt-sample-chips"></div>
             <div class="builder-field" id="rt-self-wrap">
-              <label for="rt-config-select">选择配置</label>
+              <label for="rt-config-select">测试目标配置</label>
               <select id="rt-config-select" class="select-input"></select>
             </div>
             <div class="builder-field" id="rt-custom-wrap" hidden>
               <label for="rt-custom-text">粘贴规则（支持 Surge / Loon / QX / Shadowrocket / Mihomo YAML）</label>
               <textarea id="rt-custom-text" class="text-area" rows="5" placeholder="DOMAIN-SUFFIX,openai.com,AI&#10;DOMAIN-KEYWORD,bilibili,DIRECT&#10;IP-CIDR,100.64.0.0/10,TAILSCALE,no-resolve&#10;FINAL,PROXY"></textarea>
             </div>
-            <div class="rt-query-row">
-              <div class="builder-field" style="flex:1">
-                <label for="rt-target-input">目标域名或 IP（可带端口，如 example.com:443）</label>
-                <input id="rt-target-input" type="text" class="text-input" placeholder="例如：api.openai.com、www.bilibili.com、100.64.0.10" value="api.openai.com" />
-              </div>
-              <button type="button" class="btn btn-primary rt-run-btn" id="rt-run-btn">立即探测</button>
-            </div>
-            <div class="chip-row" id="rt-sample-chips"></div>
           </div>
 
           <div class="rt-status-line" id="rt-status-line">正在载入规则…</div>
@@ -406,20 +443,31 @@
           <div class="tool-head-row">
             <div>
               <h2 class="tool-card-title">策略组与 App 图标广场</h2>
-              <p class="tool-card-desc">点击任意图标一键复制高清直链（跟随顶部 jsDelivr ↔ Raw 镜像切换），或复制整套图标集 JSON 订阅。</p>
+              <p class="tool-card-desc">点击任意图标一键复制高清直链（自动跟随顶部 jsDelivr ↔ Raw 切换），支持多底色预览与中文别名检索。</p>
             </div>
             <div class="actions">
               <button type="button" class="btn btn-sm btn-copy" id="icons-copy-json">复制整套 JSON</button>
-              <button type="button" class="btn btn-sm" id="icons-load-full">加载完整图库</button>
+              <button type="button" class="btn btn-sm btn-primary" id="icons-load-full">加载完整图库</button>
             </div>
           </div>
 
-          <div class="store-controls" style="margin-bottom:14px">
-            <div class="chip-row" id="icons-pack-chips"></div>
-            <input type="search" id="icons-search" class="search-input-plain" placeholder="搜索图标（支持中文别名：油管、苹果、香港、广告）" aria-label="搜索图标" />
+          <div class="tool-section-box icons-toolbar-box">
+            <div class="store-controls">
+              <div class="chip-row" id="icons-pack-chips"></div>
+              <div class="segmented" id="icons-bg-switch" role="group" aria-label="图标底色预览">
+                <button type="button" data-icon-bg="auto" aria-pressed="true">自动</button>
+                <button type="button" data-icon-bg="dark" aria-pressed="false">深底</button>
+                <button type="button" data-icon-bg="light" aria-pressed="false">浅底</button>
+                <button type="button" data-icon-bg="checker" aria-pressed="false">网格</button>
+              </div>
+            </div>
+            <div class="store-controls">
+              <div class="chip-row" id="icons-cat-chips"></div>
+              <input type="search" id="icons-search" class="search-input-plain" placeholder="搜索图标（油管、苹果、香港、广告）" aria-label="搜索图标" />
+            </div>
           </div>
-          <div class="result-count" id="icons-count" style="margin-bottom:10px"></div>
-          <div class="icons-grid" id="icons-grid"></div>
+          <div class="result-count" id="icons-count"></div>
+          <div class="icons-grid" id="icons-grid" data-bg="auto"></div>
         </div>
       </div>
 
@@ -427,87 +475,101 @@
       <div id="tool-panel-subconv" class="tool-panel" hidden>
         <div class="panel-card tool-card">
           <div class="privacy-notice">
-            <strong>隐私提醒：</strong>公共订阅转换后端可能记录你的机场订阅链接。本工具仅在浏览器本地拼装链接，不发起任何转换请求；建议优先填写本机 <code>http://127.0.0.1:25500</code> 或自建后端。
+            <strong>隐私提醒：</strong>公共订阅转换后端可能记录订阅链接。本工具仅在浏览器本地拼装 URL，不发起任何转换请求；建议优先使用本机 <code>http://127.0.0.1:25500</code> 或自建后端。
           </div>
 
           <div class="subconv-grid">
             <div class="subconv-col">
-              <div class="builder-field">
-                <label for="sc-urls">订阅链接（每行一条，支持多机场聚合）</label>
-                <textarea id="sc-urls" class="text-area" rows="4" placeholder="https://example.com/sub1&#10;https://example.com/sub2"></textarea>
-              </div>
-              <div class="subconv-row-2">
+              <div class="tool-section-box">
+                <div class="builder-step-head"><span class="step-num">1</span>订阅源与目标格式</div>
                 <div class="builder-field">
-                  <label for="sc-target">目标客户端格式</label>
-                  <select id="sc-target" class="select-input">
-                    <option value="clash">Clash / Mihomo / FlClash</option>
-                    <option value="singbox">sing-box</option>
-                    <option value="surge&ver=4">Surge 4 / 5 / 6</option>
-                    <option value="loon">Loon</option>
-                    <option value="quanx">Quantumult X</option>
-                    <option value="surfboard">Surfboard</option>
-                    <option value="v2ray">V2Ray (Base64)</option>
+                  <label for="sc-urls">订阅链接（每行一条，支持多机场聚合）</label>
+                  <textarea id="sc-urls" class="text-area" rows="3" placeholder="https://example.com/sub1&#10;https://example.com/sub2"></textarea>
+                </div>
+                <div class="subconv-row-2">
+                  <div class="builder-field">
+                    <label for="sc-target">目标客户端格式</label>
+                    <select id="sc-target" class="select-input">
+                      <option value="clash">Clash / Mihomo / FlClash</option>
+                      <option value="singbox">sing-box</option>
+                      <option value="surge&ver=4">Surge 4 / 5 / 6</option>
+                      <option value="loon">Loon</option>
+                      <option value="quanx">Quantumult X</option>
+                      <option value="surfboard">Surfboard</option>
+                      <option value="v2ray">V2Ray (Base64)</option>
+                    </select>
+                  </div>
+                  <div class="builder-field">
+                    <label for="sc-backend-preset">转换后端地址</label>
+                    <select id="sc-backend-preset" class="select-input">
+                      <option value="http://127.0.0.1:25500">本机自建 (127.0.0.1:25500)</option>
+                      <option value="https://api.wcc.best">公共后端 (api.wcc.best)</option>
+                      <option value="https://api.dler.io">公共后端 (api.dler.io)</option>
+                      <option value="custom">自定义后端 URL…</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="builder-field" id="sc-backend-custom-wrap" hidden>
+                  <label for="sc-backend-custom">自定义后端地址（不含 /sub）</label>
+                  <input id="sc-backend-custom" type="url" class="text-input" placeholder="https://sub.your-domain.com" />
+                </div>
+              </div>
+
+              <div class="tool-section-box">
+                <div class="builder-step-head"><span class="step-num">2</span>规则模板与节点过滤</div>
+                <div class="builder-field">
+                  <label for="sc-config-preset">远程分流规则模板（config INI）</label>
+                  <select id="sc-config-preset" class="select-input">
+                    <option value="https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/cfg/Custom_Clash.ini">Aethersailor Custom_Clash（高活跃推荐）</option>
+                    <option value="https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full.ini">ACL4SSR Online Full</option>
+                    <option value="https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini">ACL4SSR Online Mini</option>
+                    <option value="https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini">ACL4SSR Full + 去广告</option>
+                    <option value="">不附加（仅转换节点列表）</option>
+                    <option value="custom">自定义 INI 模板…</option>
                   </select>
                 </div>
-                <div class="builder-field">
-                  <label for="sc-backend">转换后端地址</label>
-                  <select id="sc-backend-preset" class="select-input">
-                    <option value="http://127.0.0.1:25500">本机自建 (127.0.0.1:25500)</option>
-                    <option value="https://api.wcc.best">公共后端 (api.wcc.best)</option>
-                    <option value="https://api.dler.io">公共后端 (api.dler.io)</option>
-                    <option value="custom">自定义后端 URL…</option>
-                  </select>
+                <div class="builder-field" id="sc-config-custom-wrap" hidden>
+                  <label for="sc-config-custom">自定义 INI 模板 URL</label>
+                  <input id="sc-config-custom" type="url" class="text-input" placeholder="https://raw.githubusercontent.com/.../rules.ini" />
+                </div>
+                <div class="subconv-row-2">
+                  <div class="builder-field">
+                    <label for="sc-include">保留正则 (include)</label>
+                    <input id="sc-include" type="text" class="text-input" placeholder="香港|日本|新加坡|美国" />
+                  </div>
+                  <div class="builder-field">
+                    <label for="sc-exclude">排除正则 (exclude)</label>
+                    <input id="sc-exclude" type="text" class="text-input" placeholder="过期|流量|官网|重置" />
+                  </div>
                 </div>
               </div>
-              <div class="builder-field" id="sc-backend-custom-wrap" hidden>
-                <label for="sc-backend-custom">自定义后端地址（不含 /sub）</label>
-                <input id="sc-backend-custom" type="url" class="text-input" placeholder="https://sub.your-domain.com" />
-              </div>
-              <div class="builder-field">
-                <label for="sc-config-preset">远程分流规则模板（config INI）</label>
-                <select id="sc-config-preset" class="select-input">
-                  <option value="https://raw.githubusercontent.com/Aethersailor/Custom_OpenClash_Rules/main/cfg/Custom_Clash.ini">Aethersailor Custom_Clash（高活跃推荐）</option>
-                  <option value="https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full.ini">ACL4SSR Online Full</option>
-                  <option value="https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini.ini">ACL4SSR Online Mini</option>
-                  <option value="https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini">ACL4SSR Full + 去广告</option>
-                  <option value="">不附加（仅转换节点列表）</option>
-                  <option value="custom">自定义 INI 模板…</option>
-                </select>
-              </div>
-              <div class="builder-field" id="sc-config-custom-wrap" hidden>
-                <label for="sc-config-custom">自定义 INI 模板 URL</label>
-                <input id="sc-config-custom" type="url" class="text-input" placeholder="https://raw.githubusercontent.com/.../rules.ini" />
-              </div>
-              <div class="subconv-row-2">
-                <div class="builder-field">
-                  <label for="sc-include">节点保留正则 (include)</label>
-                  <input id="sc-include" type="text" class="text-input" placeholder="例如：香港|日本|新加坡|美国" />
+
+              <div class="tool-section-box">
+                <div class="builder-step-head"><span class="step-num">3</span>进阶参数开关</div>
+                <div class="sc-checks">
+                  <label class="toggle-switch"><input type="checkbox" class="toggle-input" id="sc-emoji" checked /><span class="toggle-track" aria-hidden="true"></span><span>国旗 Emoji</span></label>
+                  <label class="toggle-switch"><input type="checkbox" class="toggle-input" id="sc-udp" checked /><span class="toggle-track" aria-hidden="true"></span><span>UDP 转发</span></label>
+                  <label class="toggle-switch"><input type="checkbox" class="toggle-input" id="sc-tfo" /><span class="toggle-track" aria-hidden="true"></span><span>TCP Fast Open</span></label>
+                  <label class="toggle-switch"><input type="checkbox" class="toggle-input" id="sc-scv" /><span class="toggle-track" aria-hidden="true"></span><span>跳过证书验证</span></label>
+                  <label class="toggle-switch"><input type="checkbox" class="toggle-input" id="sc-sort" /><span class="toggle-track" aria-hidden="true"></span><span>节点名称排序</span></label>
+                  <label class="toggle-switch"><input type="checkbox" class="toggle-input" id="sc-expand" checked /><span class="toggle-track" aria-hidden="true"></span><span>展开规则全文</span></label>
                 </div>
-                <div class="builder-field">
-                  <label for="sc-exclude">节点排除正则 (exclude)</label>
-                  <input id="sc-exclude" type="text" class="text-input" placeholder="例如：过期|流量|官网|重置" />
-                </div>
-              </div>
-              <div class="sc-checks">
-                <label class="check-row"><input type="checkbox" id="sc-emoji" checked /><span>添加国旗 Emoji</span></label>
-                <label class="check-row"><input type="checkbox" id="sc-udp" checked /><span>启用 UDP 转发</span></label>
-                <label class="check-row"><input type="checkbox" id="sc-tfo" /><span>启用 TCP Fast Open</span></label>
-                <label class="check-row"><input type="checkbox" id="sc-scv" /><span>跳过证书验证 (scv)</span></label>
-                <label class="check-row"><input type="checkbox" id="sc-sort" /><span>节点按名称排序</span></label>
-                <label class="check-row"><input type="checkbox" id="sc-expand" checked /><span>展开规则全文 (expand)</span></label>
               </div>
             </div>
 
             <div class="subconv-col">
-              <div class="snippet-block" style="height:100%;display:flex;flex-direction:column">
+              <div class="snippet-block subconv-stage">
                 <div class="snippet-block-head">
-                  <span>生成的转换链接</span>
-                  <div class="actions">
-                    <button type="button" class="btn btn-sm" id="sc-qr-btn">手机扫码</button>
-                    <button type="button" class="btn btn-sm btn-primary btn-copy" id="sc-copy-btn">复制链接</button>
-                  </div>
+                  <span>实时转换链接</span>
+                  <button type="button" class="btn btn-sm btn-ghost" id="sc-fill-sample">填入示例体验</button>
                 </div>
-                <pre id="sc-output" class="sc-output">在左侧填入至少一条订阅链接后自动生成…</pre>
+                <div class="sc-flag-pills" id="sc-flag-pills"></div>
+                <pre id="sc-output" class="sc-output">在左侧填入至少一条订阅链接（或点击「填入示例体验」）后自动生成…</pre>
+                <div class="subconv-stage-foot">
+                  <button type="button" class="btn btn-sm btn-ghost" id="sc-send-install">送至安装与扫码</button>
+                  <button type="button" class="btn btn-sm" id="sc-qr-btn">手机扫码</button>
+                  <button type="button" class="btn btn-sm btn-primary btn-copy" id="sc-copy-btn">复制链接</button>
+                </div>
               </div>
             </div>
           </div>
@@ -517,8 +579,13 @@
       <!-- Tool 5: 10-Client Feature Comparison Matrix -->
       <div id="tool-panel-compare" class="tool-panel" hidden>
         <div class="panel-card tool-card">
-          <h2 class="tool-card-title">10 大代理客户端特性横评</h2>
-          <p class="tool-card-desc">快速对比平台支持、规则与内核格式、二进制规则集、脚本/MITM、开源状态与推荐场景。点击任意客户端名称直达「资源广场」。</p>
+          <div class="tool-head-row">
+            <div>
+              <h2 class="tool-card-title">10 大代理客户端特性横评</h2>
+              <p class="tool-card-desc">快速对比平台支持、规则与内核格式、二进制规则集、脚本 / MITM 与授权模式。点击任意客户端直达「资源广场」。</p>
+            </div>
+            <div class="chip-row" id="compare-filter-chips"></div>
+          </div>
           <div class="table-wrap" id="compare-table-wrap"></div>
         </div>
       </div>

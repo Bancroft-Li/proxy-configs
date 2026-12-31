@@ -71,6 +71,68 @@
     "#0891b2", "#4f46e5", "#dc2626", "#0d9488", "#65a30d"
   ];
 
+  const APP_GROUPS = [
+    { id: "life", label: "购物与生活出行" },
+    { id: "media", label: "影音与短视频" },
+    { id: "social", label: "社交与社区" },
+    { id: "tech", label: "AI 与系统服务" },
+    { id: "util", label: "工具与阅读游戏" }
+  ];
+
+  // All 36 icon URLs verified HTTP 200 via jsDelivr CDN
+  const PHONE_APPS = [
+    { id: "jd", name: "京东", group: "life", hot: true, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/jd.png", rx: /京东|京喜|jingdong|360buy|(^|[^a-z])jd([^a-z]|$)/i },
+    { id: "taobao", name: "淘宝 / 天猫", group: "life", hot: true, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/taobao.png", rx: /淘宝|天猫|taobao|tmall/i },
+    { id: "meituan", name: "美团", group: "life", hot: true, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/meituan.png", rx: /美团|meituan/i },
+    { id: "xianyu", name: "闲鱼", group: "life", hot: false, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/xianyu.png", rx: /闲鱼|xianyu|goofish/i },
+    { id: "pdd", name: "拼多多", group: "life", hot: false, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/pinduoduo.png", rx: /拼多多|pinduoduo|(^|[^a-z])pdd([^a-z]|$)/i },
+    { id: "alipay", name: "支付宝", group: "life", hot: false, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/alipay.png", rx: /支付宝|alipay/i },
+    { id: "amap", name: "高德地图", group: "life", hot: false, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/amap.png", rx: /高德|amap/i },
+    { id: "didi", name: "滴滴出行", group: "life", hot: false, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/didi.png", rx: /滴滴|didi/i },
+    { id: "cainiao", name: "菜鸟 / 快递", group: "life", hot: false, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/cainiao.png", rx: /菜鸟|顺丰|快递|cainiao|sf-express/i },
+    { id: "12306", name: "12306 / 出行", group: "life", hot: false, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/12306.png", rx: /12306|携程|去哪儿|飞猪|航旅|ctrip/i },
+
+    { id: "bilibili", name: "哔哩哔哩", group: "media", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/bilibili.png", rx: /哔哩|b站|bilibili|biliuniverse|biliverse/i },
+    { id: "youtube", name: "YouTube", group: "media", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png", rx: /youtube|油管/i },
+    { id: "douyin", name: "抖音", group: "media", hot: true, icon: "https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/1024px/%E6%8A%96%E9%9F%B3.png", rx: /抖音|douyin/i },
+    { id: "tiktok", name: "TikTok", group: "media", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png", rx: /tiktok/i },
+    { id: "netflix", name: "Netflix", group: "media", hot: false, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Netflix.png", rx: /netflix|奈飞/i },
+    { id: "spotify", name: "Spotify", group: "media", hot: false, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Spotify.png", rx: /spotify/i },
+    { id: "netease", name: "网易云音乐", group: "media", hot: false, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Netease_Music.png", rx: /网易云|netease.*music|cloudmusic/i },
+    { id: "qqmusic", name: "QQ 音乐", group: "media", hot: false, icon: "https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/1024px/QQ%E9%9F%B3%E4%B9%90.png", rx: /qq音乐|qqmusic/i },
+    { id: "tencentvideo", name: "腾讯视频", group: "media", hot: false, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/tengxunshipin.png", rx: /腾讯视频|tencentvideo/i },
+    { id: "iqiyi", name: "爱奇艺", group: "media", hot: false, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/iQIYI.png", rx: /爱奇艺|iqiyi/i },
+    { id: "youku", name: "优酷", group: "media", hot: false, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/youkushipin.png", rx: /优酷|youku/i },
+    { id: "mangotv", name: "芒果 TV", group: "media", hot: false, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/mangguotv.png", rx: /芒果|mangotv|mgtv/i },
+
+    { id: "wechat", name: "微信", group: "social", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/WeChat.png", rx: /微信|wechat|weixin/i },
+    { id: "xiaohongshu", name: "小红书", group: "social", hot: true, icon: "https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/1024px/%E5%B0%8F%E7%BA%A2%E4%B9%A6.png", rx: /小红书|redbook|xiaohongshu|(^|[^a-z])xhs([^a-z]|$)/i },
+    { id: "weibo", name: "微博", group: "social", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Weibo.png", rx: /微博|weibo/i },
+    { id: "zhihu", name: "知乎", group: "social", hot: false, icon: "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/zhihu.png", rx: /知乎|zhihu/i },
+    { id: "telegram", name: "Telegram", group: "social", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png", rx: /telegram|电报/i },
+    { id: "twitter", name: "X / Twitter", group: "social", hot: false, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png", rx: /twitter|推特|x\(twitter\)/i },
+
+    { id: "apple", name: "Apple / 系统", group: "tech", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png", rx: /apple|iringo|icloud|app\s*store|weatherkit|tvkit|mapkit|testflight|siri/i },
+    { id: "ai", name: "ChatGPT / AI", group: "tech", hot: true, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ChatGPT.png", rx: /openai|chatgpt|claude|gemini|copilot|perplexity|grok|(^|[^a-z])ai([^a-z]|$)/i },
+    { id: "github", name: "GitHub", group: "tech", hot: false, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/GitHub.png", rx: /github/i },
+
+    { id: "baidu", name: "百度 / 贴吧", group: "util", hot: true, icon: "https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/1024px/%E7%99%BE%E5%BA%A6.png", rx: /百度|贴吧|baidu|tieba/i },
+    { id: "quark", name: "夸克", group: "util", hot: false, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/quark.png", rx: /夸克|quark/i },
+    { id: "coolapk", name: "酷安", group: "util", hot: false, icon: "https://raw.githubusercontent.com/sooyaaabo/IconLibrary/main/App/CoolApk.png", rx: /酷安|coolapk/i },
+    { id: "novel", name: "小说阅读", group: "util", hot: false, icon: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Icon/App/fanqie.png", rx: /番茄小说|七猫|起点|微信读书|晋江|笔趣/i },
+    { id: "steam", name: "Steam / 游戏", group: "util", hot: false, icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Steam.png", rx: /steam|playstation|xbox|nintendo|epic|暴雪|米哈游|原神/i }
+  ];
+  const PHONE_APP_MAP = Object.fromEntries(PHONE_APPS.map((a) => [a.id, a]));
+
+  function matchesPhoneApp(item, app) {
+    if (!app) return true;
+    if (item.k === "ruleset") {
+      const slug = (item._id || "").split(":").pop() || "";
+      return app.rx.test(`${item.n || ""} ${slug}`);
+    }
+    return app.rx.test(`${item.n || ""} ${item.d || ""}`);
+  }
+
   const PAGE_SIZE = 36;
   const DRAWER_CHUNK = 600;
   const STORAGE_FAV = "proxy-hub-favs-v1";
@@ -90,6 +152,10 @@
     toolTab: "install",
     source: loadStorage(STORAGE_SRC) === "raw" ? "raw" : "cdn",
     client: readInitialClient(),
+    appFilter: readInitialApp(),
+    sidebarMode: "cat",
+    appDrawerOpen: false,
+    appDrawerQuery: "",
     category: "all",
     kind: "all",
     search: "",
@@ -115,7 +181,8 @@
     builderOriginText: "",
     builderFields: {},
     builderOptions: {},
-    builderShowFull: false,
+    builderPreviewMode: "keys",
+    builderAutoSwitchedDiff: false,
     drawerText: "",
     drawerLines: [],
     drawerFilename: "",
@@ -126,8 +193,11 @@
     qrActiveTitle: "",
     qrOptions: [],
     iconPack: "qure-color",
+    iconCat: "all",
+    iconBg: "auto",
     iconSearch: "",
     iconFullMap: {},
+    compareFilter: "all",
     rtMode: "self",
     rtConfigId: "surge",
     rtRulesText: "",
@@ -455,6 +525,12 @@
     if (toolBar && !document.getElementById("view-tools")?.hidden) syncSlidingIndicator(toolBar, '.subtab-btn[aria-selected="true"]', instant);
     const rtSeg = document.querySelector("#tool-panel-ruletest .segmented");
     if (rtSeg && !document.getElementById("tool-panel-ruletest")?.hidden) syncSlidingIndicator(rtSeg, 'button[aria-pressed="true"]', instant);
+    const sideSeg = document.getElementById("explore-sidebar-mode");
+    if (sideSeg && !document.getElementById("view-explore")?.hidden) syncSlidingIndicator(sideSeg, 'button[aria-pressed="true"]', instant);
+    const bModeSeg = document.getElementById("builder-preview-mode");
+    if (bModeSeg && !document.getElementById("view-builder")?.hidden) syncSlidingIndicator(bModeSeg, 'button[aria-pressed="true"]', instant);
+    const iBgSeg = document.getElementById("icons-bg-switch");
+    if (iBgSeg && !document.getElementById("tool-panel-icons")?.hidden) syncSlidingIndicator(iBgSeg, 'button[aria-pressed="true"]', instant);
   }
 
   function rewriteMirrorUrl(url) {
@@ -583,13 +659,24 @@
     return "surge";
   }
 
+  function readInitialApp() {
+    try {
+      const a = new URLSearchParams(location.search).get("app");
+      if (a && PHONE_APP_MAP[a]) return a;
+    } catch {}
+    return "";
+  }
+
   function syncUrlState() {
     try {
       const url = new URL(location.href);
       if (state.view === "explore") {
         url.searchParams.set("client", state.client);
+        if (state.appFilter) url.searchParams.set("app", state.appFilter);
+        else url.searchParams.delete("app");
       } else {
         url.searchParams.delete("client");
+        url.searchParams.delete("app");
       }
       url.hash = state.view;
       history.replaceState(null, "", url);
@@ -837,6 +924,158 @@
     ensureExploreLoaded();
   }
 
+  function selectPhoneApp(appId) {
+    state.appFilter = appId && PHONE_APP_MAP[appId] && state.appFilter !== appId ? appId : "";
+    state.category = "all";
+    state.kind = "all";
+    state.authorFilter = "";
+    state.limit = PAGE_SIZE;
+    syncUrlState();
+    renderExploreAll();
+    if (state.appFilter && state.appDrawerOpen) {
+      setAppDrawerOpen(false);
+    }
+  }
+
+  function setAppDrawerOpen(open) {
+    state.appDrawerOpen = Boolean(open);
+    const drawer = document.getElementById("explore-app-drawer");
+    const btn = document.getElementById("explore-app-drawer-toggle");
+    if (drawer) drawer.hidden = !state.appDrawerOpen;
+    if (btn) {
+      btn.setAttribute("aria-expanded", String(state.appDrawerOpen));
+      btn.textContent = state.appDrawerOpen ? "收起应用" : "全部应用";
+    }
+    if (state.appDrawerOpen) {
+      getMergedClientItems(state.client).then((all) => renderExploreAppDrawer(all)).catch(() => {});
+    }
+  }
+
+  function makeAppIconImg(app, cls = "cat-app-icon", size = 20) {
+    const img = el("img", {
+      class: cls,
+      src: rewriteMirrorUrl(app.icon),
+      alt: "",
+      width: size,
+      height: size,
+      loading: "lazy",
+      decoding: "async",
+      referrerpolicy: "no-referrer"
+    });
+    img.addEventListener("error", () => {
+      const fbCls = cls.includes("app-tile") ? "app-tile-fallback" : "app-chip-fallback";
+      img.replaceWith(el("span", { class: fbCls, style: { background: hashColor(app.name) }, text: getInitial(app.name) }));
+    });
+    return img;
+  }
+
+  function computeAppCounts(all) {
+    const counts = {};
+    for (const app of PHONE_APPS) counts[app.id] = 0;
+    for (const it of all) {
+      for (const app of PHONE_APPS) {
+        if (matchesPhoneApp(it, app)) counts[app.id]++;
+      }
+    }
+    return counts;
+  }
+
+  function renderExploreAppStrip(appCounts) {
+    const strip = document.getElementById("explore-app-strip");
+    if (!strip) return;
+    const shown = PHONE_APPS.filter((a) => a.hot || a.id === state.appFilter);
+    // Keep active app visible and sort hot apps with items first
+    shown.sort((a, b) => {
+      if (a.id === state.appFilter) return -1;
+      if (b.id === state.appFilter) return 1;
+      const ca = appCounts[a.id] || 0;
+      const cb = appCounts[b.id] || 0;
+      return (cb > 0 ? 1 : 0) - (ca > 0 ? 1 : 0) || cb - ca;
+    });
+    strip.replaceChildren(...shown.map((app) =>
+      el("button", {
+        type: "button",
+        class: "app-chip",
+        "aria-pressed": String(state.appFilter === app.id),
+        title: `查看「${app.name}」在 ${CLIENT_MAP[state.client]?.name} 中的资源`,
+        onClick: () => selectPhoneApp(app.id)
+      },
+        makeAppIconImg(app, "", 20),
+        el("span", { text: app.name }),
+        el("span", { class: "app-chip-num", text: String(appCounts[app.id] || 0) })
+      )
+    ));
+  }
+
+  function renderExploreAppDrawer(all) {
+    const box = document.getElementById("explore-app-library-groups");
+    if (!box) return;
+    const appCounts = computeAppCounts(all);
+    const q = normSearch(state.appDrawerQuery);
+    const sections = [];
+    for (const grp of APP_GROUPS) {
+      const apps = PHONE_APPS.filter((a) => a.group === grp.id && (!q || normSearch(a.name).includes(q)));
+      if (!apps.length) continue;
+      sections.push(
+        el("div", {},
+          el("div", { class: "app-group-title", text: grp.label }),
+          el("div", { class: "app-grid" },
+            ...apps.map((app) => {
+              const cnt = appCounts[app.id] || 0;
+              return el("button", {
+                type: "button",
+                class: cnt === 0 ? "app-tile is-empty" : "app-tile",
+                "aria-pressed": String(state.appFilter === app.id),
+                onClick: () => selectPhoneApp(app.id)
+              },
+                makeAppIconImg(app, "", 28),
+                el("span", { class: "app-tile-meta" },
+                  el("strong", { text: app.name }),
+                  el("small", { text: `${cnt} 项` })
+                )
+              );
+            })
+          )
+        )
+      );
+    }
+    box.replaceChildren(...(sections.length ? sections : [el("div", { class: "diff-sep", text: "没有匹配的手机应用，试试换个关键词。" })]));
+  }
+
+  function renderActiveAppBanner(matchedCount) {
+    const banner = document.getElementById("explore-active-app-banner");
+    if (!banner) return;
+    const app = state.appFilter ? PHONE_APP_MAP[state.appFilter] : null;
+    if (!app) {
+      banner.hidden = true;
+      return;
+    }
+    banner.hidden = false;
+    const quickClients = ["surge", "loon", "egern", "stash", "qx", "shadowrocket", "clash"];
+    banner.replaceChildren(
+      el("div", { class: "active-app-left" },
+        makeAppIconImg(app, "active-app-icon", 40),
+        el("div", {},
+          el("strong", { text: `${app.name} 专区` }),
+          el("small", { text: `当前客户端 ${CLIENT_MAP[state.client]?.name || state.client} · 共匹配 ${matchedCount.toLocaleString()} 项专属资源（点击右侧可一键跨端切换）` })
+        )
+      ),
+      el("div", { class: "active-app-right" },
+        ...quickClients.map((cid) =>
+          el("button", {
+            type: "button",
+            class: cid === state.client ? "btn btn-sm btn-primary notranslate" : "btn btn-sm btn-ghost notranslate",
+            translate: "no",
+            text: cid === "qx" ? "QX" : cid === "shadowrocket" ? "小火箭" : (CLIENT_MAP[cid]?.name.split(" ")[0] || cid),
+            onClick: () => selectClient(cid)
+          })
+        ),
+        el("button", { type: "button", class: "btn btn-sm", text: "换个应用", onClick: () => setAppDrawerOpen(true) }),
+        el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "退出专区", onClick: () => selectPhoneApp("") })
+      )
+    );
+  }
+
   let exploreLoadToken = 0;
   async function ensureExploreLoaded() {
     const token = ++exploreLoadToken;
@@ -944,9 +1183,18 @@
     const favBtn = document.getElementById("explore-fav-toggle");
     if (favBtn) favBtn.setAttribute("aria-pressed", String(state.favOnly));
 
-    // Type pills (counts across entire client before category/search)
-    const kindCounts = { all: all.length, self: 0 };
-    for (const it of all) {
+    // App Strip & Drawer counts
+    const appCounts = computeAppCounts(all);
+    renderExploreAppStrip(appCounts);
+    if (state.appDrawerOpen) renderExploreAppDrawer(all);
+
+    // Filter by active phone app first when computing type/category facets
+    const activeApp = state.appFilter ? PHONE_APP_MAP[state.appFilter] : null;
+    const baseScope = activeApp ? all.filter((it) => matchesPhoneApp(it, activeApp)) : all;
+
+    // Type pills (counts across current scope)
+    const kindCounts = { all: baseScope.length, self: 0 };
+    for (const it of baseScope) {
       if (it.self) kindCounts.self++;
       kindCounts[it.k] = (kindCounts[it.k] || 0) + 1;
     }
@@ -972,40 +1220,80 @@
       );
     }
 
-    // Filter by kind first for sidebar category counts
-    const byKind = all.filter((it) => {
-      if (state.kind === "all") return true;
-      if (state.kind === "self") return Boolean(it.self);
-      return it.k === state.kind;
+    // Sidebar mode segmented sync
+    document.querySelectorAll("#explore-sidebar-mode [data-side-mode]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.sideMode === state.sidebarMode));
     });
+    syncSlidingIndicator(document.getElementById("explore-sidebar-mode"), 'button[aria-pressed="true"]', true);
 
-    const catCounts = { all: byKind.length, self: 0 };
-    for (const it of byKind) {
-      if (it.self) catCounts.self++;
-      if (it.c && it.c !== "self") catCounts[it.c] = (catCounts[it.c] || 0) + 1;
-    }
     const catList = document.getElementById("explore-cat-list");
     if (catList) {
-      catList.replaceChildren(
-        ...CAT_ORDER.filter((c) => c === "all" || catCounts[c] > 0).map((c) =>
+      if (state.sidebarMode === "app") {
+        const sortedApps = PHONE_APPS
+          .filter((a) => (appCounts[a.id] || 0) > 0 || a.id === state.appFilter)
+          .sort((a, b) => (appCounts[b.id] || 0) - (appCounts[a.id] || 0));
+        catList.replaceChildren(
           el("button", {
             type: "button",
             class: "cat-item",
-            "aria-pressed": String(state.category === c),
-            onClick: () => {
-              state.category = c;
-              state.limit = PAGE_SIZE;
-              renderExploreAll();
-            }
+            "aria-pressed": String(!state.appFilter),
+            onClick: () => selectPhoneApp("")
           },
             el("span", { class: "cat-item-left" },
-              makeCatIcon(c),
-              el("span", { text: CAT_LABELS[c] || c })
+              makeCatIcon("all"),
+              el("span", { text: "全部应用" })
             ),
-            el("span", { class: "cat-item-count", text: (catCounts[c] || 0).toLocaleString() })
+            el("span", { class: "cat-item-count", text: all.length.toLocaleString() })
+          ),
+          ...sortedApps.map((app) =>
+            el("button", {
+              type: "button",
+              class: "cat-item",
+              "aria-pressed": String(state.appFilter === app.id),
+              onClick: () => selectPhoneApp(app.id)
+            },
+              el("span", { class: "cat-item-left" },
+                makeAppIconImg(app, "cat-app-icon", 20),
+                el("span", { text: app.name })
+              ),
+              el("span", { class: "cat-item-count", text: String(appCounts[app.id] || 0) })
+            )
           )
-        )
-      );
+        );
+      } else {
+        // Filter by kind first for sidebar functional category counts
+        const byKind = baseScope.filter((it) => {
+          if (state.kind === "all") return true;
+          if (state.kind === "self") return Boolean(it.self);
+          return it.k === state.kind;
+        });
+
+        const catCounts = { all: byKind.length, self: 0 };
+        for (const it of byKind) {
+          if (it.self) catCounts.self++;
+          if (it.c && it.c !== "self") catCounts[it.c] = (catCounts[it.c] || 0) + 1;
+        }
+        catList.replaceChildren(
+          ...CAT_ORDER.filter((c) => c === "all" || catCounts[c] > 0).map((c) =>
+            el("button", {
+              type: "button",
+              class: "cat-item",
+              "aria-pressed": String(state.category === c),
+              onClick: () => {
+                state.category = c;
+                state.limit = PAGE_SIZE;
+                renderExploreAll();
+              }
+            },
+              el("span", { class: "cat-item-left" },
+                makeCatIcon(c),
+                el("span", { text: CAT_LABELS[c] || c })
+              ),
+              el("span", { class: "cat-item-count", text: (catCounts[c] || 0).toLocaleString() })
+            )
+          )
+        );
+      }
     }
 
     // Search box placeholder
@@ -1026,7 +1314,9 @@
       if (state.authorFilter) authorText.textContent = `当前仅筛选作者 / 来源：@${state.authorFilter}`;
     }
 
+    const activeApp = state.appFilter ? PHONE_APP_MAP[state.appFilter] : null;
     let list = all.filter((it) => {
+      if (activeApp && !matchesPhoneApp(it, activeApp)) return false;
       if (state.authorFilter && (it.a || it.s || "") !== state.authorFilter) return false;
       if (state.kind === "self" && !it.self && !it.custom) return false;
       if (state.kind !== "all" && state.kind !== "self" && it.k !== state.kind) return false;
@@ -1056,6 +1346,7 @@
 
     const total = list.length;
     const shown = list.slice(0, state.limit);
+    renderActiveAppBanner(activeApp ? all.filter((it) => matchesPhoneApp(it, activeApp)).length : 0);
 
     const countEl = document.getElementById("explore-result-count");
     if (countEl) {
@@ -1065,25 +1356,35 @@
     const grid = document.getElementById("explore-grid");
     if (grid) {
       if (shown.length === 0) {
+        const emptyActions = [];
+        if (activeApp) {
+          emptyActions.push(
+            el("button", { type: "button", class: "btn btn-sm btn-primary", text: "切到 Surge 查看", onClick: () => selectClient("surge") }),
+            el("button", { type: "button", class: "btn btn-sm", text: "切到 Shadowrocket", onClick: () => selectClient("shadowrocket") }),
+            el("button", { type: "button", class: "btn btn-sm btn-ghost", text: `退出 ${activeApp.name} 专区`, onClick: () => selectPhoneApp("") })
+          );
+        } else {
+          emptyActions.push(el("button", {
+            type: "button", class: "btn btn-sm", text: "重置筛选",
+            onClick: () => {
+              state.category = "all";
+              state.kind = "all";
+              state.search = "";
+              state.authorFilter = "";
+              state.favOnly = false;
+              const si = document.getElementById("explore-search");
+              if (si) si.value = "";
+              const cb = document.getElementById("explore-search-clear");
+              if (cb) cb.hidden = true;
+              renderExploreAll();
+            }
+          }));
+        }
         grid.replaceChildren(
           el("div", { class: "empty-state" },
-            el("strong", { text: state.favOnly ? "还没有收藏当前客户端的资源" : "没有找到匹配的资源" }),
-            el("span", { text: state.favOnly ? "点击卡片右上角的爱心图标即可收藏到本机。" : "试试换个关键词，或重置分类与类型筛选。" }),
-            el("button", {
-              type: "button", class: "btn btn-sm", text: "重置筛选",
-              onClick: () => {
-                state.category = "all";
-                state.kind = "all";
-                state.search = "";
-                state.authorFilter = "";
-                state.favOnly = false;
-                const si = document.getElementById("explore-search");
-                if (si) si.value = "";
-                const cb = document.getElementById("explore-search-clear");
-                if (cb) cb.hidden = true;
-                renderExploreAll();
-              }
-            })
+            el("strong", { text: activeApp ? `${CLIENT_MAP[state.client]?.name} 暂无「${activeApp.name}」匹配资源` : state.favOnly ? "还没有收藏当前客户端的资源" : "没有找到匹配的资源" }),
+            el("span", { text: activeApp ? "该应用资源在 Surge / Shadowrocket / Quantumult X 最丰富，可一键跨端切换查看。" : state.favOnly ? "点击卡片右上角的爱心图标即可收藏到本机。" : "试试换个关键词，或重置分类与类型筛选。" }),
+            el("div", { class: "actions" }, ...emptyActions)
           )
         );
       } else {
@@ -1856,20 +2157,73 @@
     }
   }
 
-  // ==================== VIEW 3: LOCAL CONFIG BUILDER ====================
+  // ==================== VIEW 3: LOCAL CONFIG BUILDER STUDIO ====================
+  function makeToggleSwitch(labelText, checked, onChange) {
+    return el("label", { class: "toggle-switch" },
+      el("input", {
+        type: "checkbox",
+        class: "toggle-input",
+        checked: Boolean(checked),
+        onChange: (e) => onChange(e.target.checked)
+      }),
+      el("span", { class: "toggle-track", "aria-hidden": "true" }),
+      el("span", { text: labelText })
+    );
+  }
+
+  function renderBuilderClientDock() {
+    const dock = document.getElementById("builder-client-dock");
+    if (!dock) return;
+    const shortName = (c) => {
+      if (c.id === "loon") return "Loon 完整版";
+      if (c.id === "loon-lite") return "Loon 无插件";
+      if (c.id === "qx") return "Quantumult X";
+      if (c.id === "clash-ios") return "Clash Apple";
+      return c.name;
+    };
+    dock.replaceChildren(...(DATA.clients || []).map((c) =>
+      el("button", {
+        type: "button",
+        class: "builder-client-tile",
+        title: `${c.name} — ${c.fileName}`,
+        "aria-pressed": String(c.id === state.builderClientId),
+        onClick: () => {
+          state.builderClientId = c.id;
+          state.builderPreviewMode = "keys";
+          state.builderAutoSwitchedDiff = false;
+          ensureBuilderReady();
+        }
+      },
+        makeClientEmblem(c.id, "dock"),
+        el("span", { class: "builder-client-tile-meta" },
+          el("strong", { class: "notranslate", translate: "no", text: shortName(c) }),
+          el("small", { text: c.format })
+        )
+      )
+    ));
+  }
+
   function ensureBuilderReady() {
-    const sel = document.getElementById("builder-client-select");
-    if (!sel) return;
-    if (!sel.options.length) {
-      for (const c of DATA.clients || []) {
-        sel.appendChild(el("option", { value: c.id, text: `${c.name} — ${c.fileName}` }));
-      }
+    renderBuilderClientDock();
+    const cfg = (DATA.clients || []).find((c) => c.id === state.builderClientId) || DATA.clients[0];
+    if (!cfg) return;
+    const idBox = document.getElementById("builder-client-identity");
+    if (idBox) {
+      idBox.replaceChildren(
+        makeClientEmblem(cfg.id, "dock"),
+        el("div", {},
+          el("strong", { class: "notranslate", translate: "no", text: cfg.name }),
+          el("small", { text: `${cfg.platform} · ${cfg.fileName}` })
+        )
+      );
     }
-    sel.value = state.builderClientId;
-    const cfg = DATA.clients.find((c) => c.id === state.builderClientId) || DATA.clients[0];
     document.getElementById("builder-output-name").textContent = cfg.fileName;
     const stepsEl = document.getElementById("builder-steps-list");
     if (stepsEl) stepsEl.replaceChildren(...(cfg.steps || []).map((s) => el("li", { text: s })));
+    document.querySelectorAll("#builder-preview-mode [data-bmode]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.bmode === state.builderPreviewMode));
+    });
+    syncSlidingIndicator(document.getElementById("builder-preview-mode"), 'button[aria-pressed="true"]', true);
     renderBuilderControls(cfg);
     loadBuilderTemplate(cfg);
   }
@@ -1879,10 +2233,11 @@
     if (!box) return;
     state.builderFields = {};
     state.builderOptions = {};
-    const nodes = [];
+    const step1Nodes = [];
+    const step2Nodes = [];
 
     if (["surge", "loon", "loon-lite", "egern", "stash", "qx"].includes(cfg.id)) {
-      nodes.push(el("div", { class: "builder-field" },
+      step1Nodes.push(el("div", { class: "builder-field" },
         el("label", { for: "bf-sub", text: "机场订阅链接" }),
         el("input", {
           id: "bf-sub", type: "url", class: "text-input", placeholder: "https://example.com/sub...",
@@ -1892,7 +2247,7 @@
       ));
     }
     if (cfg.id === "surge") {
-      nodes.push(el("div", { class: "builder-field" },
+      step1Nodes.push(el("div", { class: "builder-field" },
         el("label", { for: "bf-api", text: "HTTP-API 密钥" }),
         el("div", { style: { display: "flex", gap: "6px" } },
           el("input", {
@@ -1900,7 +2255,7 @@
             onInput: (e) => { state.builderFields.apiKey = e.target.value.trim(); updateBuilderDiff(); }
           }),
           el("button", {
-            type: "button", class: "btn btn-sm", style: { height: "36px", flexShrink: "0" }, text: "随机",
+            type: "button", class: "btn btn-sm", style: { height: "38px", flexShrink: "0" }, text: "随机生成",
             onClick: () => {
               const bytes = crypto.getRandomValues(new Uint8Array(12));
               const key = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -1911,52 +2266,103 @@
           })
         )
       ));
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.stripTailscale = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "移除内置 Tailscale 配置段（不使用组网时推荐）" })
-      ));
+      step2Nodes.push(makeToggleSwitch("移除内置 Tailscale 配置段（不用组网时推荐）", false, (v) => {
+        state.builderOptions.stripTailscale = v; updateBuilderDiff();
+      }));
+    }
+    if (cfg.id === "loon") {
+      step2Nodes.push(makeToggleSwitch("将本仓 23 套插件直链切为 jsDelivr 国内加速", false, (v) => {
+        state.builderOptions.useCdnPlugins = v; updateBuilderDiff();
+      }));
     }
     if (cfg.id === "qx") {
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.optParser = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "开启 opt-parser=true（导入非 QX 原生订阅时勾选）" })
-      ));
+      step2Nodes.push(makeToggleSwitch("开启 opt-parser=true（非 QX 原生订阅勾选）", false, (v) => {
+        state.builderOptions.optParser = v; updateBuilderDiff();
+      }));
     }
     if (cfg.id === "shadowrocket") {
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.enableMitm = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "开启 [MITM] enable = true（需先在 App 生成根证书）" })
-      ));
+      step2Nodes.push(makeToggleSwitch("开启 [MITM] enable = true（需先信任根证书）", false, (v) => {
+        state.builderOptions.enableMitm = v; updateBuilderDiff();
+      }));
     }
     if (cfg.id === "clash-ios") {
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.compactGroups = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "合并同类策略组（compactGroups: true，40→23 组）" })
-      ));
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.dnsIPv6 = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "开启 dnsIPv6 向 App 返回 AAAA 记录" })
-      ));
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.disableAds = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "关闭内置广告拦截（blockAds: false）" })
-      ));
+      step2Nodes.push(makeToggleSwitch("合并同类策略组（compactGroups: 40 → 23 组）", false, (v) => {
+        state.builderOptions.compactGroups = v; updateBuilderDiff();
+      }));
+      step2Nodes.push(makeToggleSwitch("开启 dnsIPv6 返回 AAAA 记录", false, (v) => {
+        state.builderOptions.dnsIPv6 = v; updateBuilderDiff();
+      }));
+      step2Nodes.push(makeToggleSwitch("关闭内置广告拦截（blockAds: false）", false, (v) => {
+        state.builderOptions.disableAds = v; updateBuilderDiff();
+      }));
     }
     if (cfg.id === "flclash") {
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.useCdnRules = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "规则源切换为 jsDelivr 国内加速镜像" })
-      ));
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.enableIpv6 = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "开启 IPv6（网络支持双栈时勾选）" })
-      ));
-      nodes.push(el("label", { class: "check-row" },
-        el("input", { type: "checkbox", onChange: (e) => { state.builderOptions.useSmartGroup = e.target.checked; updateBuilderDiff(); } }),
-        el("span", { text: "启用 smart 智能策略组（FlClash 0.9.6+）" })
+      step2Nodes.push(makeToggleSwitch("规则源切换为 jsDelivr 国内加速镜像", false, (v) => {
+        state.builderOptions.useCdnRules = v; updateBuilderDiff();
+      }));
+      step2Nodes.push(makeToggleSwitch("开启 IPv6（网络支持双栈时勾选）", false, (v) => {
+        state.builderOptions.enableIpv6 = v; updateBuilderDiff();
+      }));
+      step2Nodes.push(makeToggleSwitch("启用 smart 智能策略组（FlClash 0.9.6+）", false, (v) => {
+        state.builderOptions.useSmartGroup = v; updateBuilderDiff();
+      }));
+    }
+
+    const blocks = [];
+    if (step1Nodes.length) {
+      blocks.push(el("div", { class: "builder-step-block" },
+        el("div", { class: "builder-step-head" }, el("span", { class: "step-num", text: "1" }), "核心连接参数"),
+        ...step1Nodes
       ));
     }
-    box.replaceChildren(...nodes);
+    if (step2Nodes.length) {
+      blocks.push(el("div", { class: "builder-step-block" },
+        el("div", { class: "builder-step-head" }, el("span", { class: "step-num", text: step1Nodes.length ? "2" : "1" }), "增强与安全开关"),
+        ...step2Nodes
+      ));
+    }
+    box.replaceChildren(...blocks);
+  }
+
+  function renderBuilderReadiness(cfg, rawText, nextText, changedCount) {
+    const box = document.getElementById("builder-readiness");
+    if (!box) return;
+    if (!rawText) {
+      box.replaceChildren(
+        el("div", { class: "readiness-head" }, el("span", { text: "等待模板载入…" })),
+        el("div", { class: "readiness-bar" }, el("div", { class: "readiness-fill", style: { width: "0%" } }))
+      );
+      return;
+    }
+    const countPlaceholders = (txt) => {
+      const found = new Set();
+      for (const raw of txt.split(/\r?\n/)) {
+        const t = raw.trim();
+        if (!t || t.startsWith("#") || t.startsWith(";")) continue;
+        const ms = t.match(/REPLACE_WITH_[A-Z0-9_]+/g);
+        if (ms) ms.forEach((m) => found.add(m));
+      }
+      return found;
+    };
+    const origPh = countPlaceholders(rawText);
+    const remPh = countPlaceholders(nextText);
+    const totalReq = origPh.size;
+    const filled = Math.max(0, totalReq - remPh.size);
+    const pct = totalReq === 0 ? 100 : Math.round((filled / totalReq) * 100);
+    const ready = remPh.size === 0;
+    const label = ready
+      ? (totalReq === 0 ? "免填占位符，可直接下载或导入" : `已就绪 · ${filled}/${totalReq} 项已填写`)
+      : `还需填写 ${remPh.size} 项占位符（${filled}/${totalReq}）`;
+
+    box.replaceChildren(
+      el("div", { class: "readiness-head" },
+        el("strong", { style: { color: ready ? "var(--success)" : "var(--warn)" }, text: label }),
+        el("span", { text: changedCount > 0 ? `已改 ${changedCount} 行` : "原版未改" })
+      ),
+      el("div", { class: "readiness-bar" },
+        el("div", { class: ready ? "readiness-fill is-ready" : "readiness-fill", style: { width: `${pct}%` } })
+      )
+    );
   }
 
   async function fetchSmartText(relPath) {
@@ -2038,6 +2444,12 @@
       out = out.replace(/^(?!#).*=\s*tailscale\b.*(?:\r?\n)?/gim, "");
       out = out.replace(/\[Tailscale[^\]]*\][\s\S]*$/i, "");
     }
+    if (cfg.id === "loon" && state.builderOptions.useCdnPlugins) {
+      out = out.replace(
+        /^https:\/\/raw\.githubusercontent\.com\/Bancroft-Li\/proxy-configs\/main\/(Loon\/Plugins\/)/gm,
+        "https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/$1"
+      );
+    }
     if (cfg.id === "qx" && state.builderOptions.optParser) {
       out = out.replace(
         /^((?!#|;).*(?:REPLACE_WITH_QX_SUBSCRIPTION|tag\s*=\s*Subscription).*?)opt-parser\s*=\s*false/gm,
@@ -2097,28 +2509,98 @@
     return { changed: changes.length, hunks };
   }
 
+  function extractKeyItems(origText, nextText) {
+    const a = origText.split("\n");
+    const b = nextText.split("\n");
+    const items = [];
+    const seen = new Set();
+    const keyRe = /REPLACE_WITH_|^(\s*)(?:http-api|dns-server|doq-server|compactGroups|dnsIPv6|blockAds|enableIPv6|useSmartGroup|ruleBaseUrl|opt-parser|enable\s*=\s*(?:true|false))\b/i;
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      const t = (b[i] || "").trim();
+      if (!t || t.startsWith("#") || t.startsWith(";")) continue;
+      if (a[i] !== b[i] || keyRe.test(t)) {
+        if (seen.has(i)) continue;
+        seen.add(i);
+        const isPending = /REPLACE_WITH_[A-Z0-9_]+/.test(b[i]);
+        const isChanged = a[i] !== b[i];
+        items.push({
+          line: i + 1,
+          text: b[i],
+          status: isPending ? "pending" : isChanged ? "changed" : "ready",
+          label: isPending ? "待填写" : isChanged ? "已修改" : "当前值"
+        });
+        if (items.length >= 16) break;
+      }
+    }
+    return items;
+  }
+
   function updateBuilderDiff() {
     const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
     const view = document.getElementById("builder-diff-view");
     const badge = document.getElementById("builder-diff-badge");
     if (!cfg || !state.builderTemplate || !view) return;
     const next = applyBuilderTransforms(cfg, state.builderTemplate);
+    const { changed, hunks } = computeAnchorDiff(state.builderTemplate, next);
 
-    if (state.builderShowFull) {
+    renderBuilderReadiness(cfg, state.builderTemplate, next, changed);
+
+    // Auto-switch from keys -> diff the first time the user modifies a setting
+    if (changed > 0 && state.builderPreviewMode === "keys" && !state.builderAutoSwitchedDiff) {
+      state.builderAutoSwitchedDiff = true;
+      state.builderPreviewMode = "diff";
+    }
+
+    document.querySelectorAll("#builder-preview-mode [data-bmode]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.bmode === state.builderPreviewMode));
+    });
+    syncSlidingIndicator(document.getElementById("builder-preview-mode"), 'button[aria-pressed="true"]');
+
+    if (state.builderPreviewMode === "full") {
       const lines = next.split("\n");
       badge.textContent = `全文 ${lines.length} 行`;
       badge.className = "badge";
       view.replaceChildren(...lines.slice(0, 800).map((line, i) =>
-        el("div", { class: "diff-line" }, el("span", { class: "diff-ln", text: i + 1 }), el("span", { text: " " }), el("span", { text: line }))
+        el("div", { class: "code-line" },
+          el("span", { class: "code-ln", text: i + 1 }),
+          el("span", {}, ...tokenizeLine(line))
+        )
       ));
       return;
     }
 
-    const { changed, hunks } = computeAnchorDiff(state.builderTemplate, next);
+    if (state.builderPreviewMode === "keys") {
+      const items = extractKeyItems(state.builderTemplate, next);
+      badge.textContent = changed > 0 ? `已改 ${changed} 行` : `关键项 ${items.length}`;
+      badge.className = changed > 0 ? "badge badge-ok" : "badge";
+      if (!items.length) {
+        view.replaceChildren(el("div", { class: "diff-sep", text: "未检测到需修改的占位符，可直接复制或下载。" }));
+        return;
+      }
+      view.replaceChildren(
+        el("div", { class: "preview-key-list" },
+          ...items.map((it) =>
+            el("div", { class: "preview-key-card" },
+              el("div", { class: "preview-key-head" },
+                el("strong", { text: `第 ${it.line} 行` }),
+                el("span", {
+                  class: it.status === "pending" ? "tag-pill tag-pill-mitm" : it.status === "changed" ? "tag-pill tag-pill-green" : "tag-pill",
+                  text: it.label
+                })
+              ),
+              el("div", { class: "preview-key-code" }, ...tokenizeLine(it.text))
+            )
+          )
+        )
+      );
+      return;
+    }
+
+    // diff mode
     if (changed === 0) {
       badge.textContent = "未修改";
       badge.className = "badge";
-      view.replaceChildren(el("div", { class: "diff-sep", text: "填写左侧订阅链接、密钥或切换选项，此处实时高亮差异。" }));
+      view.replaceChildren(el("div", { class: "diff-sep", text: "当前尚未修改任何选项；调整左侧订阅或开关后此处会高亮每一行变更，也可切到「关键项」查看原模板参数。" }));
       return;
     }
     badge.textContent = `已修改 ${changed} 行`;
@@ -2127,7 +2609,7 @@
     const bLines = next.split("\n");
     const out = [];
     for (const h of hunks) {
-      out.push(el("div", { class: "diff-sep", text: `@@ 第 ${h.start + 1} – ${h.end + 1} 行 @@` }));
+      out.push(el("div", { class: "diff-sep", text: `第 ${h.start + 1} – ${h.end + 1} 行变更` }));
       const chMap = new Map(h.items.map((x) => [x.idx, x]));
       for (let i = h.start; i <= h.end; i++) {
         if (chMap.has(i)) {
@@ -2564,11 +3046,46 @@
     openModal(dlg);
   }
 
-  // ==================== VIEW 4: PRACTICAL TOOLS ====================
+  // ==================== VIEW 4: PRACTICAL TOOLS STUDIO ====================
+  const TOOL_ITEMS = [
+    { id: "install", title: "安装与扫码", sub: "6 端协议 + 离线二维码", icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" },
+    { id: "ruletest", title: "分流测试", sub: "模拟域名/IP 命中规则", icon: "M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" },
+    { id: "icons", title: "图标广场", sub: "4 套高清图标多底色预览", icon: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4 10 3-3 2 2 4-4 3 3M9 9h.01" },
+    { id: "subconv", title: "订阅转换", sub: "本地拼装 Subconverter", icon: "M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4" },
+    { id: "compare", title: "客户端横评", sub: "10 端特性对比与直达", icon: "M3 3v18h18M7 16v-5M12 16V8M17 16v-3" }
+  ];
+
+  function renderToolsDock() {
+    const dock = document.getElementById("tools-dock");
+    if (!dock) return;
+    dock.replaceChildren(...TOOL_ITEMS.map((t) =>
+      el("button", {
+        type: "button",
+        role: "tab",
+        class: "tool-dock-tile",
+        "data-tooltab": t.id,
+        "aria-selected": String(state.toolTab === t.id),
+        tabindex: state.toolTab === t.id ? "0" : "-1",
+        onClick: () => switchToolTab(t.id)
+      },
+        el("span", { class: "tool-dock-icon", "aria-hidden": "true" },
+          svgEl("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.9, "stroke-linecap": "round", "stroke-linejoin": "round" },
+            svgEl("path", { d: t.icon })
+          )
+        ),
+        el("span", { class: "tool-dock-meta" },
+          el("strong", { text: t.title }),
+          el("small", { text: t.sub })
+        )
+      )
+    ));
+  }
+
   let toolsInited = false;
   function ensureToolsReady() {
     if (!toolsInited) {
       toolsInited = true;
+      renderToolsDock();
       initInstallTool();
       initRuleTester();
       initIconGallery();
@@ -2581,28 +3098,36 @@
   function switchToolTab(tab) {
     const valid = ["install", "ruletest", "icons", "subconv", "compare"];
     state.toolTab = valid.includes(tab) ? tab : "install";
-    document.querySelectorAll("[data-tooltab]").forEach((b) => {
-      b.setAttribute("aria-selected", String(b.dataset.tooltab === state.toolTab));
+    document.querySelectorAll("#tools-dock [data-tooltab]").forEach((b) => {
+      const act = b.dataset.tooltab === state.toolTab;
+      b.setAttribute("aria-selected", String(act));
+      b.tabIndex = act ? 0 : -1;
     });
     for (const t of valid) {
       const p = document.getElementById(`tool-panel-${t}`);
       if (p) p.hidden = t !== state.toolTab;
     }
-    syncSlidingIndicator(document.querySelector("#view-tools .subtab-bar"), '.subtab-btn[aria-selected="true"]');
     if (state.toolTab === "ruletest") {
       syncSlidingIndicator(document.querySelector("#tool-panel-ruletest .segmented"), 'button[aria-pressed="true"]', true);
+    }
+    if (state.toolTab === "icons") {
+      syncSlidingIndicator(document.getElementById("icons-bg-switch"), 'button[aria-pressed="true"]', true);
     }
   }
 
   // Tool 1: Install Link & QR Generator
+  let updateInstallExternal = null;
   function initInstallTool() {
     const urlInput = document.getElementById("install-url-input");
     const nameInput = document.getElementById("install-name-input");
+    const typeBadge = document.getElementById("install-type-badge");
     const presets = document.getElementById("install-preset-chips");
     const outList = document.getElementById("install-output-list");
+    const qrClientEl = document.getElementById("install-qr-client");
     const qrBox = document.getElementById("install-qr-box");
     const qrUrlEl = document.getElementById("install-qr-url");
     const qrCap = document.getElementById("install-qr-caption");
+    const qrDl = document.getElementById("install-qr-download");
     const qrCopy = document.getElementById("install-qr-copy");
     const qrOpen = document.getElementById("install-qr-open");
     if (!urlInput || !outList) return;
@@ -2619,48 +3144,94 @@
       })
     ));
 
-    const showQr = (label, link) => {
-      qrCap.textContent = `${label} · 手机相机或微信扫码即可直接唤起（完全本地离线生成）。`;
-      renderQrSvgInto(qrBox, link);
-      qrUrlEl.textContent = link || "请输入有效链接";
-      qrCopy.onclick = (e) => link && copyText(link, e.currentTarget, "已复制");
-      qrOpen.href = link || "#";
+    let activeClientId = "surge";
+    let activeQrLink = "";
+
+    const showQr = (item) => {
+      activeClientId = item ? item.clientId : "surge";
+      activeQrLink = item ? item.link : "";
+      if (qrClientEl) {
+        if (item) {
+          qrClientEl.replaceChildren(makeClientEmblem(item.clientId, "dock"), el("span", { text: item.label }));
+        } else {
+          qrClientEl.replaceChildren(el("span", { text: "等待有效直链" }));
+        }
+      }
+      qrCap.textContent = item ? `手机相机扫码即可直接唤起 ${item.label}（完全本地离线生成）。` : "输入合法的 http(s):// 直链后自动生成二维码。";
+      renderQrSvgInto(qrBox, activeQrLink);
+      qrUrlEl.textContent = activeQrLink || "请输入有效链接";
+      qrCopy.onclick = (e) => activeQrLink && copyText(activeQrLink, e.currentTarget, "已复制");
+      qrOpen.href = activeQrLink || "#";
+      outList.querySelectorAll(".install-row").forEach((row) => {
+        row.classList.toggle("is-active", row.dataset.cid === activeClientId);
+      });
+    };
+
+    if (qrDl) {
+      qrDl.addEventListener("click", () => {
+        const svg = qrBox.querySelector("svg");
+        if (!svg) return showToast("当前没有可保存的二维码");
+        const safe = (nameInput.value.trim() || "proxy-qr").replace(/[^\w\u4e00-\u9fa5-]+/g, "_");
+        downloadBlob(`${safe}-${activeClientId}.svg`, svg.outerHTML);
+        showToast("已保存离线 SVG 二维码");
+      });
+    }
+
+    const detectTypeLabel = (raw) => {
+      if (/\.sgmodule(\?|$)/i.test(raw)) return "Surge 模块 (.sgmodule)";
+      if (/\.(lpx|plugin)(\?|$)/i.test(raw)) return "Loon 插件 (.lpx)";
+      if (/\.stoverride(\?|$)/i.test(raw)) return "Stash 覆写 (.stoverride)";
+      if (/\.ya?ml(\?|$)/i.test(raw)) return "YAML 配置";
+      if (/\.conf(\?|$)/i.test(raw)) return "CONF 主配置";
+      if (/\/sub\b|\?token=/i.test(raw)) return "订阅直链";
+      return "通用直链";
     };
 
     const updateInstallList = () => {
       const raw = urlInput.value.trim();
       const name = nameInput.value.trim() || "ProxyResource";
       if (!raw || !/^https?:\/\//i.test(raw)) {
+        if (typeBadge) typeBadge.textContent = "等待输入";
         outList.replaceChildren(el("div", { class: "diff-sep", text: "输入合法的 http(s):// 直链后自动生成 6 大客户端安装协议。" }));
-        showQr("等待链接", "");
+        showQr(null);
         return;
       }
+      if (typeBadge) typeBadge.textContent = detectTypeLabel(raw);
       const enc = encodeURIComponent(raw);
-      const isConfig = /\.(conf|ya?ml)$/i.test(raw) || /\/sub\b|\?token=/i.test(raw);
+      const isConfig = /\.(conf|ya?ml)(\?|$)/i.test(raw) || /\/sub\b|\?token=/i.test(raw);
       const links = [
-        { label: "Surge", link: isConfig ? `surge:///install-config?url=${enc}` : `surge:///install-module?url=${enc}` },
-        { label: "Loon", link: isConfig ? `loon://import?sub=${enc}` : `loon://import?plugin=${enc}` },
-        { label: "Egern", link: isConfig ? `egern:/profiles/new?name=${encodeURIComponent(name)}&url=${enc}` : `egern:/modules/new?name=${encodeURIComponent(name)}&url=${enc}` },
-        { label: "Stash", link: isConfig ? `stash://install-config?url=${enc}` : `stash://install-override?url=${enc}` },
-        { label: "Shadowrocket", link: isConfig ? `shadowrocket://config/add/${raw}` : `shadowrocket://install?module=${enc}` },
-        { label: "Clash for Apple (hako://)", link: `hako://install-config?rules=original&url=${enc}` }
+        { clientId: "surge", label: "Surge", link: isConfig ? `surge:///install-config?url=${enc}` : `surge:///install-module?url=${enc}` },
+        { clientId: "loon", label: "Loon", link: isConfig ? `loon://import?sub=${enc}` : `loon://import?plugin=${enc}` },
+        { clientId: "egern", label: "Egern", link: isConfig ? `egern:/profiles/new?name=${encodeURIComponent(name)}&url=${enc}` : `egern:/modules/new?name=${encodeURIComponent(name)}&url=${enc}` },
+        { clientId: "stash", label: "Stash", link: isConfig ? `stash://install-config?url=${enc}` : `stash://install-override?url=${enc}` },
+        { clientId: "shadowrocket", label: "Shadowrocket", link: isConfig ? `shadowrocket://config/add/${raw}` : `shadowrocket://install?module=${enc}` },
+        { clientId: "clash", label: "Clash for Apple", link: `hako://install-config?rules=original&url=${enc}` }
       ];
       outList.replaceChildren(...links.map((l) =>
-        el("div", { class: "install-row" },
-          el("div", { class: "install-row-info" },
-            el("strong", { text: l.label }),
-            el("code", { title: l.link, text: l.link })
+        el("div", {
+          class: l.clientId === activeClientId ? "install-row is-active" : "install-row",
+          "data-cid": l.clientId,
+          onClick: (e) => { if (e.target.closest("a, button")) return; showQr(l); }
+        },
+          el("div", { class: "install-row-left" },
+            makeClientEmblem(l.clientId, "dock"),
+            el("div", { class: "install-row-info" },
+              el("strong", { class: "notranslate", translate: "no", text: l.label }),
+              el("code", { title: l.link, text: l.link })
+            )
           ),
           el("div", { class: "actions" },
-            el("button", { type: "button", class: "btn btn-sm", text: "二维码", onClick: () => showQr(l.label, l.link) }),
+            el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "二维码", onClick: () => showQr(l) }),
             el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制", onClick: (e) => copyText(l.link, e.currentTarget, "已复制") }),
             el("a", { class: "btn btn-sm btn-primary", href: l.link, text: "唤起" })
           )
         )
       ));
-      showQr(links[0].label, links[0].link);
+      const picked = links.find((l) => l.clientId === activeClientId) || links[0];
+      showQr(picked);
     };
 
+    updateInstallExternal = updateInstallList;
     urlInput.value = sampleItems[0].url;
     nameInput.value = sampleItems[0].name;
     urlInput.addEventListener("input", updateInstallList);
@@ -2804,7 +3375,7 @@
     }
     sel.value = state.rtConfigId;
 
-    const samples = ["api.openai.com", "www.bilibili.com", "whinbrook.com", "bsbsb.top", "100.64.0.10", "192.168.1.5"];
+    const samples = ["api.openai.com", "www.youtube.com", "www.bilibili.com", "www.jd.com", "100.64.0.10", "192.168.1.5", "google.com:443"];
     samplesBox.replaceChildren(...samples.map((s) =>
       el("button", { type: "button", class: "chip", text: s, onClick: () => { targetInput.value = s; runTest(); } })
     ));
@@ -2826,6 +3397,7 @@
     const runTest = () => {
       const target = targetInput.value.trim();
       const sourceText = state.rtMode === "self" ? state.rtRulesText : customTxt.value;
+      const srcLines = String(sourceText || "").split(/\r?\n/);
       const rules = parseRulesFromText(sourceText);
       if (!target) {
         resBox.replaceChildren(el("div", { class: "diff-sep", text: "请输入要探测的域名或 IP 地址。" }));
@@ -2837,17 +3409,36 @@
       }
       const res = testTargetAgainstRules(target, rules);
       if (res.matched) {
+        const pUpper = (res.policy || "").toUpperCase();
+        const policyCls = pUpper.startsWith("DIRECT") ? "rt-policy-badge is-direct" : pUpper.startsWith("REJECT") ? "rt-policy-badge is-reject" : "rt-policy-badge";
+        const hitLineIdx = res.matched.line - 1;
+        const ctxNodes = [];
+        for (let i = Math.max(0, hitLineIdx - 1); i <= Math.min(srcLines.length - 1, hitLineIdx + 1); i++) {
+          ctxNodes.push(el("div", { class: i === hitLineIdx ? "rt-ctx-line is-hit-line" : "rt-ctx-line" },
+            el("span", { class: "code-ln", text: i + 1 }),
+            el("span", {}, ...tokenizeLine(srcLines[i]))
+          ));
+        }
+        const skippedEarlier = (res.skippedSets || []).filter((r) => r.line < res.matched.line);
         resBox.replaceChildren(
           el("div", { class: "rt-result-card" },
             el("div", { class: "rt-hit-head" },
-              el("div", {},
-                el("strong", { style: { fontSize: "14.5px" }, text: `命中第 ${res.matched.line} 行` }),
-                el("span", { style: { marginLeft: "8px", fontSize: "12.5px", color: "var(--ink-3)" }, text: `规则类型：${res.type}` })
+              el("div", { class: "rt-verdict-route" },
+                el("span", { class: "rt-target-pill", text: target }),
+                el("span", { style: { color: "var(--ink-3)" }, text: "→" }),
+                el("span", { class: policyCls, text: res.policy })
               ),
-              el("span", { class: "rt-policy-badge", text: res.policy })
+              el("span", { class: "tag-pill", text: `第 ${res.matched.line} 行 · ${res.type}` })
             ),
-            el("div", { class: "rt-rule-code", text: res.matched.raw }),
-            el("div", { style: { fontSize: "12px", color: "var(--ink-3)" }, text: `共扫描 ${res.scanned} 条规则；跳过外部 RULE-SET / GEO 集合 ${res.skippedSets.length} 条（本地测试不展开远程规则集）。` })
+            el("div", { class: "rt-context-code" }, ...ctxNodes),
+            skippedEarlier.length
+              ? el("details", { class: "rt-skipped-details" },
+                  el("summary", { text: `注意：命中前存在 ${skippedEarlier.length} 条外部 RULE-SET / GEO 规则未展开（实际运行可能先命中它们）` }),
+                  el("div", { style: { marginTop: "6px", fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-2)" } },
+                    ...skippedEarlier.slice(0, 12).map((s) => el("div", { text: `L${s.line}: ${s.raw}` }))
+                  )
+                )
+              : el("div", { style: { fontSize: "12px", color: "var(--ink-3)" }, text: `共扫描 ${res.scanned} 条规则；命中前无未展开的远程 RULE-SET。` })
           )
         );
       } else {
@@ -2935,8 +3526,19 @@
     "中国": "china", "测速": "speedtest", "解锁": "lock", "游戏": "steam"
   };
 
+  const ICON_CAT_MAP = {
+    all: { label: "全部", names: null },
+    proxy: { label: "代理节点", names: ["Proxy", "Direct", "Reject", "Global", "Final", "Auto", "Available", "Speedtest", "Server", "Advertising", "Bypass", "Rocket", "Quantumult_X", "WiFi", "Lock", "Cloud"] },
+    ai: { label: "AI 服务", names: ["AI", "ChatGPT", "Claude", "Gemini", "Copilot", "Perplexity", "Bot", "Lab", "Script"] },
+    media: { label: "影音社交", names: ["YouTube", "Netflix", "Disney+", "Spotify", "TikTok", "bilibili", "Telegram", "Twitter", "Discord", "Apple_TV"] },
+    tech: { label: "平台工具", names: ["Apple", "App_Store", "iCloud", "GitHub", "Google", "Microsoft", "Steam", "PayPal", "Amazon"] },
+    region: { label: "地区旗帜", names: ["China", "Hong_Kong", "Taiwan", "Japan", "Singapore", "United_States", "United_Kingdom", "Korea", "Germany", "France", "Canada", "Australia", "Netherlands", "Russia", "India", "Brazil"] }
+  };
+
   function initIconGallery() {
     const packChips = document.getElementById("icons-pack-chips");
+    const catChips = document.getElementById("icons-cat-chips");
+    const bgSwitch = document.getElementById("icons-bg-switch");
     const searchInput = document.getElementById("icons-search");
     const countEl = document.getElementById("icons-count");
     const grid = document.getElementById("icons-grid");
@@ -2954,10 +3556,21 @@
           onClick: () => { state.iconPack = p.id; renderIcons(); }
         })
       ));
-      const names = state.iconFullMap[pack.id] || BUILTIN_ICON_NAMES;
+      if (catChips) {
+        catChips.replaceChildren(...Object.entries(ICON_CAT_MAP).map(([cid, meta]) =>
+          el("button", {
+            type: "button", class: "chip", "aria-pressed": String(state.iconCat === cid), text: meta.label,
+            onClick: () => { state.iconCat = cid; renderIcons(); }
+          })
+        ));
+      }
+      grid.dataset.bg = state.iconBg;
+      const baseNames = state.iconFullMap[pack.id] || BUILTIN_ICON_NAMES;
+      const catFilter = ICON_CAT_MAP[state.iconCat]?.names;
+      const byCat = catFilter ? baseNames.filter((n) => catFilter.some((c) => c.toLowerCase() === n.toLowerCase())) : baseNames;
       const rawQ = state.iconSearch.trim().toLowerCase();
       const aliasQ = ICON_ALIASES[rawQ] || rawQ;
-      const filtered = rawQ ? names.filter((n) => n.toLowerCase().includes(rawQ) || n.toLowerCase().includes(aliasQ)) : names;
+      const filtered = rawQ ? byCat.filter((n) => n.toLowerCase().includes(rawQ) || n.toLowerCase().includes(aliasQ)) : byCat;
       const shown = filtered.slice(0, 180);
       countEl.textContent = `${pack.label} · 显示 ${shown.length} / ${filtered.length} 个图标${state.iconFullMap[pack.id] ? "（完整图库）" : "（内置精选）"}`;
       grid.replaceChildren(...shown.map((name) => {
@@ -2967,20 +3580,39 @@
           type: "button",
           class: "icon-tile",
           title: `点击复制 ${name}.png`,
-          onClick: (e) => copyText(finalUrl, null, `已复制 ${name}.png`)
+          onClick: (e) => {
+            const tile = e.currentTarget;
+            copyText(finalUrl, null, `已复制 ${name}.png`);
+            tile.classList.add("is-just-copied");
+            clearTimeout(tile._cpT);
+            tile._cpT = setTimeout(() => tile.classList.remove("is-just-copied"), 1100);
+          }
         },
-          el("img", {
-            src: finalUrl,
-            alt: name,
-            loading: "lazy",
-            decoding: "async",
-            referrerpolicy: "no-referrer",
-            onError: (e) => { e.currentTarget.closest(".icon-tile")?.remove(); }
-          }),
+          el("span", { class: "icon-tile-preview" },
+            el("img", {
+              src: finalUrl,
+              alt: name,
+              loading: "lazy",
+              decoding: "async",
+              referrerpolicy: "no-referrer",
+              onError: (e) => { e.currentTarget.closest(".icon-tile")?.remove(); }
+            })
+          ),
           el("span", { text: name })
         );
       }));
     };
+
+    if (bgSwitch) {
+      bgSwitch.querySelectorAll("[data-icon-bg]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.iconBg = btn.dataset.iconBg;
+          bgSwitch.querySelectorAll("[data-icon-bg]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          syncSlidingIndicator(bgSwitch, 'button[aria-pressed="true"]');
+          grid.dataset.bg = state.iconBg;
+        });
+      });
+    }
 
     copyJsonBtn.addEventListener("click", (e) => copyText(rewriteMirrorUrl(getPack().jsonUrl), e.currentTarget, "已复制 JSON"));
     loadFullBtn.addEventListener("click", async () => {
@@ -3024,6 +3656,9 @@
     const incEl = document.getElementById("sc-include");
     const excEl = document.getElementById("sc-exclude");
     const outEl = document.getElementById("sc-output");
+    const flagsBox = document.getElementById("sc-flag-pills");
+    const fillSampleBtn = document.getElementById("sc-fill-sample");
+    const sendInstallBtn = document.getElementById("sc-send-install");
     const copyBtn = document.getElementById("sc-copy-btn");
     const qrBtn = document.getElementById("sc-qr-btn");
     if (!urlsEl || !outEl) return;
@@ -3033,9 +3668,19 @@
       backendCustomWrap.hidden = backendPreset.value !== "custom";
       cfgCustomWrap.hidden = cfgPreset.value !== "custom";
       const lines = urlsEl.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const flags = [];
+      flags.push(el("span", { class: "tag-pill tag-pill-self", text: targetEl.options[targetEl.selectedIndex]?.text || targetEl.value }));
+      if (document.getElementById("sc-emoji").checked) flags.push(el("span", { class: "tag-pill", text: "Emoji" }));
+      if (document.getElementById("sc-udp").checked) flags.push(el("span", { class: "tag-pill", text: "UDP" }));
+      if (document.getElementById("sc-tfo").checked) flags.push(el("span", { class: "tag-pill", text: "TFO" }));
+      if (document.getElementById("sc-scv").checked) flags.push(el("span", { class: "tag-pill tag-pill-mitm", text: "跳过证书" }));
+      if (document.getElementById("sc-sort").checked) flags.push(el("span", { class: "tag-pill", text: "排序" }));
+      if (document.getElementById("sc-expand").checked) flags.push(el("span", { class: "tag-pill", text: "展开规则" }));
+      if (flagsBox) flagsBox.replaceChildren(...flags);
+
       if (!lines.length) {
         lastUrl = "";
-        outEl.textContent = "在左侧填入至少一条订阅链接后自动生成…";
+        outEl.textContent = "在左侧填入至少一条订阅链接（或点击「填入示例体验」）后自动生成…";
         return;
       }
       const backend = (backendPreset.value === "custom" ? backendCustom.value : backendPreset.value).trim().replace(/\/+$/, "");
@@ -3059,35 +3704,70 @@
       node?.addEventListener("input", build);
       node?.addEventListener("change", build);
     }
+    fillSampleBtn?.addEventListener("click", () => {
+      urlsEl.value = "https://example.com/sub/demo-airport";
+      build();
+      showToast("已填入示例链接，可实时调整右侧输出");
+    });
+    sendInstallBtn?.addEventListener("click", () => {
+      if (!lastUrl) return showToast("请先输入订阅链接");
+      const ui = document.getElementById("install-url-input");
+      const ni = document.getElementById("install-name-input");
+      if (ui) ui.value = lastUrl;
+      if (ni) ni.value = "订阅转换";
+      switchToolTab("install");
+      if (updateInstallExternal) updateInstallExternal();
+      showToast("已送至「安装与扫码」并生成 6 端协议");
+    });
     copyBtn.addEventListener("click", (e) => lastUrl ? copyText(lastUrl, e.currentTarget, "已复制") : showToast("请先输入订阅链接"));
     qrBtn.addEventListener("click", () => lastUrl ? openQrDialog("订阅转换链接", lastUrl, lastUrl) : showToast("请先输入订阅链接"));
+    build();
   }
 
   // Tool 5: 10-Client Comparison Matrix
   function renderCompareTable() {
     const wrap = document.getElementById("compare-table-wrap");
+    const filterBox = document.getElementById("compare-filter-chips");
     if (!wrap) return;
     const rows = [
-      { id: "surge", name: "Surge 6", platform: "iOS / macOS / tvOS", format: "CONF + .sgmodule", bin: "否（文本规则集）", script: "强（JS + Panel + HTTP-API）", ts: "内置", license: "买断/订阅", fit: "深度玩家与 Mac/iOS 旗舰体验" },
-      { id: "loon", name: "Loon 3.5+", platform: "iOS / iPadOS / tvOS", format: "CONF + .lpx/.plugin", bin: "否（远程规则集）", script: "强（可视化插件开关）", ts: "WireGuard", license: "买断", fit: "iOS 性价比首选，去广告插件丰富" },
-      { id: "egern", name: "Egern 2.22+", platform: "iOS / macOS / tvOS", format: "YAML + 模块/小组件", bin: "否（规则集）", script: "强（含桌面小组件）", ts: "内置", license: "买断/订阅", fit: "喜爱现代 UI 与桌面小组件的 Apple 用户" },
-      { id: "stash", name: "Stash 5.1+", platform: "iOS / macOS / tvOS", format: "YAML + .stoverride", bin: "是（.mrs）", script: "强（JS + 覆写参数）", ts: "支持", license: "买断", fit: "Clash 生态迁移至 Apple 的最佳桥梁" },
-      { id: "qx", name: "Quantumult X", platform: "iOS / iPadOS", format: "CONF + Rewrite", bin: "否", script: "强（经典重写生态）", ts: "无", license: "买断", fit: "老牌重写与去广告脚本生态用户" },
-      { id: "shadowrocket", name: "Shadowrocket", platform: "iOS / iPadOS / tvOS", format: "CONF + .sgmodule", bin: "否", script: "中（模块与重写）", ts: "内置", license: "低价买断", fit: "轻量化全能入门与多协议兼容" },
-      { id: "clash", name: "Clash for Apple", platform: "iOS / iPadOS / Mac / tvOS", format: "YAML + JS + 模块", bin: "是（.mrs）", script: "强（mihomo + 模块）", ts: "支持", license: "开源免费", fit: "clash.md 官方原生开源 Apple 体验" },
-      { id: "flclash", name: "FlClash", platform: "Win / macOS / Linux / Android", format: "YAML + QuickJS 覆写", bin: "是（.mrs）", script: "中（JS 覆写）", ts: "TUN 排除", license: "开源免费", fit: "Windows 11 与 Android 现代跨平台" },
-      { id: "singbox", name: "sing-box", platform: "全平台通用内核", format: "JSON + .srs", bin: "是（.srs）", script: "轻量原生路由", ts: "原生", license: "开源免费", fit: "追求极致性能、新协议与跨端统一" },
-      { id: "openclash", name: "OpenClash", platform: "OpenWrt 软路由", format: "YAML + mihomo", bin: "是（.mrs）", script: "中（模板/覆写）", ts: "路由旁路", license: "开源免费", fit: "家庭局域网透明代理与多设备分流" }
+      { id: "surge", name: "Surge 6", tags: ["apple"], platform: "iOS / macOS / tvOS", format: "CONF + .sgmodule", bin: "文本规则集", hasBin: false, script: "强（JS + Panel + HTTP-API）", ts: "内置", license: "买断/订阅", oss: false, fit: "深度玩家与 Mac/iOS 旗舰体验" },
+      { id: "loon", name: "Loon 3.5+", tags: ["apple"], platform: "iOS / iPadOS / tvOS", format: "CONF + .lpx/.plugin", bin: "远程规则集", hasBin: false, script: "强（可视化插件开关）", ts: "WireGuard", license: "买断", oss: false, fit: "iOS 性价比首选，去广告插件丰富" },
+      { id: "egern", name: "Egern 2.22+", tags: ["apple"], platform: "iOS / macOS / tvOS", format: "YAML + 模块/小组件", bin: "规则集", hasBin: false, script: "强（含桌面小组件）", ts: "内置", license: "买断/订阅", oss: false, fit: "喜爱现代 UI 与桌面小组件的 Apple 用户" },
+      { id: "stash", name: "Stash 5.1+", tags: ["apple", "binary"], platform: "iOS / macOS / tvOS", format: "YAML + .stoverride", bin: ".mrs", hasBin: true, script: "强（JS + 覆写参数）", ts: "支持", license: "买断", oss: false, fit: "Clash 生态迁移至 Apple 的最佳桥梁" },
+      { id: "qx", name: "Quantumult X", tags: ["apple"], platform: "iOS / iPadOS", format: "CONF + Rewrite", bin: "文本规则集", hasBin: false, script: "强（经典重写生态）", ts: "无", license: "买断", oss: false, fit: "老牌重写与去广告脚本生态用户" },
+      { id: "shadowrocket", name: "Shadowrocket", tags: ["apple"], platform: "iOS / iPadOS / tvOS", format: "CONF + .sgmodule", bin: "文本规则集", hasBin: false, script: "中（模块与重写）", ts: "内置", license: "低价买断", oss: false, fit: "轻量化全能入门与多协议兼容" },
+      { id: "clash", name: "Clash for Apple", tags: ["apple", "oss", "binary"], platform: "iOS / iPadOS / Mac / tvOS", format: "YAML + JS + 模块", bin: ".mrs", hasBin: true, script: "强（mihomo + 模块）", ts: "支持", license: "开源免费", oss: true, fit: "clash.md 官方原生开源 Apple 体验" },
+      { id: "flclash", name: "FlClash", tags: ["desktop", "oss", "binary"], platform: "Win / macOS / Linux / Android", format: "YAML + QuickJS 覆写", bin: ".mrs", hasBin: true, script: "中（JS 覆写）", ts: "TUN 排除", license: "开源免费", oss: true, fit: "Windows 11 与 Android 现代跨平台" },
+      { id: "singbox", name: "sing-box", tags: ["desktop", "oss", "binary"], platform: "全平台通用内核", format: "JSON + .srs", bin: ".srs", hasBin: true, script: "轻量原生路由", ts: "原生", license: "开源免费", oss: true, fit: "追求极致性能、新协议与跨端统一" },
+      { id: "openclash", name: "OpenClash", tags: ["desktop", "oss", "binary"], platform: "OpenWrt 软路由", format: "YAML + mihomo", bin: ".mrs", hasBin: true, script: "中（模板/覆写）", ts: "路由旁路", license: "开源免费", oss: true, fit: "家庭局域网透明代理与多设备分流" }
     ];
 
+    const filters = [
+      { id: "all", label: "全部 10 端" },
+      { id: "apple", label: "Apple 生态" },
+      { id: "oss", label: "开源免费" },
+      { id: "binary", label: "支持 .mrs / .srs" },
+      { id: "desktop", label: "桌面与路由" }
+    ];
+
+    if (filterBox) {
+      filterBox.replaceChildren(...filters.map((f) =>
+        el("button", {
+          type: "button", class: "chip", "aria-pressed": String(state.compareFilter === f.id), text: f.label,
+          onClick: () => { state.compareFilter = f.id; renderCompareTable(); }
+        })
+      ));
+    }
+
+    const filtered = state.compareFilter === "all" ? rows : rows.filter((r) => r.tags.includes(state.compareFilter));
     const table = el("table", { class: "compare-table" },
       el("thead", {},
         el("tr", {},
-          ...["客户端", "支持平台", "配置与扩展格式", "二进制规则", "脚本 / MITM", "Tailscale", "授权", "适合人群"].map((h) => el("th", { text: h }))
+          ...["客户端", "支持平台", "配置与扩展格式", "规则集格式", "脚本 / MITM", "Tailscale", "授权", "适合人群", "操作"].map((h) => el("th", { text: h }))
         )
       ),
       el("tbody", {},
-        ...rows.map((r) =>
+        ...filtered.map((r) =>
           el("tr", {},
             el("td", {},
               el("button", {
@@ -3102,11 +3782,15 @@
             ),
             el("td", { text: r.platform }),
             el("td", { text: r.format }),
-            el("td", { text: r.bin }),
+            el("td", {}, el("span", { class: r.hasBin ? "cmp-pill is-bin" : "cmp-pill", text: r.bin })),
             el("td", { text: r.script }),
             el("td", { text: r.ts }),
-            el("td", { text: r.license }),
-            el("td", { text: r.fit })
+            el("td", {}, el("span", { class: r.oss ? "cmp-pill is-open" : "cmp-pill is-paid", text: r.license })),
+            el("td", { text: r.fit }),
+            el("td", {}, el("button", {
+              type: "button", class: "btn btn-sm btn-ghost", text: "逛广场",
+              onClick: () => { switchView("explore"); selectClient(r.id); }
+            }))
           )
         )
       )
@@ -3127,7 +3811,21 @@
     const q = normSearch(query);
     const items = [];
 
-    // 1. Workspaces & 10 clients
+    // 1. Phone Apps (for quick jump to app zones)
+    if (q) {
+      for (const app of PHONE_APPS) {
+        if (normSearch(app.name).includes(q) || normSearch(app.id).includes(q)) {
+          items.push({
+            title: `进入「${app.name}」手机应用专区`,
+            sub: `在 ${CLIENT_MAP[state.client]?.name} 资源广场筛选专属模块、插件与规则`,
+            tag: "应用专区",
+            run: () => { switchView("explore"); state.appFilter = app.id; state.limit = PAGE_SIZE; syncUrlState(); ensureExploreLoaded(); }
+          });
+        }
+      }
+    }
+
+    // 2. Workspaces & 10 clients
     for (const c of CLIENTS) {
       items.push({
         title: `切换到 ${c.name}`,
@@ -3239,6 +3937,21 @@
       b.addEventListener("click", () => switchSelfTab(b.dataset.selftab));
     });
 
+    document.querySelectorAll("#explore-sidebar-mode [data-side-mode]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.sidebarMode = b.dataset.sideMode;
+        syncSlidingIndicator(document.getElementById("explore-sidebar-mode"), 'button[aria-pressed="true"]');
+        renderExploreAll();
+      });
+    });
+
+    document.getElementById("explore-app-drawer-toggle")?.addEventListener("click", () => setAppDrawerOpen(!state.appDrawerOpen));
+    document.getElementById("explore-app-drawer-close")?.addEventListener("click", () => setAppDrawerOpen(false));
+    document.getElementById("explore-app-filter")?.addEventListener("input", (e) => {
+      state.appDrawerQuery = e.target.value;
+      getMergedClientItems(state.client).then((all) => renderExploreAppDrawer(all)).catch(() => {});
+    });
+
     document.querySelectorAll("[data-tooltab]").forEach((b) => {
       b.addEventListener("click", () => switchToolTab(b.dataset.tooltab));
     });
@@ -3309,7 +4022,7 @@
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       document.addEventListener("pointermove", (e) => {
-        const card = e.target && e.target.closest ? e.target.closest(".res-card, .dock-tile, .client-card, .hub-card") : null;
+        const card = e.target && e.target.closest ? e.target.closest(".res-card, .dock-tile, .client-card, .hub-card, .tool-dock-tile, .builder-client-tile") : null;
         if (!card) return;
         const rect = card.getBoundingClientRect();
         card.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
@@ -3403,10 +4116,19 @@
     document.getElementById("hubs-sort")?.addEventListener("change", (e) => { state.hubSort = e.target.value; renderHubs(); });
 
     // Builder events
-    document.getElementById("builder-client-select")?.addEventListener("change", (e) => {
-      state.builderClientId = e.target.value;
-      state.builderShowFull = false;
-      ensureBuilderReady();
+    document.querySelectorAll("#builder-preview-mode [data-bmode]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.builderPreviewMode = b.dataset.bmode;
+        state.builderAutoSwitchedDiff = true;
+        updateBuilderDiff();
+      });
+    });
+    document.getElementById("builder-qr-btn")?.addEventListener("click", () => {
+      const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
+      if (!cfg) return;
+      const url = repoFileUrl(cfg.path);
+      const scheme = cfg.schemePrefix ? cfg.schemePrefix + encodeURIComponent(url) : "";
+      openQrDialog(cfg.name, scheme || url, url);
     });
     document.getElementById("builder-reload-btn")?.addEventListener("click", () => {
       const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
@@ -3424,11 +4146,6 @@
         updateBuilderDiff();
       };
       reader.readAsText(file, "utf-8");
-    });
-    document.getElementById("builder-preview-full")?.addEventListener("click", (e) => {
-      state.builderShowFull = !state.builderShowFull;
-      e.currentTarget.textContent = state.builderShowFull ? "只看差异" : "预览全文";
-      updateBuilderDiff();
     });
     document.getElementById("builder-copy-output")?.addEventListener("click", (e) => {
       const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
