@@ -147,7 +147,7 @@ function scanFile(fullPath, rel, name) {
   if (BINARY_EXTS.has(ext)) return;
 
   // 2. Encoding & trailing LF check for all client configs, modules, plugins, YAML, JS & web hub
-  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|app\.js|data\.js)$|^docs\/catalog\/.*\.json$|^\.github\/scripts\/(build-hub-data\.mjs|check-ecosystem\.mjs|sync-catalog\.mjs|ecosystem-catalog\.json)$/.test(rel);
+  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|qr\.js|app\.js|data\.js)$|^docs\/catalog\/.*\.json$|^\.github\/scripts\/(build-hub-data\.mjs|check-ecosystem\.mjs|sync-catalog\.mjs|ecosystem-catalog\.json)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -627,6 +627,21 @@ function scanFile(fullPath, rel, name) {
             const iconBuf = fs.readFileSync(iconFull);
             if (iconBuf.length < 500 || iconBuf[0] !== 0x89 || iconBuf[1] !== 0x50 || iconBuf[2] !== 0x4e || iconBuf[3] !== 0x47) {
               addViolation(iconRel, 0, `Invalid or corrupt PNG client icon for ${cid}`);
+            }
+          }
+          const brandAssets = [
+            "crest.jpg",
+            "crest-64.png",
+            "hero-desktop.jpg",
+            "hero-mobile.jpg",
+            "banner-sym.jpg",
+            "banner-compass.jpg"
+          ];
+          for (const bf of brandAssets) {
+            const bRel = `docs/assets/brand/${bf}`;
+            const bFull = path.join(rootDir, bRel);
+            if (!fs.existsSync(bFull) || fs.statSync(bFull).size < 500) {
+              addViolation(bRel, 0, `Missing or too-small brand asset: ${bf}`);
             }
           }
           const corePath = path.join(rootDir, "docs", "catalog", "rulesets-core.json");

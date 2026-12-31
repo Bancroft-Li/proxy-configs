@@ -76,24 +76,31 @@
   const STORAGE_FAV = "proxy-hub-favs-v1";
   const STORAGE_SRC = "proxy-hub-source-v1";
   const STORAGE_THEME = "color-scheme";
+  const STORAGE_CUSTOM = "bancroft-custom-items-v1";
+  const STORAGE_POLICY = "bancroft-policy-name-v1";
 
   const isLocalServe = location.protocol === "http:" || location.protocol === "https:";
   const isLocalhost = /^(127\.0\.0\.1|localhost|\[\:\:1\])$/i.test(location.hostname);
+  const isTouchMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
 
   const state = {
     view: "explore",
     selfTab: "configs",
     selfTrack: "all",
+    toolTab: "install",
     source: loadStorage(STORAGE_SRC) === "raw" ? "raw" : "cdn",
     client: readInitialClient(),
     category: "all",
     kind: "all",
     search: "",
+    authorFilter: "",
     sort: "featured",
     recentOnly: false,
     favOnly: false,
     limit: PAGE_SIZE,
     favs: new Set(loadFavs()),
+    customItems: loadCustomItems(),
+    customPolicy: loadStorage(STORAGE_POLICY) || "Proxy",
     surgeCat: "全部",
     surgeSearch: "",
     surgeZeroJs: false,
@@ -115,6 +122,15 @@
     drawerHits: [],
     drawerHitIdx: 0,
     drawerExpanded: false,
+    qrActiveLink: "",
+    qrActiveTitle: "",
+    qrOptions: [],
+    iconPack: "qure-color",
+    iconSearch: "",
+    iconFullMap: {},
+    rtMode: "self",
+    rtConfigId: "surge",
+    rtRulesText: "",
     cmdActiveIdx: 0,
     cmdActions: []
   };
@@ -138,6 +154,20 @@
   }
   function saveFavs() {
     saveStorage(STORAGE_FAV, JSON.stringify([...state.favs]));
+  }
+  function loadCustomItems() {
+    try {
+      const raw = localStorage.getItem(STORAGE_CUSTOM);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((x) => x && x.n && x.u && x.client) : [];
+    } catch { return []; }
+  }
+  function saveCustomItems() {
+    saveStorage(STORAGE_CUSTOM, JSON.stringify(state.customItems));
+  }
+  function saveCustomPolicy(val) {
+    state.customPolicy = (val || "Proxy").trim() || "Proxy";
+    saveStorage(STORAGE_POLICY, state.customPolicy);
   }
   function isWithinDays(isoDate, days, refIso) {
     if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
@@ -439,12 +469,34 @@
   }
 
   // ==================== THEME & MIRROR ====================
-  function applyTheme(mode) {
-    const next = mode === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
+  const THEME_LABELS = {
+    dark: "夜航黑金",
+    light: "象牙烫金",
+    system: "跟随系统"
+  };
+
+  function resolveEffectiveTheme(pref) {
+    if (pref === "light" || pref === "dark") return pref;
+    const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return isDark ? "dark" : "light";
+  }
+
+  function applyTheme(pref, silent) {
+    const valid = pref === "light" || pref === "dark" || pref === "system" ? pref : "dark";
     const meta = document.querySelector('meta[name="color-scheme"]');
-    if (meta) meta.content = next;
-    saveStorage(STORAGE_THEME, next);
+    if (meta) meta.content = valid === "system" ? "light dark" : valid;
+    document.documentElement.dataset.themePref = valid;
+    document.documentElement.dataset.theme = resolveEffectiveTheme(valid);
+    saveStorage(STORAGE_THEME, valid);
+    const btn = document.getElementById("theme-toggle");
+    if (btn) btn.title = `外观：${THEME_LABELS[valid]}（点击切换）`;
+    if (!silent) showToast(`外观已切换：${THEME_LABELS[valid]}`);
+  }
+
+  function cycleTheme() {
+    const cur = document.documentElement.dataset.themePref || "dark";
+    const next = cur === "dark" ? "light" : cur === "light" ? "system" : "dark";
+    applyTheme(next, false);
   }
 
   function setSource(src) {
@@ -465,7 +517,7 @@
 
   // ==================== VIEW ROUTING ====================
   function switchView(view) {
-    const valid = ["explore", "self", "builder", "hubs"];
+    const valid = ["explore", "self", "builder", "tools", "hubs"];
     state.view = valid.includes(view) ? view : "explore";
     for (const v of valid) {
       const panel = document.getElementById(`view-${v}`);
@@ -489,6 +541,7 @@
       renderTracks();
     }
     if (state.view === "builder") ensureBuilderReady();
+    if (state.view === "tools") ensureToolsReady();
     if (state.view === "hubs") renderHubs();
   }
 
@@ -585,7 +638,21 @@
       ...it,
       _id: `${clientId}:${idx}:${it.u}`
     }));
-    return [...selfItems, ...normalizedShard, ...rulesetItems];
+    const customItems = (state.customItems || [])
+      .filter((x) => x.client === clientId)
+      .map((x) => ({
+        _id: `custom:${x.id}`,
+        n: x.n,
+        d: x.d || "本机自建快捷条目（仅存于当前浏览器 localStorage）。",
+        u: x.u,
+        a: "本机自建",
+        s: "自建条目",
+        c: "self",
+        k: x.k || "module",
+        custom: 1,
+        dt: x.dt || ""
+      }));
+    return [...customItems, ...selfItems, ...normalizedShard, ...rulesetItems];
   }
 
   // ==================== EXPLORE VIEW (资源广场) ====================
@@ -621,6 +688,7 @@
     state.client = clientId;
     state.category = "all";
     state.kind = "all";
+    state.authorFilter = "";
     state.limit = PAGE_SIZE;
     renderClientDock();
     syncUrlState();
@@ -789,10 +857,18 @@
     const all = await getMergedClientItems(state.client);
     const q = normSearch(state.search);
 
+    const authorBar = document.getElementById("explore-author-bar");
+    const authorText = document.getElementById("explore-author-text");
+    if (authorBar && authorText) {
+      authorBar.hidden = !state.authorFilter;
+      if (state.authorFilter) authorText.textContent = `当前仅筛选作者 / 来源：@${state.authorFilter}`;
+    }
+
     let list = all.filter((it) => {
-      if (state.kind === "self" && !it.self) return false;
+      if (state.authorFilter && (it.a || it.s || "") !== state.authorFilter) return false;
+      if (state.kind === "self" && !it.self && !it.custom) return false;
       if (state.kind !== "all" && state.kind !== "self" && it.k !== state.kind) return false;
-      if (state.category === "self" && !it.self) return false;
+      if (state.category === "self" && !it.self && !it.custom) return false;
       if (state.category !== "all" && state.category !== "self" && it.c !== state.category) return false;
       if (state.favOnly && !state.favs.has(it._id)) return false;
       if (state.recentOnly && !isWithinDays(it.dt, 30, DATA.catalogManifest?.syncedAt)) return false;
@@ -806,12 +882,12 @@
     if (state.sort === "name") {
       list = [...list].sort((a, b) => (a.n || "").localeCompare(b.n || "", "zh-Hans-CN"));
     } else if (state.sort === "updated") {
-      list = [...list].sort((a, b) => (b.dt || "").localeCompare(a.dt || "") || ((b.self ? 1 : 0) - (a.self ? 1 : 0)));
+      list = [...list].sort((a, b) => (b.dt || "").localeCompare(a.dt || "") || ((b.custom ? 2 : b.self ? 1 : 0) - (a.custom ? 2 : a.self ? 1 : 0)));
     } else {
-      // Featured: self-hosted first, then official curated modules, then rulesets last when browsing "all"
+      // Featured: custom first, self-hosted next, then official curated modules, rulesets last when browsing "all"
       list = [...list].sort((a, b) => {
-        const sa = (a.self ? 3 : 0) + (a.k === "ruleset" ? -1 : 1) + (a.s?.includes("官方") ? 1 : 0);
-        const sb = (b.self ? 3 : 0) + (b.k === "ruleset" ? -1 : 1) + (b.s?.includes("官方") ? 1 : 0);
+        const sa = (a.custom ? 6 : 0) + (a.self ? 3 : 0) + (a.k === "ruleset" ? -1 : 1) + (a.s?.includes("官方") ? 1 : 0);
+        const sb = (b.custom ? 6 : 0) + (b.self ? 3 : 0) + (b.k === "ruleset" ? -1 : 1) + (b.s?.includes("官方") ? 1 : 0);
         return sb - sa || (b.dt || "").localeCompare(a.dt || "");
       });
     }
@@ -837,6 +913,7 @@
                 state.category = "all";
                 state.kind = "all";
                 state.search = "";
+                state.authorFilter = "";
                 state.favOnly = false;
                 const si = document.getElementById("explore-search");
                 if (si) si.value = "";
@@ -888,7 +965,8 @@
     }, heartSvg());
 
     const badges = [];
-    if (item.self) badges.push(el("span", { class: "tag-pill tag-pill-self", text: "本站自用" }));
+    if (item.custom) badges.push(el("span", { class: "tag-pill tag-pill-custom", text: "本机自建" }));
+    else if (item.self) badges.push(el("span", { class: "tag-pill tag-pill-self", text: "本站自用" }));
     else badges.push(el("span", { class: "tag-pill", text: item.k === "ruleset" ? "规则集" : (CAT_LABELS[item.c] || KIND_LABELS[item.k] || "资源") }));
     if (item.m) badges.push(el("span", { class: "tag-pill tag-pill-mitm", text: "MITM" }));
 
@@ -897,6 +975,13 @@
       actions.push(el("button", {
         type: "button", class: "btn btn-sm btn-ghost", text: "源码",
         onClick: () => openDrawerForItem(item)
+      }));
+    }
+    if (schemeUrl) {
+      actions.push(el("button", {
+        type: "button", class: "btn btn-sm btn-ghost", text: "扫码",
+        title: "生成手机扫码直装二维码（离线）",
+        onClick: () => openQrDialog(item.n, schemeUrl, activeUrl)
       }));
     }
     actions.push(el("button", {
@@ -913,7 +998,13 @@
       actions.push(el("a", {
         class: "btn btn-sm btn-primary",
         href: schemeUrl,
-        text: "导入"
+        text: "导入",
+        onClick: () => {
+          if (!isTouchMobile) {
+            navigator.clipboard?.writeText(activeUrl).catch(() => {});
+            showToast("已尝试唤起并复制直链，电脑端可点「扫码」手机直装");
+          }
+        }
       }));
     } else if (item.u) {
       actions.push(el("a", {
@@ -938,15 +1029,26 @@
       ? makeClientEmblem(clientId, "card")
       : makeIconNode(item.i, item.n);
 
+    const authorNode = item.custom
+      ? el("span", { class: "res-author-btn", text: authorMeta })
+      : el("button", {
+          type: "button",
+          class: "res-author-btn",
+          title: `点击仅看 @${authorMeta} 的资源`,
+          text: authorMeta,
+          onClick: () => {
+            state.authorFilter = authorMeta;
+            state.limit = PAGE_SIZE;
+            renderExploreGrid();
+          }
+        });
+
     return el("article", { class: deferRender ? "res-card res-card-deferred" : "res-card" },
       el("div", { class: "res-card-head" },
         iconNode,
         el("div", { class: "res-title-box" },
           el("h3", { class: "res-title", title: item.n, text: item.n }),
-          el("div", { class: "res-meta-row" },
-            el("span", { class: "res-author", title: [item.a, item.s].filter(Boolean).join(" · "), text: authorMeta }),
-            dateNode
-          )
+          el("div", { class: "res-meta-row" }, authorNode, dateNode)
         ),
         favBtn
       ),
@@ -958,7 +1060,52 @@
     );
   }
 
-  // ==================== SNIPPET MODAL ====================
+  // ==================== 3-TAB SNIPPET & CUSTOM POLICY MODAL ====================
+  const CLIENT_USAGE_GUIDES = {
+    surge: "打开 Surge → 配置 → 编辑文本，将片段粘贴到 [Rule] 段上方（高于 FINAL 兜底）。建议将常用域名置顶以缩短匹配耗时。",
+    loon: "打开 Loon → 配置 → 远程规则 → 添加，或粘贴到 [Remote Rule] 段；规则集默认按 86400 秒定期更新。",
+    egern: "打开 Egern → 工具/规则 → 新建规则集，或粘贴至 YAML 配置的 rules: 段上方；支持直接点击「导入」唤起。",
+    stash: "打开 Stash → 配置 → rule-providers 添加规则集定义，并在 rules: 列表引用对应名称；Clash/Mihomo 内核亦通用。",
+    qx: "打开 Quantumult X → 配置文件 → [filter_remote] 添加远程分流引用，确认 force-policy 与本地策略组名称一致。",
+    shadowrocket: "打开 Shadowrocket → 配置 → 编辑纯文本，粘贴到 [Rule] 段上方；若引用外部集合请确保顶部「全局路由」为「配置」。",
+    clash: "在 Mihomo / Clash Verge Rev / Clash Party / Clash for Apple 配置中，先写入 rule-providers，再在 rules 列表中添加 - RULE-SET,名称,策略组。",
+    flclash: "在 FlClash「覆写 / Script」或 YAML 配置的 rule-providers 段加入定义，并在 rules: 中引用对应策略组名称。",
+    singbox: "sing-box 1.12+ 需在 route.rule_set 数组中添加 remote 对象，并在 route.rules 中用 rule_set 字段引用其 tag。",
+    openclash: "在 OpenClash 覆写配置或自定义模板中添加 rule-providers，并在 rules: 列表中引用，保存并应用配置。"
+  };
+
+  function buildSnippetBlocks(item, clientId, activeUrl, policy) {
+    const slug = (item.n || "rule").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "rule";
+    const p = (policy || "Proxy").trim() || "Proxy";
+    if (item.k !== "ruleset") return [{ label: "直链地址", code: activeUrl }];
+    if (clientId === "surge") return [{ label: "Surge [Rule]", code: `RULE-SET,${activeUrl},${p}` }];
+    if (clientId === "loon") return [{ label: "Loon [Remote Rule]", code: `${activeUrl}, policy=${p}, tag=${item.n}, enabled=true` }];
+    if (clientId === "qx") return [{ label: "Quantumult X [filter_remote]", code: `${activeUrl}, tag=${item.n}, force-policy=${p}, update-interval=86400, enabled=true` }];
+    if (clientId === "shadowrocket") return [{ label: "Shadowrocket [Rule]", code: `RULE-SET,${activeUrl},${p}` }];
+    if (clientId === "egern") return [{ label: "Egern rules (YAML)", code: `- rule_set:\n    match: ${activeUrl}\n    policy: ${p}` }];
+    if (clientId === "singbox") {
+      const isBinary = /\.srs$/i.test(activeUrl);
+      return [
+        {
+          label: `sing-box rule_set (${isBinary ? "binary .srs" : "source .json"})`,
+          code: JSON.stringify({ tag: slug.toLowerCase(), type: "remote", format: isBinary ? "binary" : "source", url: activeUrl }, null, 2)
+        },
+        {
+          label: "route.rules 引用",
+          code: JSON.stringify({ rule_set: slug.toLowerCase(), outbound: p }, null, 2)
+        }
+      ];
+    }
+    const isMrs = /\.mrs$/i.test(activeUrl);
+    return [
+      {
+        label: `Mihomo / Stash rule-providers (${isMrs ? "MRS" : "Classical"})`,
+        code: `${slug}:\n  type: http\n  behavior: ${isMrs ? "domain" : "classical"}\n  format: ${isMrs ? "mrs" : "yaml"}\n  interval: 86400\n  url: "${activeUrl}"\n  path: ./ruleset/${slug}.${isMrs ? "mrs" : "yaml"}`
+      },
+      { label: "配套 rules 引用", code: `- RULE-SET,${slug},${p}` }
+    ];
+  }
+
   function openSnippetDialog(item, clientId, activeUrl) {
     const dlg = document.getElementById("snippet-dialog");
     const title = document.getElementById("snippet-dialog-title");
@@ -967,40 +1114,8 @@
     if (!dlg || !body || !foot) return;
 
     title.textContent = item.n;
-    const slug = (item.n || "rule").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "rule";
-    const blocks = [];
-
-    if (item.k === "ruleset") {
-      if (clientId === "surge") {
-        blocks.push({ label: "Surge [Rule]", code: `RULE-SET,${activeUrl},Proxy` });
-      } else if (clientId === "loon") {
-        blocks.push({ label: "Loon [Remote Rule]", code: `${activeUrl}, policy=Proxy, tag=${item.n}, enabled=true` });
-      } else if (clientId === "qx") {
-        blocks.push({ label: "Quantumult X [filter_remote]", code: `${activeUrl}, tag=${item.n}, force-policy=Proxy, update-interval=86400, enabled=true` });
-      } else if (clientId === "shadowrocket") {
-        blocks.push({ label: "Shadowrocket [Rule]", code: `RULE-SET,${activeUrl},PROXY` });
-      } else if (clientId === "egern") {
-        blocks.push({ label: "Egern rules (YAML)", code: `- rule_set:\n    match: ${activeUrl}\n    policy: Proxy` });
-      } else if (clientId === "singbox") {
-        const isBinary = /\.srs$/i.test(activeUrl);
-        blocks.push({
-          label: `sing-box rule_set (${isBinary ? "binary .srs" : "source .json"})`,
-          code: JSON.stringify({ tag: slug.toLowerCase(), type: "remote", format: isBinary ? "binary" : "source", url: activeUrl }, null, 2)
-        });
-      } else {
-        const isMrs = /\.mrs$/i.test(activeUrl);
-        blocks.push({
-          label: `Mihomo / Stash rule-providers (${isMrs ? "MRS" : "Classical"})`,
-          code: `${slug}:\n  type: http\n  behavior: ${isMrs ? "domain" : "classical"}\n  format: ${isMrs ? "mrs" : "yaml"}\n  interval: 86400\n  url: "${activeUrl}"\n  path: ./ruleset/${slug}.${isMrs ? "mrs" : "yaml"}`
-        });
-        blocks.push({
-          label: "配套 rules 引用",
-          code: `- RULE-SET,${slug},Proxy`
-        });
-      }
-    } else {
-      blocks.push({ label: "直链地址", code: activeUrl });
-    }
+    let activeTab = "config";
+    let rawLoadedText = null;
 
     const metaLine = [
       item.a ? `作者 ${item.a}` : "",
@@ -1008,22 +1123,121 @@
       item.dt ? `${item.dts === "r" ? "仓库更新于" : "更新于"} ${item.dt}` : ""
     ].filter(Boolean).join(" · ");
 
-    body.replaceChildren(
-      metaLine ? el("div", { style: { fontSize: "12px", color: "var(--ink-3)" }, text: metaLine }) : null,
-      el("p", { style: { margin: "0" }, text: item.d || "" }),
-      ...blocks.map((b) =>
-        el("div", { class: "snippet-block" },
-          el("div", { class: "snippet-block-head" },
-            el("span", { text: b.label }),
-            el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制片段", onClick: (e) => copyText(b.code, e.currentTarget, "已复制") })
-          ),
-          el("pre", { text: b.code })
+    const renderBody = () => {
+      const tabBar = el("div", { class: "subtab-bar", role: "tablist" },
+        ...[
+          { id: "config", label: "引用配置" },
+          { id: "raw", label: "原始规则" },
+          { id: "guide", label: "使用说明" }
+        ].map((t) =>
+          el("button", {
+            type: "button",
+            role: "tab",
+            class: "subtab-btn",
+            "aria-selected": String(activeTab === t.id),
+            text: t.label,
+            onClick: () => { activeTab = t.id; renderBody(); }
+          })
         )
-      )
-    );
+      );
+
+      let content;
+      if (activeTab === "config") {
+        const blocksWrap = el("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } });
+        const fillBlocks = () => {
+          const blocks = buildSnippetBlocks(item, clientId, activeUrl, state.customPolicy);
+          blocksWrap.replaceChildren(...blocks.map((b) =>
+            el("div", { class: "snippet-block" },
+              el("div", { class: "snippet-block-head" },
+                el("span", { text: b.label }),
+                el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制片段", onClick: (e) => copyText(b.code, e.currentTarget, "已复制") })
+              ),
+              el("pre", { text: b.code })
+            )
+          ));
+        };
+        fillBlocks();
+
+        const policyBar = item.k === "ruleset"
+          ? el("div", { class: "policy-bar" },
+              el("div", { class: "policy-bar-head" },
+                el("span", { text: "策略组名称（实时同步至下方所有片段）" })
+              ),
+              el("div", { class: "chip-row" },
+                ...["Proxy", "DIRECT", "REJECT", "🤖 AI", "🎬 流媒体", "🚀 节点选择"].map((preset) =>
+                  el("button", {
+                    type: "button",
+                    class: "chip",
+                    "aria-pressed": String(state.customPolicy === preset),
+                    text: preset,
+                    onClick: () => { saveCustomPolicy(preset); renderBody(); }
+                  })
+                )
+              ),
+              el("input", {
+                type: "text",
+                class: "text-input",
+                value: state.customPolicy,
+                placeholder: "输入已有策略组名称…",
+                "aria-label": "自定义策略组名称",
+                onInput: (e) => { saveCustomPolicy(e.target.value); fillBlocks(); }
+              })
+            )
+          : null;
+
+        content = el("div", { style: { display: "flex", flexDirection: "column", gap: "12px" } },
+          policyBar,
+          blocksWrap
+        );
+      } else if (activeTab === "raw") {
+        const preBox = el("div", { class: "snippet-block" },
+          el("div", { class: "snippet-block-head" },
+            el("span", { text: rawLoadedText === null ? "正在拉取原始规则…" : `原始规则预览（共 ${rawLoadedText.split("\n").length} 行）` }),
+            rawLoadedText ? el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制全部", onClick: (e) => copyText(rawLoadedText, e.currentTarget, "已复制") }) : null
+          ),
+          el("pre", { style: { maxHeight: "340px" }, text: rawLoadedText === null ? "加载中，请稍候…" : rawLoadedText.slice(0, 12000) })
+        );
+        if (rawLoadedText === null) {
+          if (/\.(mrs|srs)$/i.test(activeUrl)) {
+            rawLoadedText = "当前为编译后的二进制规则集（.mrs / .srs），无法以纯文本直接预览；请使用「引用配置」导入或点击「打开原始链接」下载。";
+            renderBody();
+          } else {
+            fetch(activeUrl).then((r) => {
+              if (!r.ok) throw new Error(`HTTP ${r.status}`);
+              return r.text();
+            }).then((txt) => {
+              rawLoadedText = txt;
+              if (activeTab === "raw") renderBody();
+            }).catch((err) => {
+              rawLoadedText = `跨域或网络原因无法预览原始文本（${err.message}），可点击右下角「打开原始链接」查看。`;
+              if (activeTab === "raw") renderBody();
+            });
+          }
+        }
+        content = preBox;
+      } else {
+        content = el("div", { class: "snippet-block" },
+          el("div", { class: "snippet-block-head" }, el("span", { text: `${CLIENT_MAP[clientId]?.name || clientId} 导入与使用指引` })),
+          el("div", { style: { padding: "14px", fontSize: "13px", lineHeight: "1.6", color: "var(--ink-2)" } },
+            el("p", { style: { margin: "0 0 8px" }, text: CLIENT_USAGE_GUIDES[clientId] || "复制对应片段粘贴到客户端配置中即可生效。" }),
+            el("p", { style: { margin: "0" }, text: "若需在不同客户端间一键互转，可前往顶部「实用工具 → 安装与扫码 / 订阅转换」。" })
+          )
+        );
+      }
+
+      body.replaceChildren(
+        metaLine ? el("div", { style: { fontSize: "12px", color: "var(--ink-3)" }, text: metaLine }) : null,
+        item.d ? el("p", { style: { margin: "0" }, text: item.d }) : null,
+        tabBar,
+        content
+      );
+    };
+
+    renderBody();
 
     const scheme = buildInstallScheme(clientId, item, activeUrl);
     foot.replaceChildren(
+      el("button", { type: "button", class: "btn", text: "手机扫码", onClick: () => openQrDialog(item.n, scheme || activeUrl, activeUrl) }),
       scheme ? el("a", { class: "btn btn-primary", href: scheme, text: `导入 ${CLIENT_MAP[clientId]?.name || ""}` }) : null,
       item.repo ? el("a", { class: "btn", href: `https://github.com/${item.repo}`, target: "_blank", rel: "noopener", text: "上游仓库" }) : null,
       el("a", { class: "btn", href: activeUrl, target: "_blank", rel: "noopener", text: "打开原始链接" })
@@ -1079,6 +1293,7 @@
           el("div", { class: "actions" },
             el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "源码", onClick: () => openDrawerForRepoFile(c.path, c.name, c.id) }),
             el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "说明", onClick: () => openInfoDialog(c) }),
+            el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "扫码", onClick: () => openQrDialog(c.name, scheme || url, url) }),
             el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制", onClick: (e) => copyText(url, e.currentTarget, "已复制") })
           ),
           el("div", { class: "actions" },
@@ -1136,6 +1351,7 @@
           el("div", { class: "module-meta", text: `${m.fileName} · ${m.sizeKB} KB · ${m.lines} 行 · 更新 ${m.updatedAt}` }),
           el("div", { class: "actions" },
             el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "源码", onClick: () => openDrawerForRepoFile(m.path, m.name) }),
+            el("button", { type: "button", class: "btn btn-sm btn-ghost", text: "扫码", onClick: () => openQrDialog(m.name, `surge:///install-module?url=${encodeURIComponent(url)}`, url) }),
             el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制", onClick: (e) => copyText(url, e.currentTarget, "已复制") }),
             el("a", { class: "btn btn-sm btn-primary", href: `surge:///install-module?url=${encodeURIComponent(url)}`, text: "导入 Surge" }),
             m.egernName ? el("a", { class: "btn btn-sm", href: `egern:/modules/new?name=${encodeURIComponent(m.egernName)}&url=${encodeURIComponent(url)}`, text: "导入 Egern" }) : null
@@ -1649,6 +1865,8 @@
     if (builderId) cBtn.onclick = () => { dlg.close(); state.builderClientId = builderId; switchView("builder"); };
     state.drawerFilename = relPath.split("/").pop() || "config.txt";
     state.drawerExpanded = false;
+    const sumBox = document.getElementById("drawer-summary");
+    if (sumBox) { sumBox.hidden = true; sumBox.replaceChildren(); }
     document.getElementById("drawer-body").replaceChildren(el("div", { class: "diff-sep", text: "正在加载源码…" }));
     dlg.showModal();
     try {
@@ -1673,6 +1891,8 @@
     document.getElementById("drawer-customize-btn").hidden = true;
     state.drawerFilename = (item.u.split("/").pop() || "module.txt").split("?")[0];
     state.drawerExpanded = false;
+    const sumBox = document.getElementById("drawer-summary");
+    if (sumBox) { sumBox.hidden = true; sumBox.replaceChildren(); }
     document.getElementById("drawer-body").replaceChildren(el("div", { class: "diff-sep", text: "正在拉取上游源码…" }));
     dlg.showModal();
     try {
@@ -1687,6 +1907,101 @@
     }
   }
 
+  function analyzeConfigStructure(txt) {
+    const lines = txt.split(/\r?\n/);
+    let section = "";
+    let rules = 0, urlRewrites = 0, bodyRewrites = 0, mapLocals = 0, scripts = 0, panels = 0, ruleSets = 0;
+    const mitmHosts = new Set();
+
+    for (const raw of lines) {
+      const t = raw.trim();
+      if (!t || t.startsWith("#") || t.startsWith(";") || t.startsWith("//")) continue;
+      const sm = t.match(/^\[([^\]]+)\]\s*$/);
+      if (sm) {
+        section = sm[1].trim().toLowerCase();
+        continue;
+      }
+      if (section === "rule" || section === "filter_local" || section === "filter_remote") {
+        rules++;
+        if (/^RULE-SET\b/i.test(t) || section === "filter_remote") ruleSets++;
+      } else if (section === "url rewrite" || section === "rewrite_local") {
+        urlRewrites++;
+      } else if (section === "body rewrite") {
+        bodyRewrites++;
+      } else if (section === "map local") {
+        mapLocals++;
+      } else if (section === "script") {
+        scripts++;
+      } else if (section === "panel") {
+        panels++;
+      } else if (section === "mitm") {
+        const hm = t.match(/^hostname\s*=\s*(.+)$/i);
+        if (hm) {
+          for (const part of hm[1].split(",")) {
+            const h = part.replace(/^%(?:APPEND|INSERT)%\s*/i, "").trim();
+            if (h) mitmHosts.add(h);
+          }
+        }
+      }
+      // YAML style MITM / rule_set hints
+      if (/^\s*-\s*RULE-SET,/i.test(raw)) { rules++; ruleSets++; }
+      else if (/^\s*-\s*(?:DOMAIN|IP-CIDR|GEOIP|GEOSITE|MATCH|PROCESS-NAME),/i.test(raw)) rules++;
+      if (/^\s*mitm\s*:/i.test(raw)) section = "yaml-mitm";
+      if (section === "yaml-mitm" && /^\s*-\s*["']?([*a-zA-Z0-9.-]+)["']?\s*$/.test(raw)) {
+        const m = raw.match(/^\s*-\s*["']?([*a-zA-Z0-9.-]+)["']?\s*$/);
+        if (m && m[1].includes(".")) mitmHosts.add(m[1]);
+      }
+    }
+
+    return {
+      lines: lines.length,
+      rules,
+      urlRewrites,
+      bodyRewrites,
+      mapLocals,
+      scripts,
+      panels,
+      ruleSets,
+      zeroJs: scripts === 0 && lines.length > 0 && (rules + urlRewrites + bodyRewrites + mapLocals > 0),
+      mitmHosts: [...mitmHosts]
+    };
+  }
+
+  function renderDrawerSummary(txt) {
+    const box = document.getElementById("drawer-summary");
+    if (!box) return;
+    const stats = analyzeConfigStructure(txt);
+    const pills = [el("span", { class: "tag-pill", text: `${stats.lines} 行` })];
+    if (stats.rules) pills.push(el("span", { class: "tag-pill", text: `Rule ${stats.rules}` }));
+    if (stats.ruleSets) pills.push(el("span", { class: "tag-pill", text: `RuleSet ${stats.ruleSets}` }));
+    if (stats.urlRewrites) pills.push(el("span", { class: "tag-pill", text: `URL Rewrite ${stats.urlRewrites}` }));
+    if (stats.bodyRewrites) pills.push(el("span", { class: "tag-pill", text: `Body Rewrite ${stats.bodyRewrites}` }));
+    if (stats.mapLocals) pills.push(el("span", { class: "tag-pill", text: `Map Local ${stats.mapLocals}` }));
+    if (stats.scripts) pills.push(el("span", { class: "tag-pill tag-pill-self", text: `Script ${stats.scripts}` }));
+    if (stats.panels) pills.push(el("span", { class: "tag-pill", text: `Panel ${stats.panels}` }));
+    if (stats.zeroJs) pills.push(el("span", { class: "tag-pill tag-pill-green", text: "零 JS 原生" }));
+
+    const nodes = [el("div", { class: "drawer-stat-pills" }, ...pills)];
+    if (stats.mitmHosts.length) {
+      nodes.push(
+        el("details", { class: "mitm-details" },
+          el("summary", { text: `检测到 ${stats.mitmHosts.length} 个 MITM 域名（点击展开 / 复制）` }),
+          el("div", { style: { marginTop: "6px" } },
+            el("button", {
+              type: "button", class: "btn btn-sm btn-copy", text: "复制全部 MITM 域名",
+              onClick: (e) => copyText(stats.mitmHosts.join(", "), e.currentTarget, "已复制")
+            })
+          ),
+          el("div", { class: "mitm-host-list" },
+            ...stats.mitmHosts.map((h) => el("span", { class: "mitm-host-chip", text: h }))
+          )
+        )
+      );
+    }
+    box.replaceChildren(...nodes);
+    box.hidden = false;
+  }
+
   function setDrawerContent(txt) {
     state.drawerText = txt;
     state.drawerLines = txt.split("\n");
@@ -1694,6 +2009,7 @@
     state.drawerHitIdx = 0;
     document.getElementById("drawer-search").value = "";
     document.getElementById("drawer-match-count").textContent = "";
+    renderDrawerSummary(txt);
     renderDrawerLines();
   }
 
@@ -1744,7 +2060,743 @@
     if (hits.length) document.getElementById(`dl-${hits[0]}`)?.scrollIntoView({ block: "center" });
   }
 
-  // ==================== COMMAND PALETTE (⌘K) ====================
+  // ==================== OFFLINE QR MODAL ====================
+  function renderQrSvgInto(container, text) {
+    if (!container) return;
+    if (!text) {
+      container.replaceChildren(el("div", { style: { fontSize: "12px", color: "#475569", padding: "12px" }, text: "请输入链接以生成二维码" }));
+      return;
+    }
+    const svg = window.BancroftQR ? window.BancroftQR.makeSvg(text, { quietZone: 4, fg: "#071320", bg: "#ffffff" }) : "";
+    if (!svg) {
+      container.replaceChildren(el("div", { style: { fontSize: "12px", color: "#b91c1c", padding: "12px" }, text: "链接过长（超过 QR V14 458 字节上限），请改用短链或复制。" }));
+      return;
+    }
+    container.innerHTML = svg;
+  }
+
+  function openQrDialog(titleText, schemeUrl, rawUrl) {
+    const dlg = document.getElementById("qr-dialog");
+    const titleEl = document.getElementById("qr-dialog-title");
+    const modeSwitch = document.getElementById("qr-mode-switch");
+    const canvasBox = document.getElementById("qr-dialog-canvas");
+    const urlEl = document.getElementById("qr-dialog-url");
+    const hintEl = document.getElementById("qr-dialog-hint");
+    const copyBtn = document.getElementById("qr-dialog-copy");
+    const openBtn = document.getElementById("qr-dialog-open");
+    if (!dlg || !canvasBox) return;
+
+    titleEl.textContent = `${titleText} · 手机扫码`;
+    const hasDistinctScheme = schemeUrl && rawUrl && schemeUrl !== rawUrl;
+    const opts = hasDistinctScheme
+      ? [{ id: "scheme", label: "一键导入协议", url: schemeUrl }, { id: "raw", label: "原始直链", url: rawUrl }]
+      : [{ id: "main", label: "二维码内容", url: schemeUrl || rawUrl }];
+
+    let curId = opts[0].id;
+    const paint = () => {
+      const active = opts.find((o) => o.id === curId) || opts[0];
+      modeSwitch.hidden = opts.length < 2;
+      modeSwitch.replaceChildren(...opts.map((o) =>
+        el("button", {
+          type: "button",
+          "aria-pressed": String(o.id === curId),
+          text: o.label,
+          onClick: () => { curId = o.id; paint(); }
+        })
+      ));
+      renderQrSvgInto(canvasBox, active.url);
+      urlEl.textContent = active.url;
+      hintEl.textContent = active.id === "scheme"
+        ? "iPhone 相机扫码可直接唤起客户端导入（纯本地离线生成，零外部 API）。"
+        : "扫码后在浏览器中打开或复制至任意客户端（纯本地离线生成）。";
+      copyBtn.onclick = (e) => copyText(active.url, e.currentTarget, "已复制");
+      openBtn.href = active.url;
+      openBtn.hidden = !active.url;
+    };
+    paint();
+    dlg.showModal();
+  }
+
+  // ==================== FAVORITES BACKUP & CUSTOM SHORTCUTS ====================
+  function openFavDialog() {
+    const dlg = document.getElementById("fav-dialog");
+    const body = document.getElementById("fav-dialog-body");
+    if (!dlg || !body) return;
+
+    const renderFavBody = () => {
+      const listNodes = state.customItems.length
+        ? state.customItems.map((it) =>
+            el("div", { class: "custom-item-row" },
+              el("div", { style: { minWidth: "0", flex: "1" } },
+                el("strong", { style: { color: "var(--ink)" }, text: `${it.n} ` }),
+                el("span", { class: "tag-pill tag-pill-custom", text: CLIENT_MAP[it.client]?.name || it.client }),
+                el("div", { style: { fontSize: "11px", color: "var(--ink-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: it.u })
+              ),
+              el("button", {
+                type: "button", class: "btn btn-sm btn-ghost", text: "删除",
+                onClick: () => {
+                  state.customItems = state.customItems.filter((x) => x.id !== it.id);
+                  saveCustomItems();
+                  renderFavBody();
+                  if (state.view === "explore") renderExploreAll();
+                }
+              })
+            )
+          )
+        : [el("div", { style: { fontSize: "12.5px", color: "var(--ink-3)" }, text: "暂无自建快捷条目。添加后会置顶显示在对应客户端的「资源广场」。" })];
+
+      const nameInput = el("input", { type: "text", class: "text-input", placeholder: "名称（例如：我的机场自用规则）" });
+      const clientSel = el("select", { class: "select-input" },
+        ...CLIENTS.map((c) => el("option", { value: c.id, text: c.name }))
+      );
+      clientSel.value = state.client;
+      const urlInput = el("input", { type: "url", class: "text-input", placeholder: "https://example.com/my-module.sgmodule" });
+      const descInput = el("input", { type: "text", class: "text-input", placeholder: "简短说明（可选）" });
+
+      body.replaceChildren(
+        el("div", { class: "snippet-block" },
+          el("div", { class: "snippet-block-head" },
+            el("span", { text: `备份与迁移（收藏 ${state.favs.size} 项 · 自建 ${state.customItems.length} 项）` })
+          ),
+          el("div", { style: { padding: "12px", display: "flex", gap: "8px", flexWrap: "wrap" } },
+            el("button", {
+              type: "button", class: "btn btn-sm btn-primary", text: "导出 JSON 备份",
+              onClick: () => {
+                const payload = { version: 1, exportedAt: new Date().toISOString().slice(0, 10), favs: [...state.favs], customItems: state.customItems };
+                downloadBlob("bancroft-proxy-bookmarks.json", JSON.stringify(payload, null, 2));
+                showToast("已导出收藏与自建条目备份");
+              }
+            }),
+            el("label", { class: "btn btn-sm file-btn" },
+              "导入 JSON 备份",
+              el("input", {
+                type: "file", accept: ".json", class: "sr-only",
+                onChange: (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    try {
+                      const data = JSON.parse(String(reader.result || "{}"));
+                      if (Array.isArray(data.favs)) data.favs.forEach((id) => { if (typeof id === "string") state.favs.add(id); });
+                      if (Array.isArray(data.customItems)) {
+                        const seen = new Set(state.customItems.map((x) => `${x.client}|${x.u}`));
+                        for (const it of data.customItems) {
+                          if (it && it.n && it.u && CLIENT_MAP[it.client] && !seen.has(`${it.client}|${it.u}`)) {
+                            state.customItems.push({
+                              id: it.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                              n: String(it.n).slice(0, 80),
+                              client: it.client,
+                              u: String(it.u),
+                              d: String(it.d || "").slice(0, 160),
+                              k: it.k || "module",
+                              dt: it.dt || new Date().toISOString().slice(0, 10)
+                            });
+                          }
+                        }
+                      }
+                      saveFavs();
+                      saveCustomItems();
+                      const fc = document.getElementById("explore-fav-count");
+                      if (fc) fc.textContent = String(state.favs.size);
+                      renderFavBody();
+                      if (state.view === "explore") renderExploreAll();
+                      showToast("备份已合并导入");
+                    } catch {
+                      showToast("JSON 格式无效，未能导入");
+                    }
+                  };
+                  reader.readAsText(file, "utf-8");
+                }
+              })
+            )
+          )
+        ),
+        el("div", { class: "snippet-block" },
+          el("div", { class: "snippet-block-head" }, el("span", { text: "添加本机自建快捷条目（仅存浏览器）" })),
+          el("div", { style: { padding: "12px", display: "flex", flexDirection: "column", gap: "8px" } },
+            nameInput,
+            clientSel,
+            urlInput,
+            descInput,
+            el("button", {
+              type: "button", class: "btn btn-sm btn-primary", style: { alignSelf: "flex-start" }, text: "添加到本地广场",
+              onClick: () => {
+                const n = nameInput.value.trim();
+                const u = urlInput.value.trim();
+                if (!n || !/^https?:\/\//i.test(u)) {
+                  showToast("请填写名称与合法的 http(s) 链接");
+                  return;
+                }
+                state.customItems.unshift({
+                  id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  n,
+                  client: clientSel.value,
+                  u,
+                  d: descInput.value.trim(),
+                  k: /\.(yaml|yml|conf)$/i.test(u) ? "config" : /\.stoverride$/i.test(u) ? "override" : /\.(lpx|plugin)$/i.test(u) ? "plugin" : "module",
+                  dt: new Date().toISOString().slice(0, 10)
+                });
+                saveCustomItems();
+                renderFavBody();
+                if (state.view === "explore") renderExploreAll();
+                showToast("已添加到本机广场");
+              }
+            })
+          )
+        ),
+        el("div", { style: { display: "flex", flexDirection: "column", gap: "6px" } }, ...listNodes)
+      );
+    };
+
+    renderFavBody();
+    dlg.showModal();
+  }
+
+  // ==================== VIEW 4: PRACTICAL TOOLS ====================
+  let toolsInited = false;
+  function ensureToolsReady() {
+    if (!toolsInited) {
+      toolsInited = true;
+      initInstallTool();
+      initRuleTester();
+      initIconGallery();
+      initSubconverter();
+      renderCompareTable();
+    }
+    switchToolTab(state.toolTab);
+  }
+
+  function switchToolTab(tab) {
+    const valid = ["install", "ruletest", "icons", "subconv", "compare"];
+    state.toolTab = valid.includes(tab) ? tab : "install";
+    document.querySelectorAll("[data-tooltab]").forEach((b) => {
+      b.setAttribute("aria-selected", String(b.dataset.tooltab === state.toolTab));
+    });
+    for (const t of valid) {
+      const p = document.getElementById(`tool-panel-${t}`);
+      if (p) p.hidden = t !== state.toolTab;
+    }
+  }
+
+  // Tool 1: Install Link & QR Generator
+  function initInstallTool() {
+    const urlInput = document.getElementById("install-url-input");
+    const nameInput = document.getElementById("install-name-input");
+    const presets = document.getElementById("install-preset-chips");
+    const outList = document.getElementById("install-output-list");
+    const qrBox = document.getElementById("install-qr-box");
+    const qrUrlEl = document.getElementById("install-qr-url");
+    const qrCap = document.getElementById("install-qr-caption");
+    const qrCopy = document.getElementById("install-qr-copy");
+    const qrOpen = document.getElementById("install-qr-open");
+    if (!urlInput || !outList) return;
+
+    const sampleItems = [
+      { label: "Surge 30 合 1 模块", name: "自用去广告", url: repoFileUrl("Surge/Modules/AdBlock-Bundle.sgmodule") },
+      { label: "Loon 节点体检", name: "全能节点体检", url: repoFileUrl("Loon/Plugins/NodeAudit.lpx") },
+      { label: "Surge 主配置", name: "Surge 6", url: repoFileUrl("Surge/Surge.conf") }
+    ];
+    presets.replaceChildren(...sampleItems.map((s) =>
+      el("button", {
+        type: "button", class: "chip", text: s.label,
+        onClick: () => { urlInput.value = s.url; nameInput.value = s.name; updateInstallList(); }
+      })
+    ));
+
+    const showQr = (label, link) => {
+      qrCap.textContent = `${label} · 手机相机或微信扫码即可直接唤起（完全本地离线生成）。`;
+      renderQrSvgInto(qrBox, link);
+      qrUrlEl.textContent = link || "请输入有效链接";
+      qrCopy.onclick = (e) => link && copyText(link, e.currentTarget, "已复制");
+      qrOpen.href = link || "#";
+    };
+
+    const updateInstallList = () => {
+      const raw = urlInput.value.trim();
+      const name = nameInput.value.trim() || "ProxyResource";
+      if (!raw || !/^https?:\/\//i.test(raw)) {
+        outList.replaceChildren(el("div", { class: "diff-sep", text: "输入合法的 http(s):// 直链后自动生成 6 大客户端安装协议。" }));
+        showQr("等待链接", "");
+        return;
+      }
+      const enc = encodeURIComponent(raw);
+      const isConfig = /\.(conf|ya?ml)$/i.test(raw) || /\/sub\b|\?token=/i.test(raw);
+      const links = [
+        { label: "Surge", link: isConfig ? `surge:///install-config?url=${enc}` : `surge:///install-module?url=${enc}` },
+        { label: "Loon", link: isConfig ? `loon://import?sub=${enc}` : `loon://import?plugin=${enc}` },
+        { label: "Egern", link: isConfig ? `egern:/profiles/new?name=${encodeURIComponent(name)}&url=${enc}` : `egern:/modules/new?name=${encodeURIComponent(name)}&url=${enc}` },
+        { label: "Stash", link: isConfig ? `stash://install-config?url=${enc}` : `stash://install-override?url=${enc}` },
+        { label: "Shadowrocket", link: isConfig ? `shadowrocket://config/add/${raw}` : `shadowrocket://install?module=${enc}` },
+        { label: "Clash for Apple (hako://)", link: `hako://install-config?rules=original&url=${enc}` }
+      ];
+      outList.replaceChildren(...links.map((l) =>
+        el("div", { class: "install-row" },
+          el("div", { class: "install-row-info" },
+            el("strong", { text: l.label }),
+            el("code", { title: l.link, text: l.link })
+          ),
+          el("div", { class: "actions" },
+            el("button", { type: "button", class: "btn btn-sm", text: "二维码", onClick: () => showQr(l.label, l.link) }),
+            el("button", { type: "button", class: "btn btn-sm btn-copy", text: "复制", onClick: (e) => copyText(l.link, e.currentTarget, "已复制") }),
+            el("a", { class: "btn btn-sm btn-primary", href: l.link, text: "唤起" })
+          )
+        )
+      ));
+      showQr(links[0].label, links[0].link);
+    };
+
+    urlInput.value = sampleItems[0].url;
+    nameInput.value = sampleItems[0].name;
+    urlInput.addEventListener("input", updateInstallList);
+    nameInput.addEventListener("input", updateInstallList);
+    updateInstallList();
+  }
+
+  // Tool 2: Rule Hit Tester (with real IPv4 CIDR bitwise matching)
+  function ipv4ToInt(ip) {
+    const parts = ip.split(".");
+    if (parts.length !== 4) return null;
+    let num = 0;
+    for (const p of parts) {
+      if (!/^\d+$/.test(p)) return null;
+      const n = Number(p);
+      if (n < 0 || n > 255) return null;
+      num = ((num << 8) | n) >>> 0;
+    }
+    return num;
+  }
+
+  function matchIpv4Cidr(ip, cidr) {
+    const [base, bitsStr] = cidr.split("/");
+    const bits = Number(bitsStr);
+    if (!Number.isInteger(bits) || bits < 0 || bits > 32) return false;
+    const ipInt = ipv4ToInt(ip);
+    const baseInt = ipv4ToInt(base);
+    if (ipInt === null || baseInt === null) return false;
+    if (bits === 0) return true;
+    const mask = (~0 << (32 - bits)) >>> 0;
+    return ((ipInt & mask) >>> 0) === ((baseInt & mask) >>> 0);
+  }
+
+  function parseRulesFromText(text) {
+    const lines = String(text || "").split(/\r?\n/);
+    const rules = [];
+    let section = "";
+    let inYamlRules = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const t = raw.trim();
+      if (!t || t.startsWith("#") || t.startsWith(";") || t.startsWith("//")) continue;
+      const sm = t.match(/^\[([^\]]+)\]\s*$/);
+      if (sm) {
+        section = sm[1].trim().toLowerCase();
+        inYamlRules = false;
+        continue;
+      }
+      if (/^rules\s*:\s*$/i.test(t)) {
+        inYamlRules = true;
+        section = "";
+        continue;
+      }
+      if (inYamlRules) {
+        if (/^[a-z0-9_-]+\s*:/i.test(raw) && !/^\s*-/.test(raw)) {
+          inYamlRules = false;
+          continue;
+        }
+        if (t.startsWith("-")) {
+          const clean = t.slice(1).trim().replace(/^["']|["']$/g, "");
+          rules.push({ line: i + 1, raw: clean });
+        }
+        continue;
+      }
+      if (section === "rule" || section === "filter_local") {
+        rules.push({ line: i + 1, raw: t });
+      } else if (!section && /^(DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-REGEX|HOST|HOST-SUFFIX|HOST-KEYWORD|IP-CIDR|IP-CIDR6|DST-PORT|PROCESS-NAME|GEOIP|GEOSITE|RULE-SET|FINAL|MATCH),/i.test(t)) {
+        rules.push({ line: i + 1, raw: t });
+      }
+    }
+    return rules;
+  }
+
+  function testTargetAgainstRules(targetInput, rules) {
+    let host = targetInput.trim().replace(/^https?:\/\//i, "").split("/")[0].trim();
+    let port = "";
+    if (/^[^:\[\]]+:\d+$/.test(host)) {
+      const idx = host.lastIndexOf(":");
+      port = host.slice(idx + 1);
+      host = host.slice(0, idx);
+    }
+    const lowerHost = host.toLowerCase();
+    const isIp = ipv4ToInt(host) !== null;
+    const skippedSets = [];
+
+    for (const r of rules) {
+      const parts = r.raw.split(",").map((s) => s.trim());
+      const type = (parts[0] || "").toUpperCase();
+      if (type === "FINAL" || type === "MATCH") {
+        return { matched: r, type, value: "*", policy: parts[1] || "PROXY", scanned: rules.length, skippedSets };
+      }
+      const val = parts[1] || "";
+      const policy = parts[2] || "";
+      if (type === "RULE-SET" || type === "GEOSITE" || type === "GEOIP") {
+        skippedSets.push(r);
+        continue;
+      }
+      if ((type === "DOMAIN" || type === "HOST") && lowerHost === val.toLowerCase()) {
+        return { matched: r, type, value: val, policy, scanned: rules.length, skippedSets };
+      }
+      if ((type === "DOMAIN-SUFFIX" || type === "HOST-SUFFIX") && (lowerHost === val.toLowerCase() || lowerHost.endsWith("." + val.toLowerCase()))) {
+        return { matched: r, type, value: val, policy, scanned: rules.length, skippedSets };
+      }
+      if ((type === "DOMAIN-KEYWORD" || type === "HOST-KEYWORD") && lowerHost.includes(val.toLowerCase())) {
+        return { matched: r, type, value: val, policy, scanned: rules.length, skippedSets };
+      }
+      if (type === "DOMAIN-REGEX") {
+        try {
+          if (new RegExp(val, "i").test(host)) {
+            return { matched: r, type, value: val, policy, scanned: rules.length, skippedSets };
+          }
+        } catch {}
+      }
+      if (type === "IP-CIDR" && isIp && matchIpv4Cidr(host, val)) {
+        return { matched: r, type, value: val, policy, scanned: rules.length, skippedSets };
+      }
+      if (type === "DST-PORT" && port && port === val) {
+        return { matched: r, type, value: val, policy, scanned: rules.length, skippedSets };
+      }
+    }
+    return { matched: null, scanned: rules.length, skippedSets };
+  }
+
+  function initRuleTester() {
+    const modeSelf = document.getElementById("rt-mode-self");
+    const modeCustom = document.getElementById("rt-mode-custom");
+    const selfWrap = document.getElementById("rt-self-wrap");
+    const customWrap = document.getElementById("rt-custom-wrap");
+    const sel = document.getElementById("rt-config-select");
+    const customTxt = document.getElementById("rt-custom-text");
+    const targetInput = document.getElementById("rt-target-input");
+    const runBtn = document.getElementById("rt-run-btn");
+    const samplesBox = document.getElementById("rt-sample-chips");
+    const statusLine = document.getElementById("rt-status-line");
+    const resBox = document.getElementById("rt-result");
+    if (!sel || !runBtn) return;
+
+    for (const c of DATA.clients || []) {
+      sel.appendChild(el("option", { value: c.id, text: `${c.name} — ${c.fileName}` }));
+    }
+    sel.value = state.rtConfigId;
+
+    const samples = ["api.openai.com", "www.bilibili.com", "whinbrook.com", "bsbsb.top", "100.64.0.10", "192.168.1.5"];
+    samplesBox.replaceChildren(...samples.map((s) =>
+      el("button", { type: "button", class: "chip", text: s, onClick: () => { targetInput.value = s; runTest(); } })
+    ));
+
+    const loadSelfRules = async () => {
+      const cfg = DATA.clients.find((c) => c.id === state.rtConfigId);
+      if (!cfg) return;
+      statusLine.textContent = `正在读取 ${cfg.fileName} 规则…`;
+      try {
+        state.rtRulesText = await fetchSmartText(cfg.path);
+        const parsed = parseRulesFromText(state.rtRulesText);
+        statusLine.textContent = `已解析 ${cfg.fileName}：共提取 ${parsed.length} 条本地/内联规则（不含远程 RULE-SET 内容展开）。`;
+        runTest();
+      } catch (e) {
+        statusLine.textContent = `载入失败（${e.message}），可切换至「自定义粘贴」。`;
+      }
+    };
+
+    const runTest = () => {
+      const target = targetInput.value.trim();
+      const sourceText = state.rtMode === "self" ? state.rtRulesText : customTxt.value;
+      const rules = parseRulesFromText(sourceText);
+      if (!target) {
+        resBox.replaceChildren(el("div", { class: "diff-sep", text: "请输入要探测的域名或 IP 地址。" }));
+        return;
+      }
+      if (!rules.length) {
+        resBox.replaceChildren(el("div", { class: "diff-sep", text: "未检测到可解析的规则，请确认所选配置或粘贴格式。" }));
+        return;
+      }
+      const res = testTargetAgainstRules(target, rules);
+      if (res.matched) {
+        resBox.replaceChildren(
+          el("div", { class: "rt-result-card" },
+            el("div", { class: "rt-hit-head" },
+              el("div", {},
+                el("strong", { style: { fontSize: "14.5px" }, text: `命中第 ${res.matched.line} 行` }),
+                el("span", { style: { marginLeft: "8px", fontSize: "12.5px", color: "var(--ink-3)" }, text: `规则类型：${res.type}` })
+              ),
+              el("span", { class: "rt-policy-badge", text: res.policy })
+            ),
+            el("div", { class: "rt-rule-code", text: res.matched.raw }),
+            el("div", { style: { fontSize: "12px", color: "var(--ink-3)" }, text: `共扫描 ${res.scanned} 条规则；跳过外部 RULE-SET / GEO 集合 ${res.skippedSets.length} 条（本地测试不展开远程规则集）。` })
+          )
+        );
+      } else {
+        resBox.replaceChildren(
+          el("div", { class: "rt-result-card" },
+            el("strong", { text: "未命中显式本地规则（将由客户端默认兜底策略处理）" }),
+            el("span", { style: { fontSize: "12.5px", color: "var(--ink-3)" }, text: `共扫描 ${res.scanned} 条规则，含 ${res.skippedSets.length} 条外部 RULE-SET / GEO 规则未展开。` })
+          )
+        );
+      }
+    };
+
+    const setMode = (m) => {
+      state.rtMode = m;
+      modeSelf.setAttribute("aria-pressed", String(m === "self"));
+      modeCustom.setAttribute("aria-pressed", String(m === "custom"));
+      selfWrap.hidden = m !== "self";
+      customWrap.hidden = m !== "custom";
+      if (m === "self") loadSelfRules();
+      else {
+        statusLine.textContent = "自定义粘贴模式：输入规则后点击「立即探测」。";
+        runTest();
+      }
+    };
+
+    modeSelf.addEventListener("click", () => setMode("self"));
+    modeCustom.addEventListener("click", () => setMode("custom"));
+    sel.addEventListener("change", () => { state.rtConfigId = sel.value; loadSelfRules(); });
+    runBtn.addEventListener("click", runTest);
+    targetInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runTest(); });
+    loadSelfRules();
+  }
+
+  // Tool 3: Icon Pack Gallery
+  const ICON_PACKS = [
+    {
+      id: "qure-color",
+      label: "Qure Color",
+      repo: "Koolson/Qure",
+      branch: "master",
+      dir: "IconSet/Color/",
+      jsonUrl: "https://raw.githubusercontent.com/Koolson/Qure/master/Other/QureColor.json"
+    },
+    {
+      id: "orz-color",
+      label: "Orz-3 Color",
+      repo: "Orz-3/mini",
+      branch: "master",
+      dir: "Color/",
+      jsonUrl: "https://raw.githubusercontent.com/Orz-3/mini/master/Color/mini.json"
+    },
+    {
+      id: "orz-alpha",
+      label: "Orz-3 Alpha",
+      repo: "Orz-3/mini",
+      branch: "master",
+      dir: "Alpha/",
+      jsonUrl: "https://raw.githubusercontent.com/Orz-3/mini/master/Alpha/mini.json"
+    },
+    {
+      id: "hand-painted",
+      label: "Semporia 手绘",
+      repo: "Semporia/Hand-Painted-icon",
+      branch: "master",
+      dir: "Rounded_Rectangle/",
+      jsonUrl: "https://raw.githubusercontent.com/Semporia/Hand-Painted-icon/master/Universal/Available.json"
+    }
+  ];
+
+  const BUILTIN_ICON_NAMES = [
+    "Proxy", "Direct", "Reject", "Global", "Final", "Auto", "Available", "Speedtest", "Server", "Advertising",
+    "AI", "ChatGPT", "Claude", "Gemini", "Copilot", "Perplexity", "Apple", "App_Store", "iCloud", "Apple_TV",
+    "YouTube", "Netflix", "Disney+", "Spotify", "TikTok", "bilibili", "Telegram", "Twitter", "Discord", "GitHub",
+    "Google", "Microsoft", "Steam", "PayPal", "Amazon", "China", "Hong_Kong", "Taiwan", "Japan", "Singapore",
+    "United_States", "United_Kingdom", "Korea", "Germany", "France", "Canada", "Australia", "Netherlands",
+    "Russia", "India", "Brazil", "Rocket", "Quantumult_X", "Lab", "Script", "Bypass", "WiFi", "Lock", "Cloud"
+  ];
+
+  const ICON_ALIASES = {
+    "油管": "youtube", "苹果": "apple", "谷歌": "google", "微软": "microsoft", "香港": "hong_kong",
+    "台湾": "taiwan", "日本": "japan", "新加坡": "singapore", "美国": "united_states", "英国": "united_kingdom",
+    "韩国": "korea", "广告": "advertising", "代理": "proxy", "直连": "direct", "拒绝": "reject",
+    "b站": "bilibili", "哔哩哔哩": "bilibili", "奈飞": "netflix", "电报": "telegram", "推特": "twitter",
+    "中国": "china", "测速": "speedtest", "解锁": "lock", "游戏": "steam"
+  };
+
+  function initIconGallery() {
+    const packChips = document.getElementById("icons-pack-chips");
+    const searchInput = document.getElementById("icons-search");
+    const countEl = document.getElementById("icons-count");
+    const grid = document.getElementById("icons-grid");
+    const copyJsonBtn = document.getElementById("icons-copy-json");
+    const loadFullBtn = document.getElementById("icons-load-full");
+    if (!grid || !packChips) return;
+
+    const getPack = () => ICON_PACKS.find((p) => p.id === state.iconPack) || ICON_PACKS[0];
+
+    const renderIcons = () => {
+      const pack = getPack();
+      packChips.replaceChildren(...ICON_PACKS.map((p) =>
+        el("button", {
+          type: "button", class: "chip", "aria-pressed": String(p.id === state.iconPack), text: p.label,
+          onClick: () => { state.iconPack = p.id; renderIcons(); }
+        })
+      ));
+      const names = state.iconFullMap[pack.id] || BUILTIN_ICON_NAMES;
+      const rawQ = state.iconSearch.trim().toLowerCase();
+      const aliasQ = ICON_ALIASES[rawQ] || rawQ;
+      const filtered = rawQ ? names.filter((n) => n.toLowerCase().includes(rawQ) || n.toLowerCase().includes(aliasQ)) : names;
+      const shown = filtered.slice(0, 180);
+      countEl.textContent = `${pack.label} · 显示 ${shown.length} / ${filtered.length} 个图标${state.iconFullMap[pack.id] ? "（完整图库）" : "（内置精选）"}`;
+      grid.replaceChildren(...shown.map((name) => {
+        const rawUrl = `https://raw.githubusercontent.com/${pack.repo}/${pack.branch}/${pack.dir}${name}.png`;
+        const finalUrl = rewriteMirrorUrl(rawUrl);
+        return el("button", {
+          type: "button",
+          class: "icon-tile",
+          title: `点击复制 ${name}.png`,
+          onClick: (e) => copyText(finalUrl, null, `已复制 ${name}.png`)
+        },
+          el("img", {
+            src: finalUrl,
+            alt: name,
+            loading: "lazy",
+            decoding: "async",
+            referrerpolicy: "no-referrer",
+            onError: (e) => { e.currentTarget.closest(".icon-tile")?.remove(); }
+          }),
+          el("span", { text: name })
+        );
+      }));
+    };
+
+    copyJsonBtn.addEventListener("click", (e) => copyText(rewriteMirrorUrl(getPack().jsonUrl), e.currentTarget, "已复制 JSON"));
+    loadFullBtn.addEventListener("click", async () => {
+      const pack = getPack();
+      loadFullBtn.textContent = "加载中…";
+      try {
+        const r = await fetch(`https://data.jsdelivr.com/v1/package/gh/${pack.repo}@${pack.branch}?structure=flat`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const j = await r.json();
+        const prefix = "/" + pack.dir;
+        const names = (j.files || [])
+          .map((f) => f.name || "")
+          .filter((n) => n.startsWith(prefix) && /\.png$/i.test(n))
+          .map((n) => n.slice(prefix.length, -4))
+          .filter((n) => !n.includes("/"));
+        if (names.length) {
+          state.iconFullMap[pack.id] = names;
+          showToast(`已载入 ${pack.label} 共 ${names.length} 个图标`);
+        }
+      } catch (e) {
+        showToast(`拉取完整图库失败：${e.message}`);
+      } finally {
+        loadFullBtn.textContent = "加载完整图库";
+        renderIcons();
+      }
+    });
+    searchInput.addEventListener("input", (e) => { state.iconSearch = e.target.value; renderIcons(); });
+    renderIcons();
+  }
+
+  // Tool 4: Subconverter URL Builder
+  function initSubconverter() {
+    const urlsEl = document.getElementById("sc-urls");
+    const targetEl = document.getElementById("sc-target");
+    const backendPreset = document.getElementById("sc-backend-preset");
+    const backendCustomWrap = document.getElementById("sc-backend-custom-wrap");
+    const backendCustom = document.getElementById("sc-backend-custom");
+    const cfgPreset = document.getElementById("sc-config-preset");
+    const cfgCustomWrap = document.getElementById("sc-config-custom-wrap");
+    const cfgCustom = document.getElementById("sc-config-custom");
+    const incEl = document.getElementById("sc-include");
+    const excEl = document.getElementById("sc-exclude");
+    const outEl = document.getElementById("sc-output");
+    const copyBtn = document.getElementById("sc-copy-btn");
+    const qrBtn = document.getElementById("sc-qr-btn");
+    if (!urlsEl || !outEl) return;
+
+    let lastUrl = "";
+    const build = () => {
+      backendCustomWrap.hidden = backendPreset.value !== "custom";
+      cfgCustomWrap.hidden = cfgPreset.value !== "custom";
+      const lines = urlsEl.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      if (!lines.length) {
+        lastUrl = "";
+        outEl.textContent = "在左侧填入至少一条订阅链接后自动生成…";
+        return;
+      }
+      const backend = (backendPreset.value === "custom" ? backendCustom.value : backendPreset.value).trim().replace(/\/+$/, "");
+      const config = (cfgPreset.value === "custom" ? cfgCustom.value : cfgPreset.value).trim();
+      const params = [`target=${targetEl.value}`, `url=${encodeURIComponent(lines.join("|"))}`];
+      if (config) params.push(`config=${encodeURIComponent(config)}`);
+      if (incEl.value.trim()) params.push(`include=${encodeURIComponent(incEl.value.trim())}`);
+      if (excEl.value.trim()) params.push(`exclude=${encodeURIComponent(excEl.value.trim())}`);
+      params.push(`emoji=${document.getElementById("sc-emoji").checked}`);
+      params.push(`udp=${document.getElementById("sc-udp").checked}`);
+      params.push(`tfo=${document.getElementById("sc-tfo").checked}`);
+      params.push(`scv=${document.getElementById("sc-scv").checked}`);
+      params.push(`sort=${document.getElementById("sc-sort").checked}`);
+      params.push(`expand=${document.getElementById("sc-expand").checked}`);
+      lastUrl = `${backend || "http://127.0.0.1:25500"}/sub?${params.join("&")}`;
+      outEl.textContent = lastUrl;
+    };
+
+    for (const id of ["sc-urls", "sc-target", "sc-backend-preset", "sc-backend-custom", "sc-config-preset", "sc-config-custom", "sc-include", "sc-exclude", "sc-emoji", "sc-udp", "sc-tfo", "sc-scv", "sc-sort", "sc-expand"]) {
+      const node = document.getElementById(id);
+      node?.addEventListener("input", build);
+      node?.addEventListener("change", build);
+    }
+    copyBtn.addEventListener("click", (e) => lastUrl ? copyText(lastUrl, e.currentTarget, "已复制") : showToast("请先输入订阅链接"));
+    qrBtn.addEventListener("click", () => lastUrl ? openQrDialog("订阅转换链接", lastUrl, lastUrl) : showToast("请先输入订阅链接"));
+  }
+
+  // Tool 5: 10-Client Comparison Matrix
+  function renderCompareTable() {
+    const wrap = document.getElementById("compare-table-wrap");
+    if (!wrap) return;
+    const rows = [
+      { id: "surge", name: "Surge 6", platform: "iOS / macOS / tvOS", format: "CONF + .sgmodule", bin: "否（文本规则集）", script: "强（JS + Panel + HTTP-API）", ts: "内置", license: "买断/订阅", fit: "深度玩家与 Mac/iOS 旗舰体验" },
+      { id: "loon", name: "Loon 3.5+", platform: "iOS / iPadOS / tvOS", format: "CONF + .lpx/.plugin", bin: "否（远程规则集）", script: "强（可视化插件开关）", ts: "WireGuard", license: "买断", fit: "iOS 性价比首选，去广告插件丰富" },
+      { id: "egern", name: "Egern 2.22+", platform: "iOS / macOS / tvOS", format: "YAML + 模块/小组件", bin: "否（规则集）", script: "强（含桌面小组件）", ts: "内置", license: "买断/订阅", fit: "喜爱现代 UI 与桌面小组件的 Apple 用户" },
+      { id: "stash", name: "Stash 5.1+", platform: "iOS / macOS / tvOS", format: "YAML + .stoverride", bin: "是（.mrs）", script: "强（JS + 覆写参数）", ts: "支持", license: "买断", fit: "Clash 生态迁移至 Apple 的最佳桥梁" },
+      { id: "qx", name: "Quantumult X", platform: "iOS / iPadOS", format: "CONF + Rewrite", bin: "否", script: "强（经典重写生态）", ts: "无", license: "买断", fit: "老牌重写与去广告脚本生态用户" },
+      { id: "shadowrocket", name: "Shadowrocket", platform: "iOS / iPadOS / tvOS", format: "CONF + .sgmodule", bin: "否", script: "中（模块与重写）", ts: "内置", license: "低价买断", fit: "轻量化全能入门与多协议兼容" },
+      { id: "clash", name: "Clash for Apple", platform: "iOS / iPadOS / Mac / tvOS", format: "YAML + JS + 模块", bin: "是（.mrs）", script: "强（mihomo + 模块）", ts: "支持", license: "开源免费", fit: "clash.md 官方原生开源 Apple 体验" },
+      { id: "flclash", name: "FlClash", platform: "Win / macOS / Linux / Android", format: "YAML + QuickJS 覆写", bin: "是（.mrs）", script: "中（JS 覆写）", ts: "TUN 排除", license: "开源免费", fit: "Windows 11 与 Android 现代跨平台" },
+      { id: "singbox", name: "sing-box", platform: "全平台通用内核", format: "JSON + .srs", bin: "是（.srs）", script: "轻量原生路由", ts: "原生", license: "开源免费", fit: "追求极致性能、新协议与跨端统一" },
+      { id: "openclash", name: "OpenClash", platform: "OpenWrt 软路由", format: "YAML + mihomo", bin: "是（.mrs）", script: "中（模板/覆写）", ts: "路由旁路", license: "开源免费", fit: "家庭局域网透明代理与多设备分流" }
+    ];
+
+    const table = el("table", { class: "compare-table" },
+      el("thead", {},
+        el("tr", {},
+          ...["客户端", "支持平台", "配置与扩展格式", "二进制规则", "脚本 / MITM", "Tailscale", "授权", "适合人群"].map((h) => el("th", { text: h }))
+        )
+      ),
+      el("tbody", {},
+        ...rows.map((r) =>
+          el("tr", {},
+            el("td", {},
+              el("button", {
+                type: "button",
+                class: "compare-client-link",
+                style: { border: "0", background: "transparent", padding: "0" },
+                onClick: () => { switchView("explore"); selectClient(r.id); }
+              },
+                el("img", { src: `assets/clients/${r.id}.png`, alt: "", width: 24, height: 24 }),
+                el("span", { class: "notranslate", translate: "no", text: r.name })
+              )
+            ),
+            el("td", { text: r.platform }),
+            el("td", { text: r.format }),
+            el("td", { text: r.bin }),
+            el("td", { text: r.script }),
+            el("td", { text: r.ts }),
+            el("td", { text: r.license }),
+            el("td", { text: r.fit })
+          )
+        )
+      )
+    );
+    wrap.replaceChildren(table);
+  }
   function openCmdPalette() {
     const dlg = document.getElementById("cmd-dialog");
     const input = document.getElementById("cmd-input");
@@ -1771,7 +2823,13 @@
     items.push(
       { title: "自用 8 端审计配置", sub: "9 份配置 / Surge 30 合 1 / Loon 26 插件", tag: "工作区", run: () => switchView("self") },
       { title: "纯本地配置工坊", sub: "零上传生成自定义配置与 Diff 预览", tag: "工作区", run: () => switchView("builder") },
-      { title: "全网导航与社区", sub: "墨鱼 / YFamily / ShadowStore / Rule-Hub / Lanxu / Surge Hub", tag: "工作区", run: () => switchView("hubs") }
+      { title: "实用工具 · 一键安装与扫码", sub: "生成 6 大客户端安装协议 + 离线二维码", tag: "工具", run: () => { state.toolTab = "install"; switchView("tools"); } },
+      { title: "实用工具 · 分流命中测试", sub: "本机模拟匹配域名 / IP-CIDR 与策略组", tag: "工具", run: () => { state.toolTab = "ruletest"; switchView("tools"); } },
+      { title: "实用工具 · 图标广场", sub: "Qure / Orz-3 / Semporia 一键复制直链与 JSON", tag: "工具", run: () => { state.toolTab = "icons"; switchView("tools"); } },
+      { title: "实用工具 · 订阅转换器", sub: "纯本地拼装 Subconverter 链接与扫码", tag: "工具", run: () => { state.toolTab = "subconv"; switchView("tools"); } },
+      { title: "实用工具 · 10 端特性横评", sub: "对比平台、规则格式、二进制集与授权", tag: "工具", run: () => { state.toolTab = "compare"; switchView("tools"); } },
+      { title: "收藏备份与自建快捷条目", sub: "导出 / 导入 JSON 备份或添加私有直链", tag: "收藏", run: () => openFavDialog() },
+      { title: "全网导航与社区", sub: "墨鱼 / YFamily / ShadowStore / Rule-Hub / Lanxu / Surge Hub / clash.md", tag: "工作区", run: () => switchView("hubs") }
     );
 
     // 2. Ecosystem hubs & TG communities
@@ -1841,9 +2899,16 @@
       b.addEventListener("click", () => setSource(b.dataset.sourceBtn));
     });
 
-    document.getElementById("theme-toggle")?.addEventListener("click", () => {
-      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-    });
+    const themePref = document.documentElement.dataset.themePref || "dark";
+    applyTheme(themePref, true);
+    document.getElementById("theme-toggle")?.addEventListener("click", cycleTheme);
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if ((document.documentElement.dataset.themePref || "dark") === "system") {
+          applyTheme("system", true);
+        }
+      });
+    }
 
     document.getElementById("brand-home")?.addEventListener("click", (e) => {
       e.preventDefault();
@@ -1858,8 +2923,27 @@
       b.addEventListener("click", () => switchSelfTab(b.dataset.selftab));
     });
 
+    document.querySelectorAll("[data-tooltab]").forEach((b) => {
+      b.addEventListener("click", () => switchToolTab(b.dataset.tooltab));
+    });
+
+    document.getElementById("open-tools-from-explore")?.addEventListener("click", () => switchView("tools"));
     document.getElementById("open-hubs-from-explore")?.addEventListener("click", () => switchView("hubs"));
+    document.getElementById("explore-fav-manage")?.addEventListener("click", openFavDialog);
+    document.getElementById("explore-author-clear")?.addEventListener("click", () => {
+      state.authorFilter = "";
+      state.limit = PAGE_SIZE;
+      renderExploreGrid();
+    });
     document.getElementById("cmd-trigger")?.addEventListener("click", openCmdPalette);
+
+    const btt = document.getElementById("back-to-top");
+    if (btt) {
+      const onScroll = () => { btt.hidden = window.scrollY < 420; };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      btt.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+      onScroll();
+    }
 
     // Explore controls
     const eSearch = document.getElementById("explore-search");
@@ -2010,7 +3094,16 @@
 
     renderClientDock();
     const initialHash = location.hash.replace(/^#/, "");
-    const hashMap = { explore: "explore", self: "self", clients: "self", surge: "self", loon: "self", builder: "builder", hubs: "hubs", ecosystem: "hubs", faq: "hubs" };
+    const hashMap = {
+      explore: "explore",
+      self: "self", clients: "self", surge: "self", loon: "self",
+      builder: "builder",
+      tools: "tools", install: "tools", ruletest: "tools", icons: "tools", subconv: "tools", compare: "tools",
+      hubs: "hubs", ecosystem: "hubs", faq: "hubs"
+    };
+    if (["install", "ruletest", "icons", "subconv", "compare"].includes(initialHash)) {
+      state.toolTab = initialHash;
+    }
     switchView(hashMap[initialHash] || "explore");
     if (initialHash === "surge" || initialHash === "loon") switchSelfTab(initialHash);
   }

@@ -7,6 +7,7 @@ const ROOT = path.resolve(process.cwd());
 const OUT_FILE = path.join(ROOT, "docs", "data.js");
 const INDEX_FILE = path.join(ROOT, "docs", "index.html");
 const STYLES_FILE = path.join(ROOT, "docs", "styles.css");
+const QR_FILE = path.join(ROOT, "docs", "qr.js");
 const APP_FILE = path.join(ROOT, "docs", "app.js");
 const CHECK_MODE = process.argv.includes("--check");
 
@@ -635,12 +636,14 @@ const generated =
   ";\n";
 
 const cssHash = shortHash(fs.readFileSync(STYLES_FILE, "utf8"));
+const qrHash = shortHash(fs.readFileSync(QR_FILE, "utf8"));
 const dataHash = shortHash(generated);
 const appHash = shortHash(fs.readFileSync(APP_FILE, "utf8"));
 
 const currentIndex = fs.readFileSync(INDEX_FILE, "utf8");
 const updatedIndex = currentIndex
   .replace(/href="styles\.css(?:\?v=[a-f0-9]+)?"/, `href="styles.css?v=${cssHash}"`)
+  .replace(/src="qr\.js(?:\?v=[a-f0-9]+)?"/, `src="qr.js?v=${qrHash}"`)
   .replace(/src="data\.js(?:\?v=[a-f0-9]+)?"/, `src="data.js?v=${dataHash}"`)
   .replace(/src="app\.js(?:\?v=[a-f0-9]+)?"/, `src="app.js?v=${appHash}"`);
 
@@ -669,5 +672,5 @@ if (currentIndex !== updatedIndex) {
 const localIcons = loonPlugins.filter((p) => p.icon).length;
 const zeroJsLoon = loonPlugins.filter((p) => p.zeroJs).length;
 console.log(
-  `[DONE] Generated docs/data.js (${clients.length} configs, ${surgeModules.length} Surge modules, ${SURGE_BUNDLE_ITEMS.length} bundle items, ${loonPlugins.length} Loon plugins [${localIcons} icons, ${zeroJsLoon} zero-JS]) & synced asset hashes (css=${cssHash}, data=${dataHash}, app=${appHash}).`
+  `[DONE] Generated docs/data.js (${clients.length} configs, ${surgeModules.length} Surge modules, ${SURGE_BUNDLE_ITEMS.length} bundle items, ${loonPlugins.length} Loon plugins [${localIcons} icons, ${zeroJsLoon} zero-JS]) & synced asset hashes (css=${cssHash}, qr=${qrHash}, data=${dataHash}, app=${appHash}).`
 );
