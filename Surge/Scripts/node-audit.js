@@ -1,4 +1,4 @@
-// NodeAudit Ultimate v2.1.0 — Surge 6 全能节点深度体检模块脚本
+// NodeAudit Ultimate v2.1.1 — Surge 6 全能节点深度体检模块脚本
 // 双入口：
 //   1) HTTP Request (^http://purity.test/report) -> 读取 $persistentStore 渲染最近一次完整可视化 HTML 深度报告（无 MITM）
 //   2) Generic Panel -> 递归解析底层节点，并发执行两阶段锁定出口 IP 深度体检：
@@ -84,7 +84,8 @@
   }
 
   var args = parseArgs(typeof $argument === "string" ? $argument : "");
-  var targetGroup = args.policy || "IP Check";
+  var targetGroup = args.policy || "节点体检";
+  if (targetGroup === "IP Check") targetGroup = "节点体检";
   var mode = String(args.mode || "full").toLowerCase() === "fast" ? "fast" : "full";
   var maskEnabled = String(args.mask || "false").toLowerCase() === "true";
   var doDnsbl = String(args.dnsbl || "true").toLowerCase() !== "false";

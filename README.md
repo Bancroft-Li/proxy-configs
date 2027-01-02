@@ -44,7 +44,7 @@
 
 | 客户端 | 国内加速 (jsDelivr) | GitHub Raw | 节点订阅填写位置 | 说明 |
 | :--- | :---: | :---: | :--- | :---: |
-| **Surge 6** | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Surge/Surge.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Surge/Surge.conf) | `[Proxy Group] → Subscription → policy-path` | [详情](Surge/README.md) |
+| **Surge 6** | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Surge/Surge.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Surge/Surge.conf) | `[Proxy Group] → 订阅节点 → policy-path` | [详情](Surge/README.md) |
 | **Loon 3.5+** <sub>完整版</sub> | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Loon/Loon.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Loon/Loon.conf) | `[Remote Proxy] → Subscription` | [详情](Loon/README.md) |
 | **Egern 2.22+** | [YAML](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Egern/Egern.yaml) | [YAML](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Egern/Egern.yaml) | `policy_groups → Subscription → urls` | [FAQ](docs/FAQ.md) |
 | **Stash 5.1+** | [YAML](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Stash/Stash.yaml) | [YAML](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Stash/Stash.yaml) | `proxy-providers → subscription → url` | [FAQ](docs/FAQ.md) |
@@ -61,7 +61,7 @@
 
 | 体系 | 客户端 | 策略组风格 | 主要规则源与特性 |
 | :--- | :--- | :--- | :--- |
-| **Apple 原生规则线** | Surge 6、Loon 3.5+、Egern 2.22+、Quantumult X、Shadowrocket | 英文分组（`Proxy` / `HK Auto` / `ChatGPT` / `AI Tools` / `Final`） | SukkaW + MultiClientProxyCore + blackmatrix7；AI / Crypto 排除香港，PayPal / Talkatone 锁美区；DoQ / DoH 加密解析与 Tailscale 兼容 |
+| **Apple 原生规则线** | Surge 6、Loon 3.5+、Egern 2.22+、Quantumult X、Shadowrocket | Surge 中文分组（`代理选择` / `智能优选` / `香港自动` / `节点体检` / `漏网之鱼`）；其余 4 端英文分组（`Proxy` / `HK Auto` / `Final`） | SukkaW + MultiClientProxyCore + blackmatrix7；AI / Crypto 排除香港，PayPal / Talkatone 锁美区；DoQ / DoH 加密解析与 Tailscale 兼容 |
 | **MRS 低内存线** | Stash 5.1+、Clash for Apple iOS | 中文 Emoji 分组（`🚀 节点选择` / `🌐 全球自动` / `🛡️ 兜底策略`） | `kiki-rgb-00/kiki` + MetaCubeX `.mrs` 二进制规则集；适配 iOS Network Extension 低内存；`exclude-filter` 过滤公告与高倍率节点 |
 | **Windows 桌面覆写线** | FlClash Windows 11 | 中文无 Emoji 分组（`默认代理` / `流媒体` / `漏网之鱼`） | QuickJS `main(config)` 覆写 + `blackmatrix7` Classical；Win11 TUN/DNS/QUIC 专项适配、DoH 静态 Bootstrap 与假节点过滤 |
 
@@ -75,14 +75,14 @@
 
 ```text
 Surge/          主配置、Modules/（30 合 1 去广告 / 节点体检 / MCP 断连）、Scripts/
-Loon/           Loon.conf / Loon-Lite.conf、Plugins/（23 个远程直链插件）、Scripts/
+Loon/           Loon.conf（完整版）、Plugins/（23 个远程直链插件）、Scripts/
 Egern/          Egern.yaml（51 组 + DoQ + 负向 MITM，可挂 Surge/Loon 模块）
 Stash/          Stash.yaml（46 组 + 19 个 MRS 规则集，需 YAML 订阅）
 QuantumultX/    QuantumultX.conf（12 区块标准配置，原生 QX 规则源）
 Shadowrocket/   Shadowrocket.conf（49 组 + 410 规则，支持内置 TAILSCALE）
 Clash/          Clash-iOS.js 与 FlClash-Win11.js 覆写脚本
-docs/           在线全端生态与配置工作台（GitHub Pages: index.html）与 FAQ.md
-.github/        CI 自动化校验、docs/data.js 构建与全网生态链接测活（check-ecosystem.mjs）
+docs/           在线全端资源广场与配置工作台（GitHub Pages: index.html）与 FAQ.md
+.github/        CI 自动化校验、docs/data.js 构建、生态测活与新仓迁移脚本（retarget-repo.mjs）
 ```
 
 ## 致谢与声明

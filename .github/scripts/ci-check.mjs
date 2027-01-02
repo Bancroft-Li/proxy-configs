@@ -8,7 +8,10 @@ const rootDir =
     ? path.resolve(process.argv[rootArgIdx + 1])
     : path.resolve(process.cwd());
 
-const RAW_BASE = "https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main";
+const REPO_OWNER = "Bancroft-Li";
+const REPO_NAME = "proxy-configs";
+const REPO_BRANCH = "main";
+const RAW_BASE = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}`;
 const EXPECTED_RAW_SURGE_AUDIT = `${RAW_BASE}/Surge/Scripts/node-audit.js`;
 const EXPECTED_RAW_LOON_AUDIT = `${RAW_BASE}/Loon/Scripts/node-audit.js`;
 
@@ -26,7 +29,8 @@ const FORBIDDEN_LITERALS = [
   { label: "Private endpoint domain", re: /wautesrv/i },
   { label: "Personal local tool marker", re: /cockpit[-_.]tools/i },
   { label: "Deprecated personal brand", re: /苏菲/ },
-  { label: "Airport-specific node filter", re: /HongKong 02|ShaTin 02/i }
+  { label: "Forbidden brand wording", re: /半城|富抵半城/ },
+  { label: "Airport-specific node filter", re: /Mitce|HongKong 02|ShaTin 02|Taipei 01|Banqiao 02|Los Angeles 0\[13\]/i }
 ];
 
 const violations = [];
@@ -134,6 +138,9 @@ function scanFile(fullPath, rel, name) {
   if (/^tailscale\.conf$/i.test(name)) {
     addViolation(rel, 0, "Forbidden live config filename (Tailscale.conf)");
   }
+  if (/^loon-lite\.conf$/i.test(name)) {
+    addViolation(rel, 0, "Deprecated config filename (Loon-Lite.conf must remain removed)");
+  }
   if (/\.(p12|pfx|pem|key|bak|bat|ps1)$/i.test(name)) {
     addViolation(rel, 0, "Forbidden sensitive, backup, or local script extension");
   }
@@ -147,7 +154,7 @@ function scanFile(fullPath, rel, name) {
   if (BINARY_EXTS.has(ext)) return;
 
   // 2. Encoding & trailing LF check for all client configs, modules, plugins, YAML, JS & web hub
-  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|qr\.js|app\.js|data\.js)$|^docs\/catalog\/.*\.json$|^\.github\/scripts\/(build-hub-data\.mjs|check-ecosystem\.mjs|sync-catalog\.mjs|ecosystem-catalog\.json)$/.test(rel);
+  const mustBeLfNoBom = /^(Surge|Loon|Egern|Stash|QuantumultX|Shadowrocket|Clash)\/.*\.(conf|sgmodule|lpx|yaml|yml|js)$|^docs\/(index\.html|styles\.css|qr\.js|app\.js|data\.js)$|^docs\/catalog\/.*\.json$|^\.github\/scripts\/(build-hub-data\.mjs|check-ecosystem\.mjs|sync-catalog\.mjs|retarget-repo\.mjs|ecosystem-catalog\.json)$/.test(rel);
   const buf = fs.readFileSync(fullPath);
   if (mustBeLfNoBom) {
     if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
@@ -180,6 +187,16 @@ function scanFile(fullPath, rel, name) {
     }
     if (!content.includes(`script("${EXPECTED_RAW_LOON_AUDIT}"`)) {
       addViolation(rel, 0, "NodeAudit.lpx missing expected GitHub Raw script URL");
+    }
+  }
+  if (/^Surge\/Modules\/.*\.sgmodule$/.test(rel) || /^Loon\/Plugins\/.*\.lpx$/.test(rel)) {
+    if (!/^#!name\s*=/m.test(content)) addViolation(rel, 0, "Missing #!name= metadata header");
+    if (!/^#!desc\s*=/m.test(content)) addViolation(rel, 0, "Missing #!desc= metadata header");
+    if (/^Loon\/Plugins\/.*\.lpx$/.test(rel) && /script\(\s*["'](?!https?:\/\/)/i.test(content)) {
+      addViolation(rel, 0, "Local non-HTTPS script path detected in Loon plugin");
+    }
+    if (/^Surge\/Modules\/.*\.sgmodule$/.test(rel) && /script-path\s*=\s*(?!https?:\/\/)/i.test(content)) {
+      addViolation(rel, 0, "Local non-HTTPS script-path detected in Surge module");
     }
   }
 
@@ -662,6 +679,71 @@ function scanFile(fullPath, rel, name) {
 }
 
 walk(rootDir);
+
+// Cross-file consistency checks (Surge modules -> Surge.conf policies, Loon plugins -> Loon.conf mounts)
+function runCrossFileChecks() {
+  const surgeConfPath = path.join(rootDir, "Surge", "Surge.conf");
+  if (fs.existsSync(surgeConfPath)) {
+    const surgeLines = fs.readFileSync(surgeConfPath, "utf8").split(/\r?\n/);
+    const surgePolicies = new Set(["DIRECT", "REJECT", "REJECT-TINYGIF", "REJECT-DROP", "REJECT-NO-DROP", "COMPATIBLE"]);
+    let sec = "";
+    for (const raw of surgeLines) {
+      const t = raw.trim();
+      const sm = t.match(/^\[([^\]]+)\]\s*$/);
+      if (sm) { sec = sm[1].trim().toLowerCase(); continue; }
+      if (!t || t.startsWith("#")) continue;
+      if (sec === "proxy" || sec === "proxy group") {
+        const eq = t.indexOf("=");
+        if (eq > 0) surgePolicies.add(t.slice(0, eq).trim());
+      }
+    }
+
+    const nodeAuditMod = path.join(rootDir, "Surge", "Modules", "NodeAudit.sgmodule");
+    if (fs.existsSync(nodeAuditMod)) {
+      const txt = fs.readFileSync(nodeAuditMod, "utf8");
+      const pm = txt.match(/Policy\s*:\s*"([^"]+)"/);
+      if (pm && !surgePolicies.has(pm[1].trim())) {
+        addViolation("Surge/Modules/NodeAudit.sgmodule", 0, `Default Policy "${pm[1]}" not defined in Surge/Surge.conf`);
+      }
+    }
+
+    const adblockMod = path.join(rootDir, "Surge", "Modules", "AdBlock-Bundle.sgmodule");
+    if (fs.existsSync(adblockMod)) {
+      const lines = fs.readFileSync(adblockMod, "utf8").split(/\r?\n/);
+      let mSec = "";
+      for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].trim();
+        const sm = t.match(/^\[([^\]]+)\]\s*$/);
+        if (sm) { mSec = sm[1].trim().toLowerCase(); continue; }
+        if (!t || t.startsWith("#") || mSec !== "rule") continue;
+        let pol = "";
+        if (/^(?:AND|OR|NOT),\(/.test(t)) {
+          const lm = t.match(/\)\s*,\s*([^,]+)$/);
+          pol = lm ? lm[1].trim() : "";
+        } else {
+          const parts = t.split(",");
+          if (parts.length >= 3) pol = parts[2].trim();
+        }
+        if (pol && !surgePolicies.has(pol)) {
+          addViolation("Surge/Modules/AdBlock-Bundle.sgmodule", i + 1, `Module rule target "${pol}" not defined in Surge/Surge.conf`);
+        }
+      }
+    }
+  }
+
+  const loonConfPath = path.join(rootDir, "Loon", "Loon.conf");
+  const loonPlugDir = path.join(rootDir, "Loon", "Plugins");
+  if (fs.existsSync(loonConfPath) && fs.existsSync(loonPlugDir)) {
+    const loonTxt = fs.readFileSync(loonConfPath, "utf8");
+    for (const f of fs.readdirSync(loonPlugDir)) {
+      if (!f.endsWith(".lpx")) continue;
+      if (!loonTxt.includes(`Loon/Plugins/${f}`)) {
+        addViolation(`Loon/Plugins/${f}`, 0, "Orphaned Loon plugin not mounted in Loon/Loon.conf");
+      }
+    }
+  }
+}
+runCrossFileChecks();
 
 if (violations.length > 0) {
   console.error(`[FAIL] CI check found ${violations.length} violation(s):`);

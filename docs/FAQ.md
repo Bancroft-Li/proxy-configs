@@ -4,7 +4,7 @@
 可以。本仓库已公开，各客户端可直接使用 `jsDelivr` 或 `raw.githubusercontent.com` 免认证远程导入并自动更新。如果你 Fork 为私有仓库或处于离线环境，可在在线站点的「配置工坊」点击「载入本地文件」进行定制并导出。
 
 ## 2. Surge：`http://purity.test/report` 提示「暂无检测报告」或打不开？
-- **提示暂无报告**：先在「策略」页选好 `IP Check` 节点，再到首页「全能节点深度体检」面板点 `⟳` 运行一次检测。
+- **提示暂无报告**：先在「策略」页选好 `节点体检` 节点，再到首页「全能节点深度体检」面板点 `⟳` 运行一次检测。
 - **完全打不开**：确认已启用 `Surge/Modules/NodeAudit.sgmodule`，并在 Surge 接管网络时用 `http://`（不是 `https://`）访问。
 
 ## 3. Surge：启用 `AdBlock-Bundle.sgmodule` 必须开 MITM 吗？

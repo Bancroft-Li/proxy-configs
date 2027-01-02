@@ -10,6 +10,10 @@ const STYLES_FILE = path.join(ROOT, "docs", "styles.css");
 const QR_FILE = path.join(ROOT, "docs", "qr.js");
 const APP_FILE = path.join(ROOT, "docs", "app.js");
 const CHECK_MODE = process.argv.includes("--check");
+const REPO_OWNER = "Bancroft-Li";
+const REPO_NAME = "proxy-configs";
+const REPO_BRANCH = "main";
+const REPO_PAGES_URL = `https://${REPO_OWNER.toLowerCase()}.github.io/${REPO_NAME}/`;
 
 function shortHash(text) {
   return crypto.createHash("sha256").update(text, "utf8").digest("hex").slice(0, 8);
@@ -164,7 +168,7 @@ const TRACKS = [
     title: "Apple 原生规则线",
     count: "5 份 · 5 端",
     summary:
-      "Surge、Loon、Egern、Quantumult X 与 Shadowrocket 共用英文策略组（Proxy / HK Auto / ChatGPT / AI Tools / Final）与 SukkaW + MultiClientProxyCore + blackmatrix7 规则源；AI 与加密服务默认剔除香港，PayPal 与 Talkatone 锁美区。"
+      "Surge 6（中文分组 + Smart Plan 2）与 Loon、Egern、Quantumult X、Shadowrocket（英文分组）共享 SukkaW + MultiClientProxyCore + blackmatrix7 规则体系；AI 与加密服务默认剔除香港，PayPal 与 Talkatone 锁美区。"
   },
   {
     id: "mrs",
@@ -199,7 +203,7 @@ const CLIENTS_BASE = [
     tailscale: "内置 Tailnet",
     schemeLabel: "导入 Surge",
     schemePrefix: "surge:///install-config?url=",
-    subLocation: "[Proxy Group] → Subscription → policy-path",
+    subLocation: "[Proxy Group] → 订阅节点 → policy-path",
     placeholders: [
       { key: "http-api", value: "REPLACE_WITH_HTTP_API_KEY", note: "本机 127.0.0.1:6166 控制密钥（MCP 断连模块需要）" },
       { key: "policy-path", value: "REPLACE_WITH_SUBSCRIPTION_URL", note: "Surge 格式订阅（Clash 订阅先用 Sub-Store 转换）" },
@@ -211,7 +215,7 @@ const CLIENTS_BASE = [
       "若不使用 Tailscale，可在工坊勾选移除 Tailnet 行与末尾 [Tailscale home] 段。",
       "按需前往「自用 8 端 → Surge 模块」一键安装 30 合 1 去广告、节点深度体检或 MCP 断连模块。"
     ],
-    notes: "主配置默认不解密任何域名，仅维护高危域名负向排除表；IP Check 策略组不绑分流规则，专供体检切节点使用。"
+    notes: "主配置默认不解密任何域名，仅维护高危域名负向排除表；采用 50 个中文策略组 + gstatic 204 测速 + Smart Plan 2；「节点体检」策略组不绑分流规则，专供体检切节点使用。"
   },
   {
     id: "loon",
@@ -502,7 +506,7 @@ const LOON_PLUGINS_BASE = [
 const FAQS = [
   { q: "可以直接远程导入并自动更新吗？", a: "可以。本仓库已公开，客户端通过 jsDelivr 或 GitHub Raw 链接即可免认证导入；若你维护私有 Fork 或离线环境，可在「配置工坊」点击「载入本地文件」定制并导出。" },
   { q: "「配置工坊」会不会上传我的订阅链接或密钥？", a: "不会。所有占位符替换、随机密钥生成、Diff 计算与文件导出均在当前浏览器内存完成，不发送任何网络请求，关闭或刷新页面后输入立即清空。" },
-  { q: "Surge 的 http://purity.test/report 打不开？", a: "确保启用 Surge/Modules/NodeAudit.sgmodule，先在「策略 → IP Check」选定节点并点首页体检面板 ⟳ 运行一次，再用 http://（非 https://）访问。" },
+  { q: "Surge 的 http://purity.test/report 打不开？", a: "确保启用 Surge/Modules/NodeAudit.sgmodule，先在「策略 → 节点体检」选定节点并点首页体检面板 ⟳ 运行一次，再用 http://（非 https://）访问。" },
   { q: "国内加速 (jsDelivr) 与 GitHub Raw 怎么选？", a: "中国大陆直连环境推荐国内加速（fastly.jsdelivr.net），海外或代理环境选 GitHub Raw（更新无 CDN 缓存延迟）。右上角切换后，导入链接、复制地址与插件图标都会同步切换。" },
   { q: "Stash 提示订阅格式错误？", a: "Stash/Stash.yaml 的 proxy-providers.subscription.url 必须填 YAML 格式订阅，不能填 Base64 混合订阅。" },
   { q: "Egern 怎么添加 Tailscale？", a: "Egern 2.22 正式版未公开 Tailscale YAML 字段，请在 App「工具 → 代理 → + → Tailscale」中添加；前置代理留空直连，切换接受入站后手动重启 VPN。" }
@@ -570,25 +574,25 @@ const loonPlugins = LOON_PLUGINS_BASE.map((p) => {
 
 const payload = {
   repo: {
-    owner: "Bancroft-Li",
-    name: "proxy-configs",
-    branch: "main",
+    owner: REPO_OWNER,
+    name: REPO_NAME,
+    branch: REPO_BRANCH,
     updatedAt: getGitDate(""),
-    githubUrl: "https://github.com/Bancroft-Li/proxy-configs",
-    pagesUrl: "https://bancroft-li.github.io/proxy-configs/",
-    issuesUrl: "https://github.com/Bancroft-Li/proxy-configs/issues",
+    githubUrl: `https://github.com/${REPO_OWNER}/${REPO_NAME}`,
+    pagesUrl: REPO_PAGES_URL,
+    issuesUrl: `https://github.com/${REPO_OWNER}/${REPO_NAME}/issues`,
     sources: {
       cdn: {
         id: "cdn",
         label: "国内加速 (jsDelivr)",
         shortLabel: "jsDelivr",
-        baseUrl: "https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/"
+        baseUrl: `https://fastly.jsdelivr.net/gh/${REPO_OWNER}/${REPO_NAME}@${REPO_BRANCH}/`
       },
       raw: {
         id: "raw",
         label: "GitHub Raw",
         shortLabel: "Raw",
-        baseUrl: "https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/"
+        baseUrl: `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/`
       }
     }
   },

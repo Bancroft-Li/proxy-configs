@@ -17,11 +17,11 @@
 
 | 分类 | 策略组 | 说明 |
 | :--- | :--- | :--- |
-| **General**（7） | `Subscription`（隐藏）、`Proxy`、`Smart Auto`、`Speedtest`、`Fallback`、`Final`、`IP Check` | `Smart Auto` 为低延迟自动优选；`IP Check` 不绑分流规则，专供节点体检 |
-| **AI**（6） | `ChatGPT`、`Gemini`、`AI Tools`、`Auth & Voice`、`TikTok`、`Unlock Fallback` | 默认剔除香港；`Auth & Voice` 独立承载 Turnstile / LiveKit / WorkOS |
-| **Media**（8） | `YouTube`、`Streaming`、`PikPak`、`Telegram`、`WhatsApp`、`Instagram`、`Facebook`、`Twitter` | 单站与高频社媒独立分组 |
-| **Services**（10） | `Google`、`GitHub`、`Cloudflare`、`Microsoft`、`Apple`、`Amazon`、`Global`、`Crypto`、`PayPal`、`Steam` | `Microsoft`/`Apple` 默认 `DIRECT`；`Crypto` 去港；`PayPal` 锁美区；`Steam` 下载 CDN 直连 |
-| **Nodes**（19） | `HK` / `TW` / `JP` / `KR` / `US` / `SG` 各 `Auto` / `Manual` / `Fallback` + `World Manual` | `Fallback` 前置 `REJECT-DROP`，避免全挂时静默直连 |
+| **常规**（7） | `订阅节点`（隐藏）、`代理选择`、`智能优选`、`网络测速`、`故障转移`、`漏网之鱼`、`节点体检` | `智能优选` 采用 Surge Smart Plan 2（家宽/优秀 `0.95` 优先加权，`2x` 轻度降权 `1.08`，排除 `2.5x`）；`节点体检` 不绑分流规则，专供体检切节点 |
+| **AI 服务**（6） | `ChatGPT`、`Gemini`、`AI 工具`、`验证与语音`、`TikTok`、`解锁容灾` | 默认剔除香港；`验证与语音` 独立承载 Turnstile / LiveKit / WorkOS |
+| **媒体与社交**（8） | `YouTube`、`国际流媒体`、`PikPak`、`Telegram`、`WhatsApp`、`Instagram`、`Facebook`、`Twitter` | 单站与高频社媒独立分组 |
+| **平台与服务**（10） | `Google`、`GitHub`、`Cloudflare`、`Microsoft`、`Apple`、`Amazon`、`全球服务`、`加密货币`、`PayPal`、`Steam` | `Microsoft`/`Apple` 默认 `DIRECT`；`加密货币` 去港；`PayPal` 锁美区；`Steam` 下载 CDN 直连 |
+| **地区节点**（19） | `香港` / `台湾` / `日本` / `韩国` / `美国` / `新加坡` 各 `自动` / `手动` / `容灾` + `全球漫游` | 地区 `自动` 全量使用 Surge `smart` 智能选路；`容灾` 前置 `REJECT-DROP`，避免全挂时静默直连 |
 
 ### 关键规则顺序与安全边界
 
@@ -29,8 +29,8 @@
 2. 业务放行白名单（字节图片 CDN / 抖音直播等）→ 先于去广告防误杀
 3. AI 精确优先与广告硬拦 → 先于 `Google` / `Apple` / `Amazon`
 4. 流媒体单站 → 先于 `GlobalMedia` 总表；`GitHub` → 先于 `Amazon`
-5. 国内域名 & `GEOIP,CN`（均带 `no-resolve`）→ `DIRECT`，末位 `FINAL,Final`
-6. **DNS**：阿里 `223.5.5.5` / `223.6.6.6` + `doh.360.cn` 双厂商并发 DoH
+5. 国内域名 & `GEOIP,CN`（均带 `no-resolve`）→ `DIRECT`，末位 `FINAL,漏网之鱼`
+6. **DNS & 测速**：阿里 `223.5.5.5` / `223.6.6.6` + `doh.360.cn` 双厂商并发 DoH；代理测速采用 `http://www.gstatic.com/generate_204`（规避 Cloudflare 对共享出口弹 403 Challenge）
 7. **MITM**：主配置不主动解密任何域名，仅维护高危域名负向排除表
 
 ### 占位符替换清单
@@ -38,7 +38,7 @@
 | 配置项 | 占位符 | 说明 |
 | :--- | :--- | :--- |
 | `http-api` | `REPLACE_WITH_HTTP_API_KEY` | 本机 `127.0.0.1:6166` 控制密钥（MCP 模块需要） |
-| `Subscription` 的 `policy-path` | `REPLACE_WITH_SUBSCRIPTION_URL` | Surge 格式订阅（Clash 订阅先用 Sub-Store 转换） |
+| `订阅节点` 的 `policy-path` | `REPLACE_WITH_SUBSCRIPTION_URL` | Surge 格式订阅（Clash 订阅先用 Sub-Store 转换） |
 | `ca-passphrase` / `ca-p12` | `REPLACE_WITH_CA_...` | 建议直接在 Surge UI「生成新的 CA 证书」 |
 
 不使用 Tailscale 时，删去 `[Proxy]` 中的 `Tailnet` 行及末尾 `[Tailscale home]` 段即可。
@@ -124,7 +124,7 @@
 
 | 参数 | 默认值 | 说明 |
 | :--- | :--- | :--- |
-| `Policy` | `"IP Check"` | 体检策略组名 |
+| `Policy` | `"节点体检"` | 体检策略组名（向下兼容旧值 `"IP Check"`） |
 | `Mode` | `"full"` | `full` 全维度 / `fast` 极速 |
 | `MaskIP` | `"false"` | 出口 IP 打码 |
 | `CheckDNSBL` / `CheckUnlock` / `CheckLatency` / `CheckSpeed` | `"true"` | 20 项 DNSBL、23 项解锁、延迟抖动、Cloudflare 测速（2–4 MB） |

@@ -4,7 +4,7 @@ window.PROXY_HUB_DATA = {
     "owner": "Bancroft-Li",
     "name": "proxy-configs",
     "branch": "main",
-    "updatedAt": "2027-01-01",
+    "updatedAt": "2027-01-02",
     "githubUrl": "https://github.com/Bancroft-Li/proxy-configs",
     "pagesUrl": "https://bancroft-li.github.io/proxy-configs/",
     "issuesUrl": "https://github.com/Bancroft-Li/proxy-configs/issues",
@@ -28,7 +28,7 @@ window.PROXY_HUB_DATA = {
       "id": "apple",
       "title": "Apple 原生规则线",
       "count": "5 份 · 5 端",
-      "summary": "Surge、Loon、Egern、Quantumult X 与 Shadowrocket 共用英文策略组（Proxy / HK Auto / ChatGPT / AI Tools / Final）与 SukkaW + MultiClientProxyCore + blackmatrix7 规则源；AI 与加密服务默认剔除香港，PayPal 与 Talkatone 锁美区。"
+      "summary": "Surge 6（中文分组 + Smart Plan 2）与 Loon、Egern、Quantumult X、Shadowrocket（英文分组）共享 SukkaW + MultiClientProxyCore + blackmatrix7 规则体系；AI 与加密服务默认剔除香港，PayPal 与 Talkatone 锁美区。"
     },
     {
       "id": "mrs",
@@ -60,7 +60,7 @@ window.PROXY_HUB_DATA = {
       "tailscale": "内置 Tailnet",
       "schemeLabel": "导入 Surge",
       "schemePrefix": "surge:///install-config?url=",
-      "subLocation": "[Proxy Group] → Subscription → policy-path",
+      "subLocation": "[Proxy Group] → 订阅节点 → policy-path",
       "placeholders": [
         {
           "key": "http-api",
@@ -88,10 +88,10 @@ window.PROXY_HUB_DATA = {
         "若不使用 Tailscale，可在工坊勾选移除 Tailnet 行与末尾 [Tailscale home] 段。",
         "按需前往「自用 8 端 → Surge 模块」一键安装 30 合 1 去广告、节点深度体检或 MCP 断连模块。"
       ],
-      "notes": "主配置默认不解密任何域名，仅维护高危域名负向排除表；IP Check 策略组不绑分流规则，专供体检切节点使用。",
-      "sizeKB": 63.4,
-      "lines": 1013,
-      "updatedAt": "2026-12-31",
+      "notes": "主配置默认不解密任何域名，仅维护高危域名负向排除表；采用 50 个中文策略组 + gstatic 204 测速 + Smart Plan 2；「节点体检」策略组不绑分流规则，专供体检切节点使用。",
+      "sizeKB": 65.9,
+      "lines": 1012,
+      "updatedAt": "2027-01-02",
       "activePlaceholders": [
         "REPLACE_WITH_HTTP_API_KEY",
         "REPLACE_WITH_SUBSCRIPTION_URL",
@@ -166,9 +166,9 @@ window.PROXY_HUB_DATA = {
         "切换接受入站后重启一次 VPN。"
       ],
       "notes": "基础代理、Tailscale 与抓包免费；DNS 流量控制、模块、重写与脚本需要 Egern Pro。可直接导入本库 Surge 去广告模块。",
-      "sizeKB": 82,
+      "sizeKB": 82.1,
       "lines": 2394,
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "activePlaceholders": [
         "REPLACE_WITH_SUBSCRIPTION_URL"
       ]
@@ -347,9 +347,9 @@ window.PROXY_HUB_DATA = {
         "国内环境建议在工坊把 ruleBaseUrl 切换至 jsDelivr 镜像。"
       ],
       "notes": "修复 Win11 24H2/25H2 TUN 缺少 fake-ip-range6 的超时问题，拦截 YouTube / Google UDP 443 防止 Chrome/Edge QUIC 断流。",
-      "sizeKB": 66.1,
-      "lines": 1485,
-      "updatedAt": "2026-12-31",
+      "sizeKB": 66.2,
+      "lines": 1487,
+      "updatedAt": "2027-01-02",
       "activePlaceholders": []
     }
   ],
@@ -362,11 +362,11 @@ window.PROXY_HUB_DATA = {
       "badge": "30 合 1 · 1,562 条",
       "summary": "整合 30 项高频去广告与效率面板，其中 16 项零 JS 原生运行，去重合并 644 个 MITM 域名，保留 B 站弹幕并适配 Tailnet 入站。",
       "egernName": "自用去广告",
-      "version": "2026.12.29.2",
+      "version": "2026.12.31.1",
       "author": "Bancroft-Li（各原作者见节注）",
       "sizeKB": 224.1,
       "lines": 1669,
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "requiresMitm": true,
       "directives": 1565
     },
@@ -378,11 +378,11 @@ window.PROXY_HUB_DATA = {
       "badge": "远程直连脚本",
       "summary": "两阶段锁定出口 IP + 10 大风控库 + 20 项 DoH DNSBL + 23 项 AI/流媒体解锁 + 延迟抖动与 Cloudflare 测速，报告页 http://purity.test/report。",
       "egernName": "",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "author": "Bancroft-Li",
       "sizeKB": 2.2,
       "lines": 21,
-      "updatedAt": "2026-12-31",
+      "updatedAt": "2027-01-02",
       "requiresMitm": false,
       "directives": 5
     },
@@ -1049,7 +1049,7 @@ window.PROXY_HUB_DATA = {
     },
     {
       "q": "Surge 的 http://purity.test/report 打不开？",
-      "a": "确保启用 Surge/Modules/NodeAudit.sgmodule，先在「策略 → IP Check」选定节点并点首页体检面板 ⟳ 运行一次，再用 http://（非 https://）访问。"
+      "a": "确保启用 Surge/Modules/NodeAudit.sgmodule，先在「策略 → 节点体检」选定节点并点首页体检面板 ⟳ 运行一次，再用 http://（非 https://）访问。"
     },
     {
       "q": "国内加速 (jsDelivr) 与 GitHub Raw 怎么选？",

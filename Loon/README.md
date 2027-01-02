@@ -5,7 +5,6 @@
 | 文件 | 国内加速 (jsDelivr) | GitHub Raw | 说明 |
 | :--- | :---: | :---: | :--- |
 | `Loon.conf` | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Loon/Loon.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Loon/Loon.conf) | 完整版：48 组 / 309 本地 + 53 远程 + **26 套远程直链插件** |
-| `Loon-Lite.conf` | [CONF](https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/Loon/Loon-Lite.conf) | [CONF](https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Loon/Loon-Lite.conf) | 纯净无插件版：相同分流与 DNS 架构，按需自装插件 |
 
 ### 导入要点
 

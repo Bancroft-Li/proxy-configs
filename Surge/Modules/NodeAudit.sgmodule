@@ -2,9 +2,9 @@
 #!desc=Surge 6 单节点多维度深度体检模块（多库交叉风控 + BGP/RDAP + 20 项 DoH DNSBL 黑名单 + 双栈/入口/DNS 出口防泄漏 + 23 项 AI/流媒体/社交解锁 + 延迟抖动 + 5 场景评级）。面板直出精简汇总，点通知或浏览器访问 http://purity.test/report 查看完整离线可视化深度报告（无 MITM、零第三方依赖）。
 #!author=Bancroft-Li
 #!category=工具
-#!version=2.1.0
-#!arguments=Policy:"IP Check",Mode:"full",MaskIP:"false",CheckDNSBL:"true",CheckUnlock:"true",CheckLatency:"true",CheckSpeed:"true",NotifyReport:"true",AbuseIPDBKey:""
-#!arguments-desc=Policy：要体检的策略组名称（默认 IP Check，不绑定分流规则、随便切节点不影响正常上网）。\nMode：full=最全深度模式，fast=极速纯净度模式。\nMaskIP：是否对出口 IP 打码（截图分享用）。\nCheckDNSBL / CheckUnlock / CheckLatency / CheckSpeed：开关 20 项黑名单、23 项解锁、延迟抖动与 Cloudflare 下载测速（2–4 MB 自适应，适配 Surge 4 MB 响应上限）。\nNotifyReport：完成后发送通知，点击通知直接打开 http://purity.test/report 查看完整网页报告。\nAbuseIPDBKey：可选填 AbuseIPDB API Key 增强黑名单维度，留空不影响全部免费接口。
+#!version=2.1.1
+#!arguments=Policy:"节点体检",Mode:"full",MaskIP:"false",CheckDNSBL:"true",CheckUnlock:"true",CheckLatency:"true",CheckSpeed:"true",NotifyReport:"true",AbuseIPDBKey:""
+#!arguments-desc=Policy：要体检的策略组名称（默认 节点体检，不绑定分流规则、随便切节点不影响正常上网）。\nMode：full=最全深度模式，fast=极速纯净度模式。\nMaskIP：是否对出口 IP 打码（截图分享用）。\nCheckDNSBL / CheckUnlock / CheckLatency / CheckSpeed：开关 20 项黑名单、23 项解锁、延迟抖动与 Cloudflare 下载测速（2–4 MB 自适应，适配 Surge 4 MB 响应上限）。\nNotifyReport：完成后发送通知，点击通知直接打开 http://purity.test/report 查看完整网页报告。\nAbuseIPDBKey：可选填 AbuseIPDB API Key 增强黑名单维度，留空不影响全部免费接口。
 
 [General]
 force-http-engine-hosts = %APPEND% purity.test
@@ -13,7 +13,7 @@ force-http-engine-hosts = %APPEND% purity.test
 DOMAIN,purity.test,DIRECT
 
 [Panel]
-NodeAuditUltimate = title="全能节点深度体检", content="在「IP Check」选好节点后点击 ⟳ 深度全测\n完整网页报告：http://purity.test/report", icon=checkmark.shield.fill, icon-color=#0B5FFF, script-name=node-audit-panel
+NodeAuditUltimate = title="全能节点深度体检", content="在「节点体检」选好节点后点击 ⟳ 深度全测\n完整网页报告：http://purity.test/report", icon=checkmark.shield.fill, icon-color=#0B5FFF, script-name=node-audit-panel
 
 [Script]
 node-audit-panel = type=generic, timeout=60, script-path=https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Surge/Scripts/node-audit.js, argument="policy={{{Policy}}}&mode={{{Mode}}}&mask={{{MaskIP}}}&dnsbl={{{CheckDNSBL}}}&unlock={{{CheckUnlock}}}&latency={{{CheckLatency}}}&speed={{{CheckSpeed}}}&notify={{{NotifyReport}}}&abuseKey={{{AbuseIPDBKey}}}"

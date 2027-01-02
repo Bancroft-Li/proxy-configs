@@ -693,6 +693,8 @@ function main(config) {
     '+.localhost',
     '+.home.arpa',
     '+.localdomain',
+    // Tailscale MagicDNS（配合 use-system-hosts 与 Tailscale hosts 同步，不下发 Fake-IP）
+    '+.ts.net',
     'localhost.ptlogin2.qq.com',
     'localhost.sec.qq.com',
     // Windows 11 联网状态检测（防止任务栏出现无网络地球图标）

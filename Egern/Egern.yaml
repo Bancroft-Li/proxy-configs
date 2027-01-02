@@ -2374,7 +2374,7 @@ mitm:
 
 # ---------- 模块（需要 Egern Pro；可直接导入 Surge .sgmodule 与 Loon .lpx 插件） ----------
 modules: []
-  # 示例（取消注释即可启用）：
+  # 示例（取消注释即可启用；若挂载 Surge 模块，注意把其中 `bsbsb.top` 的策略组映射到 `Proxy` 或忽略）：
   # - name: "自用去广告（综合无冲突）"
   #   url: "https://raw.githubusercontent.com/Bancroft-Li/proxy-configs/main/Surge/Modules/AdBlock-Bundle.sgmodule"
   #   update_interval: 86400

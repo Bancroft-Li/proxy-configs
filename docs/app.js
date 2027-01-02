@@ -3559,7 +3559,7 @@
     if (sub) {
       if (cfg.id === "surge") {
         out = out.replace(
-          /^(\s*Subscription\s*=\s*select,\s*policy-path\s*=\s*)REPLACE_WITH_SUBSCRIPTION_URL/gm,
+          /^(\s*(?:订阅节点|Subscription)\s*=\s*select,\s*policy-path\s*=\s*)REPLACE_WITH_SUBSCRIPTION_URL/gm,
           (m) => m.replace("REPLACE_WITH_SUBSCRIPTION_URL", sub)
         );
       } else if (cfg.id === "loon") {
@@ -3592,9 +3592,13 @@
       out = out.replace(/\[Tailscale[^\]]*\][\s\S]*$/i, "");
     }
     if (cfg.id === "loon" && state.builderOptions.useCdnPlugins) {
+      const repoSlug = `${DATA.repo.owner}/${DATA.repo.name}`;
+      const repoBranch = DATA.repo.branch || "main";
+      const escSlug = repoSlug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escBranch = repoBranch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       out = out.replace(
-        /^https:\/\/raw\.githubusercontent\.com\/Bancroft-Li\/proxy-configs\/main\/(Loon\/Plugins\/)/gm,
-        "https://fastly.jsdelivr.net/gh/Bancroft-Li/proxy-configs@main/$1"
+        new RegExp(`^https://raw\\.githubusercontent\\.com/${escSlug}/${escBranch}/(Loon/Plugins/)`, "gm"),
+        `https://fastly.jsdelivr.net/gh/${repoSlug}@${repoBranch}/$1`
       );
     }
     if (cfg.id === "qx" && state.builderOptions.optParser) {

@@ -1,5 +1,7 @@
-# Live configs with secrets (only sanitized templates are tracked)
-surge/Conf/Tailscale.conf
+# Live configs & local-only files (only sanitized templates are tracked)
+Tailscale.conf
+*.local.*
+secrets*.json
 
 # Backups, certificates, and private keys
 *.bak
@@ -8,6 +10,7 @@ surge/Conf/Tailscale.conf
 *.pem
 *.key
 
-# OS artifacts
+# Tooling & OS artifacts
+.playwright-mcp/
 .DS_Store
 Thumbs.db
