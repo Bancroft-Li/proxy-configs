@@ -576,29 +576,9 @@ const loonPlugins = LOON_PLUGINS_BASE.map((p) => {
   };
 });
 
-const bancroftIcons = (() => {
-  const iconDir = path.join(ROOT, "docs", "assets", "icons");
-  if (!fs.existsSync(iconDir)) return [];
-  const labelMap = new Map();
-  for (const m of SURGE_MODULES_BASE) {
-    if (m.icon) labelMap.set(path.basename(m.icon), m.name);
-  }
-  for (const p of LOON_PLUGINS_BASE) {
-    if (p.brandIcon && !labelMap.has(path.basename(p.brandIcon))) {
-      labelMap.set(path.basename(p.brandIcon), p.name);
-    }
-  }
-  return fs.readdirSync(iconDir)
-    .filter((f) => /^bancroft-.*\.svg$/i.test(f))
-    .sort((a, b) => a.localeCompare(b))
-    .map((file) => ({
-      id: file.replace(/^bancroft-|\.svg$/gi, ""),
-      file,
-      path: `assets/icons/${file}`,
-      repoPath: `docs/assets/icons/${file}`,
-      label: labelMap.get(file) || file.replace(/^bancroft-|\.svg$/gi, "")
-    }));
-})();
+const bancroftIcons = JSON.parse(
+  fs.readFileSync(path.join(ROOT, ".github", "scripts", "bancroft-icons-catalog.json"), "utf8")
+);
 
 const payload = {
   repo: {

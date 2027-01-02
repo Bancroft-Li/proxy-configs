@@ -1,0 +1,738 @@
+{
+  "name": "Bancroft Obsidian Gold",
+  "version": "1.0.0",
+  "count": 115,
+  "pngSize": 256,
+  "cdnBase": "https://fastly.jsdelivr.net/gh/Bancroft-Li/bancroft-modules@main/Icons/PNG/",
+  "rawBase": "https://raw.githubusercontent.com/Bancroft-Li/bancroft-modules/main/Icons/PNG/",
+  "categories": [
+    {
+      "id": "proxy",
+      "title": "核心策略与网络"
+    },
+    {
+      "id": "ai",
+      "title": "AI 与智能助手"
+    },
+    {
+      "id": "media",
+      "title": "国际流媒体与影音"
+    },
+    {
+      "id": "cn-media",
+      "title": "国内影音与阅读"
+    },
+    {
+      "id": "social",
+      "title": "社交与通讯"
+    },
+    {
+      "id": "tech",
+      "title": "科技巨头、云端与开发"
+    },
+    {
+      "id": "life",
+      "title": "金融、电商、游戏与生活"
+    },
+    {
+      "id": "region",
+      "title": "国家与地区（世界时星盘）"
+    },
+    {
+      "id": "brand",
+      "title": "Bancroft 自研与效率工具"
+    }
+  ],
+  "icons": [
+    {
+      "name": "Proxy",
+      "label": "代理选择",
+      "cat": "proxy",
+      "aliases": "代理 节点 手动选择"
+    },
+    {
+      "name": "Direct",
+      "label": "全球直连",
+      "cat": "proxy",
+      "aliases": "直连 国内"
+    },
+    {
+      "name": "Reject",
+      "label": "广告拦截",
+      "cat": "proxy",
+      "aliases": "拒绝 屏蔽 拦截"
+    },
+    {
+      "name": "Final",
+      "label": "漏网之鱼",
+      "cat": "proxy",
+      "aliases": "兜底 最终"
+    },
+    {
+      "name": "Auto",
+      "label": "自动优选",
+      "cat": "proxy",
+      "aliases": "自动测速 智能优选"
+    },
+    {
+      "name": "Fallback",
+      "label": "故障转移",
+      "cat": "proxy",
+      "aliases": "容灾 切换"
+    },
+    {
+      "name": "Round_Robin",
+      "label": "负载均衡",
+      "cat": "proxy",
+      "aliases": "轮询 均衡"
+    },
+    {
+      "name": "Global",
+      "label": "全局代理",
+      "cat": "proxy",
+      "aliases": "全球 国际"
+    },
+    {
+      "name": "Speedtest",
+      "label": "网络测速",
+      "cat": "proxy",
+      "aliases": "测速 延迟"
+    },
+    {
+      "name": "Unlock",
+      "label": "流媒体解锁",
+      "cat": "proxy",
+      "aliases": "解锁 地区"
+    },
+    {
+      "name": "Bypass",
+      "label": "分流绕过",
+      "cat": "proxy",
+      "aliases": "绕过 白名单"
+    },
+    {
+      "name": "Available",
+      "label": "可用节点",
+      "cat": "proxy",
+      "aliases": "健康 可用 节点"
+    },
+    {
+      "name": "Server",
+      "label": "自建节点",
+      "cat": "proxy",
+      "aliases": "服务器 订阅节点"
+    },
+    {
+      "name": "Cellular",
+      "label": "蜂窝网络",
+      "cat": "proxy",
+      "aliases": "5G 移动 流量"
+    },
+    {
+      "name": "Download",
+      "label": "下载与网盘",
+      "cat": "proxy",
+      "aliases": "下载 PT BT"
+    },
+    {
+      "name": "Advertising",
+      "label": "去广告合集",
+      "cat": "proxy",
+      "aliases": "广告 净化 屏蔽"
+    },
+    {
+      "name": "Cloud",
+      "label": "云端服务",
+      "cat": "proxy",
+      "aliases": "云盘 同步"
+    },
+    {
+      "name": "WiFi",
+      "label": "无线网络",
+      "cat": "proxy",
+      "aliases": "局域网 无线"
+    },
+    {
+      "name": "Tailscale",
+      "label": "Tailscale 组网",
+      "cat": "proxy",
+      "aliases": "内网穿透 Tailnet 异地组网"
+    },
+    {
+      "name": "Lock",
+      "label": "隐私安全",
+      "cat": "proxy",
+      "aliases": "加密 证书 MITM"
+    },
+    {
+      "name": "AI",
+      "label": "AI 人工智能",
+      "cat": "ai",
+      "aliases": "大模型 智能"
+    },
+    {
+      "name": "ChatGPT",
+      "label": "ChatGPT / OpenAI",
+      "cat": "ai",
+      "aliases": "openai gpt"
+    },
+    {
+      "name": "Claude",
+      "label": "Claude / Anthropic",
+      "cat": "ai",
+      "aliases": "anthropic claude"
+    },
+    {
+      "name": "Gemini",
+      "label": "Google Gemini",
+      "cat": "ai",
+      "aliases": "google gemini ai"
+    },
+    {
+      "name": "Grok",
+      "label": "xAI Grok",
+      "cat": "ai",
+      "aliases": "xai grok"
+    },
+    {
+      "name": "Copilot",
+      "label": "Microsoft Copilot",
+      "cat": "ai",
+      "aliases": "github copilot 微软"
+    },
+    {
+      "name": "Perplexity",
+      "label": "Perplexity AI",
+      "cat": "ai",
+      "aliases": "perplexity 搜索"
+    },
+    {
+      "name": "DeepSeek",
+      "label": "DeepSeek",
+      "cat": "ai",
+      "aliases": "deepseek 深度求索"
+    },
+    {
+      "name": "Bot",
+      "label": "智能机器人",
+      "cat": "ai",
+      "aliases": "机器人 脚本"
+    },
+    {
+      "name": "Lab",
+      "label": "实验与脚本",
+      "cat": "ai",
+      "aliases": "实验室 boxjs 测试"
+    },
+    {
+      "name": "Media",
+      "label": "影音流媒体",
+      "cat": "media",
+      "aliases": "流媒体 视频"
+    },
+    {
+      "name": "ForeignMedia",
+      "label": "国际流媒体",
+      "cat": "media",
+      "aliases": "国外媒体 海外影音"
+    },
+    {
+      "name": "DomesticMedia",
+      "label": "国内流媒体",
+      "cat": "media",
+      "aliases": "国内影音 媒体"
+    },
+    {
+      "name": "YouTube",
+      "label": "YouTube",
+      "cat": "media",
+      "aliases": "油管 视频"
+    },
+    {
+      "name": "Netflix",
+      "label": "Netflix",
+      "cat": "media",
+      "aliases": "奈飞 网飞"
+    },
+    {
+      "name": "DisneyPlus",
+      "label": "Disney+",
+      "cat": "media",
+      "aliases": "迪士尼 disney"
+    },
+    {
+      "name": "Spotify",
+      "label": "Spotify",
+      "cat": "media",
+      "aliases": "声破天 音乐"
+    },
+    {
+      "name": "TikTok",
+      "label": "TikTok",
+      "cat": "media",
+      "aliases": "海外抖音 短视频"
+    },
+    {
+      "name": "Twitch",
+      "label": "Twitch",
+      "cat": "media",
+      "aliases": "直播 游戏直播"
+    },
+    {
+      "name": "Emby",
+      "label": "Emby",
+      "cat": "media",
+      "aliases": "影音库 媒体库"
+    },
+    {
+      "name": "Apple_TV",
+      "label": "Apple TV+",
+      "cat": "media",
+      "aliases": "appletv 电视"
+    },
+    {
+      "name": "HBO",
+      "label": "Max / HBO",
+      "cat": "media",
+      "aliases": "hbo max 流媒体"
+    },
+    {
+      "name": "Bilibili",
+      "label": "哔哩哔哩",
+      "cat": "cn-media",
+      "aliases": "b站 bilibili 弹幕"
+    },
+    {
+      "name": "NetEase_Music",
+      "label": "网易云音乐",
+      "cat": "cn-media",
+      "aliases": "网易云 音乐"
+    },
+    {
+      "name": "QQ_Music",
+      "label": "QQ 音乐",
+      "cat": "cn-media",
+      "aliases": "qq音乐 腾讯音乐"
+    },
+    {
+      "name": "Soda_Music",
+      "label": "汽水音乐",
+      "cat": "cn-media",
+      "aliases": "汽水 音乐"
+    },
+    {
+      "name": "Douyin",
+      "label": "抖音",
+      "cat": "cn-media",
+      "aliases": "抖音 短视频"
+    },
+    {
+      "name": "Hongguo",
+      "label": "红果短剧",
+      "cat": "cn-media",
+      "aliases": "短剧 红果"
+    },
+    {
+      "name": "iQIYI",
+      "label": "爱奇艺",
+      "cat": "cn-media",
+      "aliases": "爱奇艺 视频"
+    },
+    {
+      "name": "Youku",
+      "label": "优酷视频",
+      "cat": "cn-media",
+      "aliases": "优酷 视频"
+    },
+    {
+      "name": "MangoTV",
+      "label": "芒果 TV",
+      "cat": "cn-media",
+      "aliases": "芒果 综艺"
+    },
+    {
+      "name": "Tencent_Video",
+      "label": "腾讯视频",
+      "cat": "cn-media",
+      "aliases": "腾讯 视频"
+    },
+    {
+      "name": "Reading",
+      "label": "小说与漫画",
+      "cat": "cn-media",
+      "aliases": "阅读 番茄 七猫 起点"
+    },
+    {
+      "name": "Telegram",
+      "label": "Telegram",
+      "cat": "social",
+      "aliases": "电报 tg 纸飞机"
+    },
+    {
+      "name": "X",
+      "label": "X / Twitter",
+      "cat": "social",
+      "aliases": "推特 twitter x"
+    },
+    {
+      "name": "Discord",
+      "label": "Discord",
+      "cat": "social",
+      "aliases": "社区 语音"
+    },
+    {
+      "name": "WhatsApp",
+      "label": "WhatsApp",
+      "cat": "social",
+      "aliases": "聊天 通讯"
+    },
+    {
+      "name": "Line",
+      "label": "LINE",
+      "cat": "social",
+      "aliases": "连我 通讯"
+    },
+    {
+      "name": "Instagram",
+      "label": "Instagram",
+      "cat": "social",
+      "aliases": "ins 照片"
+    },
+    {
+      "name": "Facebook",
+      "label": "Facebook",
+      "cat": "social",
+      "aliases": "脸书 fb"
+    },
+    {
+      "name": "LinkedIn",
+      "label": "LinkedIn",
+      "cat": "social",
+      "aliases": "领英 职场"
+    },
+    {
+      "name": "WeChat",
+      "label": "微信",
+      "cat": "social",
+      "aliases": "wechat 微信"
+    },
+    {
+      "name": "Weibo",
+      "label": "微博",
+      "cat": "social",
+      "aliases": "weibo 微博"
+    },
+    {
+      "name": "Xiaohongshu",
+      "label": "小红书",
+      "cat": "social",
+      "aliases": "xhs 红书"
+    },
+    {
+      "name": "Zhihu",
+      "label": "知乎",
+      "cat": "social",
+      "aliases": "zhihu 问答"
+    },
+    {
+      "name": "Apple",
+      "label": "Apple 服务",
+      "cat": "tech",
+      "aliases": "苹果 ios macos"
+    },
+    {
+      "name": "iCloud",
+      "label": "iCloud 同步",
+      "cat": "tech",
+      "aliases": "苹果云 同步"
+    },
+    {
+      "name": "App_Store",
+      "label": "App Store",
+      "cat": "tech",
+      "aliases": "苹果商店 应用商店"
+    },
+    {
+      "name": "Siri",
+      "label": "Apple Intelligence / Siri",
+      "cat": "tech",
+      "aliases": "siri 苹果ai"
+    },
+    {
+      "name": "Google",
+      "label": "Google 服务",
+      "cat": "tech",
+      "aliases": "谷歌 google"
+    },
+    {
+      "name": "Google_Search",
+      "label": "Google 搜索",
+      "cat": "tech",
+      "aliases": "谷歌搜索"
+    },
+    {
+      "name": "Microsoft",
+      "label": "Microsoft 微软",
+      "cat": "tech",
+      "aliases": "微软 windows"
+    },
+    {
+      "name": "OneDrive",
+      "label": "OneDrive",
+      "cat": "tech",
+      "aliases": "微软云 网盘"
+    },
+    {
+      "name": "Outlook",
+      "label": "Outlook 邮箱",
+      "cat": "tech",
+      "aliases": "邮件 邮箱"
+    },
+    {
+      "name": "GitHub",
+      "label": "GitHub",
+      "cat": "tech",
+      "aliases": "代码 开源 git"
+    },
+    {
+      "name": "Cloudflare",
+      "label": "Cloudflare",
+      "cat": "tech",
+      "aliases": "cf cdn warp"
+    },
+    {
+      "name": "Meta",
+      "label": "Meta",
+      "cat": "tech",
+      "aliases": "meta 脸书"
+    },
+    {
+      "name": "PayPal",
+      "label": "PayPal 支付",
+      "cat": "life",
+      "aliases": "贝宝 支付 金融"
+    },
+    {
+      "name": "Crypto",
+      "label": "加密货币",
+      "cat": "life",
+      "aliases": "比特币 币安 okx web3"
+    },
+    {
+      "name": "Amazon",
+      "label": "Amazon 亚马逊",
+      "cat": "life",
+      "aliases": "亚马逊 购物 海淘"
+    },
+    {
+      "name": "Steam",
+      "label": "Steam 游戏",
+      "cat": "life",
+      "aliases": "steam 游戏 平台"
+    },
+    {
+      "name": "PlayStation",
+      "label": "PlayStation",
+      "cat": "life",
+      "aliases": "ps5 主机 游戏"
+    },
+    {
+      "name": "Nintendo",
+      "label": "Nintendo Switch",
+      "cat": "life",
+      "aliases": "任天堂 switch 游戏"
+    },
+    {
+      "name": "Epic",
+      "label": "Epic Games",
+      "cat": "life",
+      "aliases": "游戏 epic"
+    },
+    {
+      "name": "JD",
+      "label": "京东",
+      "cat": "life",
+      "aliases": "京东 比价 购物"
+    },
+    {
+      "name": "Taobao",
+      "label": "淘宝 / 拼多多",
+      "cat": "life",
+      "aliases": "淘宝 天猫 拼多多 电商"
+    },
+    {
+      "name": "Xianyu",
+      "label": "闲鱼",
+      "cat": "life",
+      "aliases": "闲鱼 二手"
+    },
+    {
+      "name": "Meituan",
+      "label": "美团",
+      "cat": "life",
+      "aliases": "美团 外卖 生活"
+    },
+    {
+      "name": "DiDi",
+      "label": "滴滴出行",
+      "cat": "life",
+      "aliases": "滴滴 打车 出行"
+    },
+    {
+      "name": "Maps",
+      "label": "地图导航",
+      "cat": "life",
+      "aliases": "高德 地图 出行"
+    },
+    {
+      "name": "Hong_Kong",
+      "label": "香港节点",
+      "cat": "region",
+      "aliases": "香港 hk"
+    },
+    {
+      "name": "Taiwan",
+      "label": "台湾节点",
+      "cat": "region",
+      "aliases": "台湾 tw"
+    },
+    {
+      "name": "Japan",
+      "label": "日本节点",
+      "cat": "region",
+      "aliases": "日本 jp"
+    },
+    {
+      "name": "Singapore",
+      "label": "新加坡节点",
+      "cat": "region",
+      "aliases": "新加坡 sg 狮城"
+    },
+    {
+      "name": "United_States",
+      "label": "美国节点",
+      "cat": "region",
+      "aliases": "美国 us 美区"
+    },
+    {
+      "name": "United_Kingdom",
+      "label": "英国节点",
+      "cat": "region",
+      "aliases": "英国 uk gb"
+    },
+    {
+      "name": "Korea",
+      "label": "韩国节点",
+      "cat": "region",
+      "aliases": "韩国 kr"
+    },
+    {
+      "name": "Germany",
+      "label": "德国节点",
+      "cat": "region",
+      "aliases": "德国 de"
+    },
+    {
+      "name": "France",
+      "label": "法国节点",
+      "cat": "region",
+      "aliases": "法国 fr"
+    },
+    {
+      "name": "Canada",
+      "label": "加拿大节点",
+      "cat": "region",
+      "aliases": "加拿大 ca"
+    },
+    {
+      "name": "Australia",
+      "label": "澳大利亚节点",
+      "cat": "region",
+      "aliases": "澳洲 澳大利亚 au"
+    },
+    {
+      "name": "Netherlands",
+      "label": "荷兰节点",
+      "cat": "region",
+      "aliases": "荷兰 nl"
+    },
+    {
+      "name": "China",
+      "label": "中国直连",
+      "cat": "region",
+      "aliases": "中国 大陆 cn"
+    },
+    {
+      "name": "India",
+      "label": "印度节点",
+      "cat": "region",
+      "aliases": "印度 in"
+    },
+    {
+      "name": "Russia",
+      "label": "俄罗斯节点",
+      "cat": "region",
+      "aliases": "俄罗斯 ru"
+    },
+    {
+      "name": "Brazil",
+      "label": "巴西节点",
+      "cat": "region",
+      "aliases": "巴西 br"
+    },
+    {
+      "name": "World_Map",
+      "label": "其他地区",
+      "cat": "region",
+      "aliases": "其他 全球 地区"
+    },
+    {
+      "name": "Bancroft",
+      "label": "Bancroft 主纹章",
+      "cat": "brand",
+      "aliases": "bancroft 品牌 纹章"
+    },
+    {
+      "name": "NodeAudit",
+      "label": "全能节点深度体检 Pro",
+      "cat": "brand",
+      "aliases": "节点体检 体检 探针"
+    },
+    {
+      "name": "KillMCP",
+      "label": "打断连接 (MCP)",
+      "cat": "brand",
+      "aliases": "断连 蜂窝 mcp"
+    },
+    {
+      "name": "SubStore",
+      "label": "Sub-Store",
+      "cat": "brand",
+      "aliases": "订阅管理 转换"
+    },
+    {
+      "name": "Toolkit",
+      "label": "效率工具箱",
+      "cat": "brand",
+      "aliases": "工具箱 warp"
+    },
+    {
+      "name": "DirectLink",
+      "label": "外链直跳与反检测",
+      "cat": "brand",
+      "aliases": "直跳 反检测 链接"
+    },
+    {
+      "name": "AppSplash",
+      "label": "启动页去广告",
+      "cat": "brand",
+      "aliases": "开屏 兜底 去广告"
+    },
+    {
+      "name": "Netdisk",
+      "label": "网盘与社区",
+      "cat": "brand",
+      "aliases": "网盘 社区 游戏"
+    }
+  ]
+}

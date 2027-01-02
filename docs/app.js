@@ -5058,12 +5058,13 @@
   const ICON_PACKS = [
     {
       id: "bancroft-gold",
-      label: "Bancroft 曜石金（自研）",
-      isLocalBrand: true,
-      repo: `${DATA.repo.owner}/${DATA.repo.name}`,
-      branch: DATA.repo.branch || "main",
-      dir: "docs/assets/icons/",
-      jsonUrl: ""
+      label: "Bancroft 曜石金（115 枚）",
+      isBancroftSet: true,
+      repo: "Bancroft-Li/bancroft-modules",
+      branch: "main",
+      dir: "Icons/PNG/",
+      jsonUrl: "https://raw.githubusercontent.com/Bancroft-Li/bancroft-modules/main/Icons/BancroftGold-Raw.json",
+      cdnJsonUrl: "https://fastly.jsdelivr.net/gh/Bancroft-Li/bancroft-modules@main/Icons/BancroftGold.json"
     },
     {
       id: "qure-color",
@@ -5146,10 +5147,25 @@
           onClick: () => { state.iconPack = p.id; renderIcons(); }
         })
       ));
-      const isLocalBrand = Boolean(pack.isLocalBrand);
+      const isBancroftSet = Boolean(pack.isBancroftSet);
+      const brandCatalog = DATA.bancroftIcons || { categories: [], icons: [] };
+      const brandCats = [
+        { id: "all", title: "全部" },
+        ...(brandCatalog.categories || [])
+      ];
+
       if (catChips) {
-        catChips.hidden = isLocalBrand;
-        if (!isLocalBrand) {
+        catChips.hidden = false;
+        if (isBancroftSet) {
+          if (!brandCats.some((c) => c.id === state.iconCat)) state.iconCat = "all";
+          catChips.replaceChildren(...brandCats.map((c) =>
+            el("button", {
+              type: "button", class: "chip", "aria-pressed": String(state.iconCat === c.id), text: c.title,
+              onClick: () => { state.iconCat = c.id; renderIcons(); }
+            })
+          ));
+        } else {
+          if (!ICON_CAT_MAP[state.iconCat]) state.iconCat = "all";
           catChips.replaceChildren(...Object.entries(ICON_CAT_MAP).map(([cid, meta]) =>
             el("button", {
               type: "button", class: "chip", "aria-pressed": String(state.iconCat === cid), text: meta.label,
@@ -5158,26 +5174,28 @@
           ));
         }
       }
-      if (copyJsonBtn) copyJsonBtn.hidden = isLocalBrand;
-      if (loadFullBtn) loadFullBtn.hidden = isLocalBrand;
+      if (copyJsonBtn) copyJsonBtn.hidden = false;
+      if (loadFullBtn) loadFullBtn.hidden = isBancroftSet;
       grid.dataset.bg = state.iconBg;
 
-      if (isLocalBrand) {
-        const list = DATA.bancroftIcons || [];
+      if (isBancroftSet) {
+        const list = brandCatalog.icons || [];
+        const byCat = state.iconCat === "all" ? list : list.filter((it) => it.cat === state.iconCat);
         const rawQ = state.iconSearch.trim().toLowerCase();
         const filtered = rawQ
-          ? list.filter((it) => it.label.toLowerCase().includes(rawQ) || it.id.toLowerCase().includes(rawQ) || it.file.toLowerCase().includes(rawQ))
-          : list;
-        countEl.textContent = `${pack.label} · 显示 ${filtered.length} / ${list.length} 枚专属矢量图标（SVG 无损，点击复制直链）`;
+          ? byCat.filter((it) => `${it.name} ${it.label} ${it.aliases || ""}`.toLowerCase().includes(rawQ))
+          : byCat;
+        countEl.textContent = `${pack.label} · 显示 ${filtered.length} / ${list.length} 枚（256×256 PNG，点击复制直链）`;
         grid.replaceChildren(...filtered.map((it) => {
-          const remoteUrl = repoFileUrl(it.repoPath);
+          const rawUrl = `https://raw.githubusercontent.com/${pack.repo}/${pack.branch}/${pack.dir}${it.name}.png`;
+          const finalUrl = rewriteMirrorUrl(rawUrl);
           return el("button", {
             type: "button",
             class: "icon-tile",
-            title: `点击复制 ${it.label}（${it.file}）直链`,
+            title: `点击复制 ${it.label}（${it.name}.png）直链`,
             onClick: (e) => {
               const tile = e.currentTarget;
-              copyText(remoteUrl, null, `已复制 ${it.file}`);
+              copyText(finalUrl, null, `已复制 ${it.name}.png`);
               tile.classList.add("is-just-copied");
               clearTimeout(tile._cpT);
               tile._cpT = setTimeout(() => tile.classList.remove("is-just-copied"), 1100);
@@ -5185,10 +5203,11 @@
           },
             el("span", { class: "icon-tile-preview" },
               el("img", {
-                src: it.path,
+                src: finalUrl,
                 alt: it.label,
                 loading: "lazy",
-                decoding: "async"
+                decoding: "async",
+                referrerpolicy: "no-referrer"
               })
             ),
             el("span", { text: it.label })
@@ -5247,7 +5266,11 @@
       });
     }
 
-    copyJsonBtn.addEventListener("click", (e) => copyText(rewriteMirrorUrl(getPack().jsonUrl), e.currentTarget, "已复制 JSON"));
+    copyJsonBtn.addEventListener("click", (e) => {
+      const p = getPack();
+      const targetJson = p.cdnJsonUrl && state.source === "cdn" ? p.cdnJsonUrl : rewriteMirrorUrl(p.jsonUrl);
+      copyText(targetJson, e.currentTarget, "已复制 JSON");
+    });
     loadFullBtn.addEventListener("click", async () => {
       const pack = getPack();
       loadFullBtn.textContent = "加载中…";
