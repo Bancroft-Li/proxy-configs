@@ -1194,6 +1194,16 @@
           u: repoRawUrl(cfg.path), localPath: cfg.path, i: "", a: "Bancroft-Li", s: "本站自用", c: "self", k: cfg.format.includes("JS") ? "override" : "config", self: 1, dt: cfg.updatedAt, builderId: cfg.id
         });
       }
+      if (clientId === "stash") {
+        for (const o of DATA.stashOverrides || []) {
+          out.push({
+            _id: `self:${o.url}`, n: o.name, d: o.summary,
+            u: o.url, localPath: "", i: o.icon || "assets/icons/bancroft-adblock.svg",
+            a: "Bancroft-Li", s: "本站自用", repo: o.repo || "Bancroft-Li/bancroft-modules",
+            c: o.category || "tools", k: "override", m: o.requiresMitm ? 1 : 0, self: 1, dt: o.updatedAt || ""
+          });
+        }
+      }
     }
     return out;
   }

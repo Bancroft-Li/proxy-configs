@@ -1087,6 +1087,44 @@ window.PROXY_HUB_DATA = {
       "isExternal": false
     }
   ],
+  "stashOverrides": [
+    {
+      "id": "stash-node-audit",
+      "name": "全能节点深度体检 Pro",
+      "fileName": "NodeAudit.stoverride",
+      "url": "https://raw.githubusercontent.com/Bancroft-Li/bancroft-modules/main/Stash/Overrides/NodeAudit.stoverride",
+      "repo": "Bancroft-Li/bancroft-modules",
+      "icon": "assets/icons/bancroft-node-audit.svg",
+      "category": "tools",
+      "requiresMitm": false,
+      "updatedAt": "2027-01-02",
+      "summary": "两阶段锁定出口 IP + 10 大风控库 + 20 项 DoH DNSBL + 23 项解锁 + 测速；Stash 5.1+ 首页磁贴动态着色 + http://purity.test/report（零 MITM）。"
+    },
+    {
+      "id": "stash-adblock-pure",
+      "name": "无冲突去广告与净化（零脚本版）",
+      "fileName": "AdBlock-Pure.stoverride",
+      "url": "https://raw.githubusercontent.com/Bancroft-Li/bancroft-modules/main/Stash/Overrides/AdBlock-Pure.stoverride",
+      "repo": "Bancroft-Li/bancroft-modules",
+      "icon": "assets/icons/bancroft-adblock.svg",
+      "category": "adblock",
+      "requiresMitm": true,
+      "updatedAt": "2027-01-02",
+      "summary": "零 JS 原生覆写：前置屏蔽 76 条 B 站 PCDN（保留弹幕）、高频广告 SDK/开屏接口拦截、微信图片外链防盗链修复与跳过代理检测。"
+    },
+    {
+      "id": "stash-net-opt",
+      "name": "网络与体验增强（QUIC 防断流 + 外链直跳）",
+      "fileName": "Network-Optimize.stoverride",
+      "url": "https://raw.githubusercontent.com/Bancroft-Li/bancroft-modules/main/Stash/Overrides/Network-Optimize.stoverride",
+      "repo": "Bancroft-Li/bancroft-modules",
+      "icon": "assets/icons/bancroft-direct-link.svg",
+      "category": "tools",
+      "requiresMitm": true,
+      "updatedAt": "2027-01-02",
+      "summary": "阻断 YouTube/Google UDP 443 QUIC 防弱网断流，追加 Tailscale 与运营商认证 fake-ip-filter，支持知乎/CSDN/掘金/简书/QQ/微博外链自动直跳。"
+    }
+  ],
   "bancroftIcons": {
     "name": "Bancroft Obsidian Gold",
     "version": "1.0.0",
