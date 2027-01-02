@@ -414,6 +414,7 @@ const SURGE_MODULES_BASE = [
     name: "自用去广告（综合无冲突）",
     fileName: "AdBlock-Bundle.sgmodule",
     path: "Surge/Modules/AdBlock-Bundle.sgmodule",
+    icon: "assets/icons/bancroft-adblock.svg",
     badge: "30 合 1 · 1,562 条",
     summary:
       "整合 30 项高频去广告与效率面板，其中 16 项零 JS 原生运行，去重合并 644 个 MITM 域名，保留 B 站弹幕并适配 Tailnet 入站。",
@@ -424,6 +425,7 @@ const SURGE_MODULES_BASE = [
     name: "全能节点深度体检 Pro",
     fileName: "NodeAudit.sgmodule",
     path: "Surge/Modules/NodeAudit.sgmodule",
+    icon: "assets/icons/bancroft-node-audit.svg",
     badge: "远程直连脚本",
     summary:
       "两阶段锁定出口 IP + 10 大风控库 + 20 项 DoH DNSBL + 23 项 AI/流媒体解锁 + 延迟抖动与 Cloudflare 测速，报告页 http://purity.test/report。",
@@ -434,6 +436,7 @@ const SURGE_MODULES_BASE = [
     name: "打断连接 (MCP)",
     fileName: "KillActive-MCP.sgmodule",
     path: "Surge/Modules/KillActive-MCP.sgmodule",
+    icon: "assets/icons/bancroft-kill-mcp.svg",
     badge: "需 http-api-mcp",
     summary:
       "仅在 Wi-Fi 断开切蜂窝 5G 时清理残留死连接，自动放行 Tailscale、本机 MCP、APNs 与 iCloud；已移除定时全杀任务。",
@@ -475,32 +478,32 @@ const SURGE_BUNDLE_ITEMS = [
 ];
 
 const LOON_PLUGINS_BASE = [
-  { name: "全能节点深度体检 Pro", file: "NodeAudit.lpx", path: "Loon/Plugins/NodeAudit.lpx", category: "核心效率", summary: "直连 Loon/Scripts/node-audit.js，长按节点弹出深浅色 HTML 报告" },
-  { name: "Sub-Store 官方直链版", file: "Sub-Store.lpx", path: "Loon/Plugins/Sub-Store.lpx", category: "核心效率", summary: "直连 Sub-Store release 分支，默认走 Proxy 策略" },
-  { name: "效率工具箱", file: "NodeTools-Toolkit.lpx", path: "Loon/Plugins/NodeTools-Toolkit.lpx", category: "核心效率", summary: "WARP 面板 + Loon 插件仓库 + Safari 快捷搜索" },
-  { name: "外链直跳与跳过代理检测", file: "DirectLink-AntiDetect.lpx", path: "Loon/Plugins/DirectLink-AntiDetect.lpx", category: "核心效率", summary: "常见外链中转页自动直跳 + 跳过代理检测" },
+  { name: "全能节点深度体检 Pro", file: "NodeAudit.lpx", path: "Loon/Plugins/NodeAudit.lpx", brandIcon: "assets/icons/bancroft-node-audit.svg", category: "核心效率", summary: "直连 Loon/Scripts/node-audit.js，长按节点弹出深浅色 HTML 报告" },
+  { name: "Sub-Store 官方直链版", file: "Sub-Store.lpx", path: "Loon/Plugins/Sub-Store.lpx", brandIcon: "assets/icons/bancroft-sub-store.svg", category: "核心效率", summary: "直连 Sub-Store release 分支，默认走 Proxy 策略" },
+  { name: "效率工具箱", file: "NodeTools-Toolkit.lpx", path: "Loon/Plugins/NodeTools-Toolkit.lpx", brandIcon: "assets/icons/bancroft-toolkit.svg", category: "核心效率", summary: "WARP 面板 + Loon 插件仓库 + Safari 快捷搜索" },
+  { name: "外链直跳与跳过代理检测", file: "DirectLink-AntiDetect.lpx", path: "Loon/Plugins/DirectLink-AntiDetect.lpx", brandIcon: "assets/icons/bancroft-direct-link.svg", category: "核心效率", summary: "常见外链中转页自动直跳 + 跳过代理检测" },
   { name: "Script-Hub", file: "script-hub.loon.plugin", externalUrl: "https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.loon.plugin", repo: "Script-Hub-Org/Script-Hub", icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Script.png", author: "Script-Hub-Org", category: "核心效率", zeroJs: false, counts: "官方活仓", summary: "跨端重写/规则转换工具（随上游自动更新）" },
   { name: "BoxJs", file: "boxjs.rewrite.loon.plugin", externalUrl: "https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.loon.plugin", repo: "chavyleung/scripts", icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Lab.png", author: "chavyleung", category: "核心效率", zeroJs: false, counts: "官方活仓", summary: "脚本数据与配置管理面板（随上游自动更新）" },
-  { name: "YouTube 增强去广告", file: "YouTube-Enhance.lpx", path: "Loon/Plugins/YouTube-Enhance.lpx", category: "影音短视频", summary: "去广告 + 字幕/歌词翻译 + 底部按钮显隐开关" },
-  { name: "哔哩哔哩终极增强", keywords: "B站 bilibili", file: "Bilibili-Ultimate.lpx", path: "Loon/Plugins/Bilibili-Ultimate.lpx", category: "影音短视频", summary: "原生增强去广告 + 空降助手 + 77 条 PCDN 屏蔽" },
-  { name: "网易云音乐去广告与精简", file: "NetEaseMusic-Pure.lpx", path: "Loon/Plugins/NetEaseMusic-Pure.lpx", category: "影音短视频", summary: "去开屏推广，提供 12 项栏目独立开关" },
-  { name: "汽水音乐去广告", file: "SodaMusic-Pure.lpx", path: "Loon/Plugins/SodaMusic-Pure.lpx", category: "影音短视频", summary: "零 JS 拦截开屏、推荐流与商业化弹窗" },
-  { name: "红果短剧去广告", file: "Hongguo-Pure.lpx", path: "Loon/Plugins/Hongguo-Pure.lpx", category: "影音短视频", summary: "零 JS 纯规则拦截短剧开屏与广告 SDK" },
-  { name: "抖音瘦身去广告", file: "Douyin-Pure.lpx", path: "Loon/Plugins/Douyin-Pure.lpx", category: "影音短视频", summary: "零 JS 精简抖音冗余推荐与推广入口" },
-  { name: "微信全家桶净化", file: "WeChat-Pure.lpx", path: "Loon/Plugins/WeChat-Pure.lpx", category: "社交社区", summary: "覆盖公众号、小程序与图片外链防盗链修复" },
-  { name: "微博深度净化", file: "Weibo-Pure.lpx", path: "Loon/Plugins/Weibo-Pure.lpx", category: "社交社区", summary: "适配主版与轻享版，支持隐藏顶栏推荐与投票卡片" },
-  { name: "小红书深度净化", file: "Xiaohongshu-Pure.lpx", path: "Loon/Plugins/Xiaohongshu-Pure.lpx", category: "社交社区", summary: "净化开屏与信息流，支持去水印保存" },
+  { name: "YouTube 增强去广告", file: "YouTube-Enhance.lpx", path: "Loon/Plugins/YouTube-Enhance.lpx", brandIcon: "assets/icons/bancroft-youtube.svg", category: "影音短视频", summary: "去广告 + 字幕/歌词翻译 + 底部按钮显隐开关" },
+  { name: "哔哩哔哩终极增强", keywords: "B站 bilibili", file: "Bilibili-Ultimate.lpx", path: "Loon/Plugins/Bilibili-Ultimate.lpx", brandIcon: "assets/icons/bancroft-bilibili.svg", category: "影音短视频", summary: "原生增强去广告 + 空降助手 + 77 条 PCDN 屏蔽" },
+  { name: "网易云音乐去广告与精简", file: "NetEaseMusic-Pure.lpx", path: "Loon/Plugins/NetEaseMusic-Pure.lpx", brandIcon: "assets/icons/bancroft-netease.svg", category: "影音短视频", summary: "去开屏推广，提供 12 项栏目独立开关" },
+  { name: "汽水音乐去广告", file: "SodaMusic-Pure.lpx", path: "Loon/Plugins/SodaMusic-Pure.lpx", brandIcon: "assets/icons/bancroft-soda.svg", category: "影音短视频", summary: "零 JS 拦截开屏、推荐流与商业化弹窗" },
+  { name: "红果短剧去广告", file: "Hongguo-Pure.lpx", path: "Loon/Plugins/Hongguo-Pure.lpx", brandIcon: "assets/icons/bancroft-hongguo.svg", category: "影音短视频", summary: "零 JS 纯规则拦截短剧开屏与广告 SDK" },
+  { name: "抖音瘦身去广告", file: "Douyin-Pure.lpx", path: "Loon/Plugins/Douyin-Pure.lpx", brandIcon: "assets/icons/bancroft-douyin.svg", category: "影音短视频", summary: "零 JS 精简抖音冗余推荐与推广入口" },
+  { name: "微信全家桶净化", file: "WeChat-Pure.lpx", path: "Loon/Plugins/WeChat-Pure.lpx", brandIcon: "assets/icons/bancroft-wechat.svg", category: "社交社区", summary: "覆盖公众号、小程序与图片外链防盗链修复" },
+  { name: "微博深度净化", file: "Weibo-Pure.lpx", path: "Loon/Plugins/Weibo-Pure.lpx", brandIcon: "assets/icons/bancroft-weibo.svg", category: "社交社区", summary: "适配主版与轻享版，支持隐藏顶栏推荐与投票卡片" },
+  { name: "小红书深度净化", file: "Xiaohongshu-Pure.lpx", path: "Loon/Plugins/Xiaohongshu-Pure.lpx", brandIcon: "assets/icons/bancroft-xiaohongshu.svg", category: "社交社区", summary: "净化开屏与信息流，支持去水印保存" },
   { name: "贴吧 Lite", file: "Tieba.Lite.lpx", externalUrl: "https://raw.githubusercontent.com/nekosayax/TiebaLite/main/Tieba.Lite.lpx", date: "2026-12-29", icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Tieba.png", author: "nekosayax", category: "社交社区", zeroJs: false, counts: "官方活仓（默认关）", summary: "百度贴吧 Lite 版净化插件，按需启用" },
-  { name: "京东去广告与历史比价", file: "JD-AllInOne.lpx", path: "Loon/Plugins/JD-AllInOne.lpx", category: "电商生活", summary: "去开屏推广与详情页辅助比价" },
-  { name: "Hey 闲鱼净化 v10", file: "Xianyu-Pure.lpx", path: "Loon/Plugins/Xianyu-Pure.lpx", category: "电商生活", summary: "净化首页、消息页与信息流广告" },
-  { name: "淘宝与拼多多净化", file: "Taobao-PDD-Pure.lpx", path: "Loon/Plugins/Taobao-PDD-Pure.lpx", category: "电商生活", summary: "拦截开屏、弹窗与营销推广" },
-  { name: "滴滴出行去广告", file: "DiDi-Pure.lpx", path: "Loon/Plugins/DiDi-Pure.lpx", category: "电商生活", summary: "零 JS 拦截打车开屏、弹窗与多余入口" },
-  { name: "美团 App 去广告", file: "Meituan-Pure.lpx", path: "Loon/Plugins/Meituan-Pure.lpx", category: "电商生活", summary: "纯 JQ 精简首页/搜索/我的页 + 差旅页净化" },
-  { name: "地图出行与生活净化", file: "Maps-Travel-Life.lpx", path: "Loon/Plugins/Maps-Travel-Life.lpx", category: "分类合集", summary: "高德/出行与常用生活服务净化合集" },
-  { name: "影音与直播净化合集", file: "Video-Audio-Pure.lpx", path: "Loon/Plugins/Video-Audio-Pure.lpx", category: "分类合集", summary: "长短视频、音乐与直播平台合集净化" },
-  { name: "小说与漫画净化合集", file: "Reading-Comics-Pure.lpx", path: "Loon/Plugins/Reading-Comics-Pure.lpx", category: "分类合集", summary: "常见阅读与漫画应用去广告" },
-  { name: "网盘社区与游戏净化合集", file: "Netdisk-Community-Games.lpx", path: "Loon/Plugins/Netdisk-Community-Games.lpx", category: "分类合集", summary: "零 JS 网盘、社区与游戏工具净化" },
-  { name: "APP 启动页与常用应用去广告兜底", file: "AppSplash-AdBlock.lpx", path: "Loon/Plugins/AppSplash-AdBlock.lpx", category: "启动页兜底", summary: "垫底覆盖知乎、酷安、12306、顺丰、菜鸟、喜马拉雅、起点、爱奇艺、Reddit 等" }
+  { name: "京东去广告与历史比价", file: "JD-AllInOne.lpx", path: "Loon/Plugins/JD-AllInOne.lpx", brandIcon: "assets/icons/bancroft-jd.svg", category: "电商生活", summary: "去开屏推广与详情页辅助比价" },
+  { name: "Hey 闲鱼净化 v10", file: "Xianyu-Pure.lpx", path: "Loon/Plugins/Xianyu-Pure.lpx", brandIcon: "assets/icons/bancroft-xianyu.svg", category: "电商生活", summary: "净化首页、消息页与信息流广告" },
+  { name: "淘宝与拼多多净化", file: "Taobao-PDD-Pure.lpx", path: "Loon/Plugins/Taobao-PDD-Pure.lpx", brandIcon: "assets/icons/bancroft-taobao.svg", category: "电商生活", summary: "拦截开屏、弹窗与营销推广" },
+  { name: "滴滴出行去广告", file: "DiDi-Pure.lpx", path: "Loon/Plugins/DiDi-Pure.lpx", brandIcon: "assets/icons/bancroft-didi.svg", category: "电商生活", summary: "零 JS 拦截打车开屏、弹窗与多余入口" },
+  { name: "美团 App 去广告", file: "Meituan-Pure.lpx", path: "Loon/Plugins/Meituan-Pure.lpx", brandIcon: "assets/icons/bancroft-meituan.svg", category: "电商生活", summary: "纯 JQ 精简首页/搜索/我的页 + 差旅页净化" },
+  { name: "地图出行与生活净化", file: "Maps-Travel-Life.lpx", path: "Loon/Plugins/Maps-Travel-Life.lpx", brandIcon: "assets/icons/bancroft-maps.svg", category: "分类合集", summary: "高德/出行与常用生活服务净化合集" },
+  { name: "影音与直播净化合集", file: "Video-Audio-Pure.lpx", path: "Loon/Plugins/Video-Audio-Pure.lpx", brandIcon: "assets/icons/bancroft-video-audio.svg", category: "分类合集", summary: "长短视频、音乐与直播平台合集净化" },
+  { name: "小说与漫画净化合集", file: "Reading-Comics-Pure.lpx", path: "Loon/Plugins/Reading-Comics-Pure.lpx", brandIcon: "assets/icons/bancroft-reading.svg", category: "分类合集", summary: "常见阅读与漫画应用去广告" },
+  { name: "网盘社区与游戏净化合集", file: "Netdisk-Community-Games.lpx", path: "Loon/Plugins/Netdisk-Community-Games.lpx", brandIcon: "assets/icons/bancroft-netdisk.svg", category: "分类合集", summary: "零 JS 网盘、社区与游戏工具净化" },
+  { name: "APP 启动页与常用应用去广告兜底", file: "AppSplash-AdBlock.lpx", path: "Loon/Plugins/AppSplash-AdBlock.lpx", brandIcon: "assets/icons/bancroft-appsplash.svg", category: "启动页兜底", summary: "垫底覆盖知乎、酷安、12306、顺丰、菜鸟、喜马拉雅、起点、爱奇艺、Reddit 等" }
 ];
 
 const FAQS = [
@@ -549,7 +552,8 @@ const loonPlugins = LOON_PLUGINS_BASE.map((p) => {
     const info = inspectLoonPlugin(p.path);
     return {
       ...p,
-      icon: info.icon,
+      icon: p.brandIcon || info.icon,
+      upstreamIcon: info.icon,
       author: info.author,
       date: info.date,
       sizeKB: info.sizeKB,
@@ -571,6 +575,30 @@ const loonPlugins = LOON_PLUGINS_BASE.map((p) => {
     isExternal: true
   };
 });
+
+const bancroftIcons = (() => {
+  const iconDir = path.join(ROOT, "docs", "assets", "icons");
+  if (!fs.existsSync(iconDir)) return [];
+  const labelMap = new Map();
+  for (const m of SURGE_MODULES_BASE) {
+    if (m.icon) labelMap.set(path.basename(m.icon), m.name);
+  }
+  for (const p of LOON_PLUGINS_BASE) {
+    if (p.brandIcon && !labelMap.has(path.basename(p.brandIcon))) {
+      labelMap.set(path.basename(p.brandIcon), p.name);
+    }
+  }
+  return fs.readdirSync(iconDir)
+    .filter((f) => /^bancroft-.*\.svg$/i.test(f))
+    .sort((a, b) => a.localeCompare(b))
+    .map((file) => ({
+      id: file.replace(/^bancroft-|\.svg$/gi, ""),
+      file,
+      path: `assets/icons/${file}`,
+      repoPath: `docs/assets/icons/${file}`,
+      label: labelMap.get(file) || file.replace(/^bancroft-|\.svg$/gi, "")
+    }));
+})();
 
 const payload = {
   repo: {
@@ -601,6 +629,7 @@ const payload = {
   surgeModules,
   surgeBundleItems: SURGE_BUNDLE_ITEMS,
   loonPlugins,
+  bancroftIcons,
   faqs: FAQS,
   catalogManifest: JSON.parse(fs.readFileSync(path.join(ROOT, "docs", "catalog", "manifest.json"), "utf8")),
   ecosystem: ecosystemData

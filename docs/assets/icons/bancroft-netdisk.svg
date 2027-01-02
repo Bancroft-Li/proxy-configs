@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="网盘社区与游戏净化合集">
+  <defs>
+    <radialGradient id="bg-netdisk" cx="32%" cy="22%" r="86%">
+      <stop offset="0%" stop-color="#172f4a"/>
+      <stop offset="52%" stop-color="#0b1829"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </radialGradient>
+    <linearGradient id="gold-netdisk" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#faebc0"/>
+      <stop offset="45%" stop-color="#e4be6a"/>
+      <stop offset="100%" stop-color="#a87c2d"/>
+    </linearGradient>
+    <linearGradient id="gold-soft-netdisk" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6e0a4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#b88a34" stop-opacity="0.06"/>
+    </linearGradient>
+    <radialGradient id="glow-netdisk" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#f0ce7c" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#f0ce7c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg-netdisk)"/>
+  <rect width="64" height="64" rx="14" fill="url(#glow-netdisk)"/>
+  <circle cx="32" cy="32" r="24.5" fill="none" stroke="#e4be6a" stroke-opacity="0.14" stroke-width="0.75" stroke-dasharray="2 3"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="11.5" fill="none" stroke="url(#gold-netdisk)" stroke-opacity="0.62" stroke-width="1.25"/>
+  <rect x="5.25" y="5.25" width="53.5" height="53.5" rx="9.2" fill="none" stroke="#f6e0a4" stroke-opacity="0.15" stroke-width="0.7"/>
+  <!-- Bancroft North Star Signature -->
+  <path d="M51 9.5 L52.1 12.4 L55 13.5 L52.1 14.6 L51 17.5 L49.9 14.6 L47 13.5 L49.9 12.4 Z" fill="#faebc0" opacity="0.92"/>
+  <circle cx="13.5" cy="13.5" r="1.05" fill="#e4be6a" opacity="0.45"/>
+  <circle cx="13.5" cy="50.5" r="0.9" fill="#e4be6a" opacity="0.32"/>
+  <g stroke="url(#gold-netdisk)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M23.5 43.5 H42.5 A7.5 7.5 0 0 0 43.5 28.6 A11 11 0 0 0 22.3 26.2 A8.5 8.5 0 0 0 23.5 43.5 Z" fill="url(#gold-soft-netdisk)"/>
+      <path d="M27.5 35.5 H36.5 M32 31 V40" stroke-width="2.1"/>
+  </g>
+</svg>

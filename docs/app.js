@@ -362,7 +362,7 @@
     qrActiveLink: "",
     qrActiveTitle: "",
     qrOptions: [],
-    iconPack: "qure-color",
+    iconPack: "bancroft-gold",
     iconCat: "all",
     iconBg: "auto",
     iconSearch: "",
@@ -955,15 +955,17 @@
   }
 
   function makeIconNode(iconUrl, name) {
-    const wrap = el("div", { class: "res-icon-wrap" });
+    const isBrandIcon = typeof iconUrl === "string" && /^assets\/icons\/bancroft-/.test(iconUrl);
+    const wrap = el("div", { class: isBrandIcon ? "res-icon-wrap is-brand-icon" : "res-icon-wrap" });
     const fallback = () => {
+      wrap.classList.remove("is-brand-icon");
       wrap.replaceChildren(el("span", { class: "res-monogram", style: { background: hashColor(name) }, text: getInitial(name) }));
     };
     if (!iconUrl) {
       fallback();
       return wrap;
     }
-    const finalUrl = rewriteMirrorUrl(iconUrl);
+    const finalUrl = isBrandIcon ? iconUrl : rewriteMirrorUrl(iconUrl);
     const img = el("img", {
       class: "res-icon-img",
       src: finalUrl,
@@ -1113,6 +1115,10 @@
       renderSelfSurge();
       renderSelfLoon();
     }
+    if (toolsInited) {
+      if (typeof refreshInstallPresets === "function") refreshInstallPresets();
+      if (typeof refreshIconsGallery === "function") refreshIconsGallery();
+    }
     showToast(src === "cdn" ? "已切换至 jsDelivr 国内加速" : "已切换至 GitHub Raw 直链");
   }
 
@@ -1158,10 +1164,9 @@
         u: repoRawUrl(cfg.path), localPath: cfg.path, i: "", a: "Bancroft-Li", s: "本站自用", c: "self", k: "config", self: 1, dt: cfg.updatedAt, builderId: cfg.id
       });
       for (const m of DATA.surgeModules || []) {
-        const iconName = m.id === "adblock-bundle" ? "Advertising.png" : m.id === "node-audit" ? "Speedtest.png" : "Global.png";
         out.push({
           _id: `self:${m.path}`, n: m.name, d: m.summary,
-          u: repoRawUrl(m.path), localPath: m.path, i: `https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/${iconName}`,
+          u: repoRawUrl(m.path), localPath: m.path, i: m.icon || "assets/icons/bancroft-adblock.svg",
           a: m.author || "Bancroft-Li", s: "本站自用", c: m.id === "adblock-bundle" ? "adblock" : "tools", k: "module", m: m.requiresMitm ? 1 : 0, self: 1, dt: m.updatedAt
         });
       }
@@ -1776,7 +1781,9 @@
     const presetsEl = document.getElementById("explore-ruleset-presets");
     const input = document.getElementById("explore-ruleset-policy-input");
     const prev = document.getElementById("explore-ruleset-preview");
-    const presets = ["Proxy", "DIRECT", "REJECT", "🤖 AI", "🎬 流媒体", "🚀 节点选择"];
+    const presets = state.client === "surge"
+      ? ["代理选择", "智能优选", "DIRECT", "REJECT", "AI 服务", "流媒体"]
+      : ["Proxy", "DIRECT", "REJECT", "🤖 AI", "🎬 流媒体", "🚀 节点选择"];
     if (presetsEl) {
       presetsEl.replaceChildren(...presets.map((p) =>
         el("button", {
@@ -1992,10 +1999,15 @@
     ));
   }
 
-  async function applyTagFilter(tag, fromDialog = false) {
+  async function applyTagFilter(tag, fromDialog = false, targetClientId = "") {
     const t = String(tag || "").trim();
     if (!t) return;
-    if (!fromDialog && state.tagFilter === t) {
+    const mustSwitchView = fromDialog || state.view !== "explore";
+    if (targetClientId && CLIENT_MAP[targetClientId] && state.client !== targetClientId) {
+      state.client = targetClientId;
+      renderClientDock();
+    }
+    if (!mustSwitchView && state.tagFilter === t) {
       state.tagFilter = "";
       state.page = 1;
       syncUrlState();
@@ -2006,7 +2018,7 @@
     state.tagFilter = t;
     state.page = 1;
     let count = 0;
-    if (fromDialog) {
+    if (mustSwitchView) {
       switchView("explore");
       syncUrlState();
       count = await renderExploreAll();
@@ -2040,27 +2052,32 @@
     }, svgEl("path", { d: "M3 5h18l-7 8v5l-4 2v-7L3 5z" }));
   }
 
-  async function applyAuthorFilter(rawAuthor, fromDialog = false) {
+  async function applyAuthorFilter(rawAuthor, fromDialog = false, targetClientId = "") {
     const key = getAuthorFilterKey(rawAuthor);
     if (!key) return;
-    if (!fromDialog && state.authorFilter === key) {
+    const mustSwitchView = fromDialog || state.view !== "explore";
+    if (targetClientId && CLIENT_MAP[targetClientId] && state.client !== targetClientId) {
+      state.client = targetClientId;
+      renderClientDock();
+    }
+    if (!mustSwitchView && state.authorFilter === key) {
       state.authorFilter = "";
       state.page = 1;
       syncUrlState();
-      await renderExploreGrid();
+      await renderExploreAll();
       showToast(`已取消 @${key} 作者筛选`);
       return;
     }
     state.authorFilter = key;
     state.page = 1;
     let count = 0;
-    if (fromDialog) {
+    if (mustSwitchView) {
       switchView("explore");
       syncUrlState();
       count = await renderExploreAll();
     } else {
       syncUrlState();
-      count = await renderExploreGrid();
+      count = await renderExploreAll();
     }
     showToast(`已筛选作者 @${key}，共 ${count} 项`);
     const bar = document.getElementById("explore-active-filters");
@@ -2384,7 +2401,7 @@
               class: tg === "MITM" ? "res-tag-chip is-mitm" : "res-tag-chip",
               "aria-pressed": String(state.tagFilter === tg),
               title: state.tagFilter === tg ? `点击取消 #${tg} 筛选` : `按标签 #${tg} 筛选`,
-              onClick: (e) => { e.stopPropagation(); applyTagFilter(tg, false); }
+              onClick: (e) => { e.stopPropagation(); applyTagFilter(tg, false, clientId); }
             },
               tagIconSvg(10),
               el("span", { text: tg })
@@ -2419,7 +2436,7 @@
           class: isActiveAuthor ? "res-author-btn is-active" : "res-author-btn",
           "aria-pressed": String(isActiveAuthor),
           title: isActiveAuthor ? `当前已筛选 @${authorKey}，点击取消` : `按作者筛选：只看 @${authorKey} 的资源${authorMeta !== authorKey ? `（${authorMeta}）` : ""}`,
-          onClick: () => applyAuthorFilter(authorKey, false)
+          onClick: () => applyAuthorFilter(authorKey, false, clientId)
         },
           filterIconSvg(),
           el("span", { class: "res-author-name", text: authorKey })
@@ -2605,7 +2622,7 @@
             title: `按作者筛选：只看 @${getAuthorFilterKey(authorLabel)} 的资源`,
             onClick: () => {
               closeTopLayer(dlg);
-              applyAuthorFilter(authorLabel, true);
+              applyAuthorFilter(authorLabel, true, clientId);
             }
           },
             filterIconSvg(),
@@ -2939,7 +2956,7 @@
                 class: "detail-tag-chip",
                 title: `按标签 #${tg} 筛选`,
                 text: `#${tg}`,
-                onClick: () => { closeTopLayer(dlg); applyTagFilter(tg, true); }
+                onClick: () => { closeTopLayer(dlg); applyTagFilter(tg, true, clientId); }
               })
             )
           )
@@ -3101,11 +3118,16 @@
       modGrid.replaceChildren(...(DATA.surgeModules || []).map((m) => {
         const url = repoFileUrl(m.path);
         return el("article", { class: "panel-card module-card" },
-          el("div", { class: "res-badges" },
-            el("span", { class: "tag-pill tag-pill-self", text: m.badge }),
-            m.requiresMitm ? el("span", { class: "tag-pill tag-pill-mitm", text: "需 MITM" }) : null
+          el("div", { class: "module-card-head" },
+            makeIconNode(m.icon || "assets/icons/bancroft-adblock.svg", m.name),
+            el("div", { class: "module-card-title-wrap" },
+              el("div", { class: "res-badges" },
+                el("span", { class: "tag-pill tag-pill-self", text: m.badge }),
+                m.requiresMitm ? el("span", { class: "tag-pill tag-pill-mitm", text: "需 MITM" }) : null
+              ),
+              el("h3", { text: m.name })
+            )
           ),
-          el("h3", { text: m.name }),
           el("p", { text: m.summary }),
           el("div", { class: "module-meta", text: `${m.fileName} · ${m.sizeKB} KB · ${m.lines} 行 · 更新 ${m.updatedAt}` }),
           el("div", { class: "actions" },
@@ -3175,6 +3197,14 @@
     const cnt = document.getElementById("loon-plugin-count");
     if (cnt) cnt.textContent = `显示 ${items.length} / ${DATA.loonPlugins.length} 套 · 自动读取 #!icon 与规则统计`;
     const grid = document.getElementById("self-loon-grid");
+    const loonCatToExplore = {
+      "核心效率": "tools",
+      "影音短视频": "media",
+      "社交社区": "social",
+      "电商生活": "shopping",
+      "分类合集": "clean",
+      "启动页兜底": "adblock"
+    };
     if (grid) {
       grid.replaceChildren(...items.map((p) => {
         const adapted = {
@@ -3186,7 +3216,7 @@
           i: p.icon || "",
           a: p.author || "Bancroft-Li",
           s: p.counts || "",
-          c: p.zeroJs ? "clean" : "self",
+          c: loonCatToExplore[p.category] || (p.zeroJs ? "clean" : "self"),
           k: "plugin",
           self: p.isExternal ? 0 : 1,
           dt: p.date || p.updatedAt || "",
@@ -3807,7 +3837,15 @@
     cBtn.hidden = !builderId;
     if (builderId) cBtn.onclick = () => { closeTopLayer(dlg); state.builderClientId = builderId; switchView("builder"); };
     state.drawerFilename = relPath.split("/").pop() || "config.txt";
+    state.drawerText = "";
+    state.drawerLines = [];
+    state.drawerHits = [];
+    state.drawerHitIdx = 0;
     state.drawerExpanded = false;
+    const ds = document.getElementById("drawer-search");
+    if (ds) ds.value = "";
+    const dm = document.getElementById("drawer-match-count");
+    if (dm) dm.textContent = "";
     const sumBox = document.getElementById("drawer-summary");
     if (sumBox) { sumBox.hidden = true; sumBox.replaceChildren(); }
     document.getElementById("drawer-body").replaceChildren(el("div", { class: "diff-sep", text: "正在加载源码…" }));
@@ -3833,7 +3871,15 @@
     document.getElementById("drawer-github-link").href = item.repo ? `https://github.com/${item.repo}` : item.u;
     document.getElementById("drawer-customize-btn").hidden = true;
     state.drawerFilename = (item.u.split("/").pop() || "module.txt").split("?")[0];
+    state.drawerText = "";
+    state.drawerLines = [];
+    state.drawerHits = [];
+    state.drawerHitIdx = 0;
     state.drawerExpanded = false;
+    const ds = document.getElementById("drawer-search");
+    if (ds) ds.value = "";
+    const dm = document.getElementById("drawer-match-count");
+    if (dm) dm.textContent = "";
     const sumBox = document.getElementById("drawer-summary");
     if (sumBox) { sumBox.hidden = true; sumBox.replaceChildren(); }
     document.getElementById("drawer-body").replaceChildren(el("div", { class: "diff-sep", text: "正在拉取上游源码…" }));
@@ -4049,17 +4095,22 @@
       : [{ id: "main", label: "二维码内容", url: schemeUrl || rawUrl }];
 
     let curId = opts[0].id;
-    const paint = () => {
+    modeSwitch.hidden = opts.length < 2;
+    modeSwitch.replaceChildren(...opts.map((o) =>
+      el("button", {
+        type: "button",
+        "data-qrmode": o.id,
+        "aria-pressed": String(o.id === curId),
+        text: o.label,
+        onClick: () => { curId = o.id; paint(false); }
+      })
+    ));
+
+    const paint = (instant = false) => {
       const active = opts.find((o) => o.id === curId) || opts[0];
-      modeSwitch.hidden = opts.length < 2;
-      modeSwitch.replaceChildren(...opts.map((o) =>
-        el("button", {
-          type: "button",
-          "aria-pressed": String(o.id === curId),
-          text: o.label,
-          onClick: () => { curId = o.id; paint(); }
-        })
-      ));
+      modeSwitch.querySelectorAll("button[data-qrmode]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.qrmode === curId));
+      });
       renderQrSvgInto(canvasBox, active.url);
       urlEl.textContent = active.url;
       hintEl.textContent = active.id === "scheme"
@@ -4068,8 +4119,9 @@
       copyBtn.onclick = (e) => copyText(active.url, e.currentTarget, "已复制");
       openBtn.href = active.url;
       openBtn.hidden = !active.url;
+      if (!modeSwitch.hidden) syncSlidingIndicator(modeSwitch, 'button[aria-pressed="true"]', instant);
     };
-    paint();
+    paint(true);
     openModal(dlg);
     if (!modeSwitch.hidden) syncSlidingIndicator(modeSwitch, 'button[aria-pressed="true"]', true);
   }
@@ -4092,31 +4144,49 @@
     titleEl.textContent = `${clientName} · 生态数据与更新动态`;
     if (footNote) footNote.textContent = `索引同步于 ${DATA.catalogManifest?.syncedAt || ""} · 共 ${all.length.toLocaleString()} 项`;
 
-    const paint = () => {
-      const tabBar = el("div", { class: "subtab-bar", role: "tablist" },
-        ...[
-          { id: "sources", label: "上游来源" },
-          { id: "updates", label: "更新动态" },
-          { id: "overview", label: "分类概览" }
-        ].map((t) =>
-          el("button", {
-            type: "button",
-            role: "tab",
-            class: "subtab-btn",
-            "aria-selected": String(state.statTab === t.id),
-            text: t.label,
-            onClick: () => {
-              state.statTab = t.id;
-              state.statQuery = "";
-              state.statPage = 1;
-              paint();
-              syncSlidingIndicator(body.querySelector(".subtab-bar"), '.subtab-btn[aria-selected="true"]');
-            }
-          })
-        )
-      );
+    const tabBar = el("div", { class: "subtab-bar", role: "tablist" },
+      ...[
+        { id: "sources", label: "上游来源" },
+        { id: "updates", label: "更新动态" },
+        { id: "overview", label: "分类概览" }
+      ].map((t) =>
+        el("button", {
+          type: "button",
+          role: "tab",
+          class: "subtab-btn",
+          "data-stattab": t.id,
+          "aria-selected": String(state.statTab === t.id),
+          text: t.label,
+          onClick: () => {
+            state.statTab = t.id;
+            state.statQuery = "";
+            state.statPage = 1;
+            tabBar.querySelectorAll(".subtab-btn").forEach((b) => {
+              b.setAttribute("aria-selected", String(b.dataset.stattab === state.statTab));
+            });
+            paintPanel();
+            syncSlidingIndicator(tabBar, '.subtab-btn[aria-selected="true"]');
+          }
+        })
+      )
+    );
+    const panelHost = el("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } });
+    body.replaceChildren(tabBar, panelHost);
 
-      let panel;
+    const makeStatAvatar = (rec) => {
+      const owner = rec.isGh ? rec.key.split("/")[0] : "";
+      const avatar = owner && /^[A-Za-z0-9-]+$/.test(owner) ? `https://github.com/${owner}.png?size=64` : "";
+      if (!avatar) {
+        return el("span", { class: "stat-source-avatar res-monogram", style: { background: hashColor(rec.key) }, text: getInitial(rec.key) });
+      }
+      const img = el("img", { class: "stat-source-avatar", src: avatar, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+      img.addEventListener("error", () => {
+        img.replaceWith(el("span", { class: "stat-source-avatar res-monogram", style: { background: hashColor(rec.key) }, text: getInitial(rec.key) }));
+      });
+      return img;
+    };
+
+    const paintPanel = () => {
       if (state.statTab === "sources") {
         const repoMap = new Map();
         for (const it of all) {
@@ -4129,127 +4199,120 @@
           if (it.dt && it.dt > rec.latest) rec.latest = it.dt;
         }
         const sorted = [...repoMap.values()].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
-        const q = normSearch(state.statQuery);
-        const filtered = q ? sorted.filter((r) => normSearch(r.key).includes(q)) : sorted;
-
+        const countLabel = el("span", { style: { fontSize: "12.5px", color: "var(--ink-2)" } });
+        const listHost = el("div", { class: "stat-source-list" });
+        const renderList = () => {
+          const q = normSearch(state.statQuery);
+          const filtered = q ? sorted.filter((r) => normSearch(r.key).includes(q)) : sorted;
+          countLabel.textContent = `共 ${filtered.length} / ${sorted.length} 个上游仓库（不含统一规则集）`;
+          listHost.replaceChildren(...filtered.map((rec) =>
+            el("div", { class: "stat-source-row" },
+              el("div", { class: "stat-source-left" },
+                makeStatAvatar(rec),
+                el("div", { class: "stat-source-meta" },
+                  el("strong", { text: rec.key }),
+                  el("small", { text: rec.latest ? `最近更新 ${rec.latest}` : "上游收录" })
+                )
+              ),
+              el("span", { class: "stat-source-count", text: `${rec.count} 项` }),
+              el("div", { class: "actions" },
+                rec.isGh ? el("a", { class: "btn btn-sm btn-ghost", href: `https://github.com/${rec.key}`, target: "_blank", rel: "noopener", text: "GitHub" }) : null,
+                el("button", {
+                  type: "button", class: "btn btn-sm btn-primary", text: "筛选",
+                  onClick: () => {
+                    state.repoFilter = rec.key;
+                    state.category = "all";
+                    state.kind = "all";
+                    state.page = 1;
+                    closeTopLayer(dlg);
+                    syncUrlState();
+                    renderExploreAll();
+                  }
+                })
+              )
+            )
+          ));
+        };
         const searchEl = el("input", {
           type: "search",
           class: "search-input-plain search-input-sm",
           value: state.statQuery,
           placeholder: "搜索上游仓库名…",
           "aria-label": "搜索上游仓库",
-          onInput: (e) => { state.statQuery = e.target.value; paint(); const ni = body.querySelector("input[type='search']"); if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } }
+          onInput: (e) => { state.statQuery = e.target.value; renderList(); }
         });
-
-        panel = el("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-          el("div", { class: "stat-toolbar" },
-            el("span", { style: { fontSize: "12.5px", color: "var(--ink-2)" }, text: `共 ${filtered.length} / ${sorted.length} 个上游仓库（不含统一规则集）` }),
-            searchEl
-          ),
-          el("div", { class: "stat-source-list" },
-            ...filtered.map((rec) => {
-              const owner = rec.isGh ? rec.key.split("/")[0] : "";
-              const avatar = owner && /^[A-Za-z0-9-]+$/.test(owner) ? `https://github.com/${owner}.png?size=64` : "";
-              return el("div", { class: "stat-source-row" },
-                el("div", { class: "stat-source-left" },
-                  avatar
-                    ? el("img", { class: "stat-source-avatar", src: avatar, alt: "", loading: "lazy", referrerpolicy: "no-referrer" })
-                    : el("span", { class: "stat-source-avatar res-monogram", style: { background: hashColor(rec.key) }, text: getInitial(rec.key) }),
-                  el("div", { class: "stat-source-meta" },
-                    el("strong", { text: rec.key }),
-                    el("small", { text: rec.latest ? `最近更新 ${rec.latest}` : "上游收录" })
-                  )
-                ),
-                el("span", { class: "stat-source-count", text: `${rec.count} 项` }),
-                el("div", { class: "actions" },
-                  rec.isGh ? el("a", { class: "btn btn-sm btn-ghost", href: `https://github.com/${rec.key}`, target: "_blank", rel: "noopener", text: "GitHub" }) : null,
-                  el("button", {
-                    type: "button", class: "btn btn-sm btn-primary", text: "筛选",
-                    onClick: () => {
-                      state.repoFilter = rec.key;
-                      state.category = "all";
-                      state.kind = "all";
-                      state.page = 1;
-                      closeTopLayer(dlg);
-                      syncUrlState();
-                      renderExploreAll();
-                    }
-                  })
-                )
-              );
-            })
-          )
-        );
+        renderList();
+        panelHost.replaceChildren(el("div", { class: "stat-toolbar" }, countLabel, searchEl), listHost);
       } else if (state.statTab === "updates") {
         const dated = all.filter((it) => it.dt && it.k !== "ruleset").sort((a, b) => b.dt.localeCompare(a.dt));
-        const q = normSearch(state.statQuery);
-        const filtered = q ? dated.filter((it) => normSearch(`${it.n} ${it.d || ""} ${it.a || ""} ${it.repo || ""}`).includes(q)) : dated;
-        const perPage = 25;
-        const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-        if (state.statPage > totalPages) state.statPage = totalPages;
-        const slice = filtered.slice((state.statPage - 1) * perPage, state.statPage * perPage);
+        const countLabel = el("span", { style: { fontSize: "12.5px", color: "var(--ink-2)" } });
+        const timelineHost = el("div", { class: "updates-timeline" });
+        const pagerHost = el("div", { class: "updates-pagination" });
+        const renderTimeline = () => {
+          const q = normSearch(state.statQuery);
+          const filtered = q ? dated.filter((it) => normSearch(`${it.n} ${it.d || ""} ${it.a || ""} ${it.repo || ""}`).includes(q)) : dated;
+          const perPage = 25;
+          const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+          if (state.statPage > totalPages) state.statPage = totalPages;
+          const slice = filtered.slice((state.statPage - 1) * perPage, state.statPage * perPage);
+          countLabel.textContent = `按日期倒序 · 共 ${filtered.length.toLocaleString()} 条模块/插件记录`;
 
-        const groups = [];
-        let cur = null;
-        for (const it of slice) {
-          if (!cur || cur.date !== it.dt) {
-            cur = { date: it.dt, items: [] };
-            groups.push(cur);
+          const groups = [];
+          let cur = null;
+          for (const it of slice) {
+            if (!cur || cur.date !== it.dt) {
+              cur = { date: it.dt, items: [] };
+              groups.push(cur);
+            }
+            cur.items.push(it);
           }
-          cur.items.push(it);
-        }
 
+          timelineHost.replaceChildren(...groups.map((grp, gIdx) => {
+            const rel = formatRelativeDate(grp.date, DATA.catalogManifest?.syncedAt);
+            return el("div", { class: "updates-group" },
+              el("div", { class: "updates-group-head" },
+                el("span", {}, grp.date, rel ? ` · ${rel}` : "", gIdx === 0 && state.statPage === 1 ? el("span", { class: "tag-pill tag-pill-green", style: { marginLeft: "8px" }, text: "最新" }) : null),
+                el("span", { text: `${grp.items.length} 项` })
+              ),
+              ...grp.items.map((it) => {
+                const activeUrl = it.localPath ? repoFileUrl(it.localPath) : rewriteMirrorUrl(it.u);
+                return el("button", {
+                  type: "button",
+                  class: "updates-item",
+                  onClick: () => { closeTopLayer(dlg); openSnippetDialog(it, state.client, activeUrl, sameNameMap); }
+                },
+                  el("div", { class: "updates-item-main" },
+                    el("div", { class: "updates-item-title" },
+                      el("strong", { text: it.n }),
+                      it.v ? el("span", { class: "tag-pill tag-pill-ver", text: `v${it.v}` }) : null,
+                      el("span", { class: "tag-pill", text: CAT_LABELS[it.c] || KIND_LABELS[it.k] || "资源" })
+                    ),
+                    el("p", { text: it.d || getItemRepoKey(it) || "" })
+                  ),
+                  el("span", { style: { fontSize: "11px", color: "var(--ink-3)", whiteSpace: "nowrap" }, text: getItemRepoKey(it) })
+                );
+              })
+            );
+          }));
+
+          pagerHost.replaceChildren(
+            el("span", { text: `第 ${state.statPage} / ${totalPages} 页` }),
+            el("div", { class: "actions" },
+              el("button", { type: "button", class: "btn btn-sm", disabled: state.statPage <= 1, text: "上一页", onClick: () => { state.statPage--; renderTimeline(); } }),
+              el("button", { type: "button", class: "btn btn-sm", disabled: state.statPage >= totalPages, text: "下一页", onClick: () => { state.statPage++; renderTimeline(); } })
+            )
+          );
+        };
         const searchEl = el("input", {
           type: "search",
           class: "search-input-plain search-input-sm",
           value: state.statQuery,
           placeholder: "搜索更新动态…",
           "aria-label": "搜索更新动态",
-          onInput: (e) => { state.statQuery = e.target.value; state.statPage = 1; paint(); const ni = body.querySelector("input[type='search']"); if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } }
+          onInput: (e) => { state.statQuery = e.target.value; state.statPage = 1; renderTimeline(); }
         });
-
-        panel = el("div", { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-          el("div", { class: "stat-toolbar" },
-            el("span", { style: { fontSize: "12.5px", color: "var(--ink-2)" }, text: `按日期倒序 · 共 ${filtered.length.toLocaleString()} 条模块/插件记录` }),
-            searchEl
-          ),
-          el("div", { class: "updates-timeline" },
-            ...groups.map((grp, gIdx) => {
-              const rel = formatRelativeDate(grp.date, DATA.catalogManifest?.syncedAt);
-              return el("div", { class: "updates-group" },
-                el("div", { class: "updates-group-head" },
-                  el("span", {}, grp.date, rel ? ` · ${rel}` : "", gIdx === 0 && state.statPage === 1 ? el("span", { class: "tag-pill tag-pill-green", style: { marginLeft: "8px" }, text: "最新" }) : null),
-                  el("span", { text: `${grp.items.length} 项` })
-                ),
-                ...grp.items.map((it) => {
-                  const activeUrl = it.localPath ? repoFileUrl(it.localPath) : rewriteMirrorUrl(it.u);
-                  return el("button", {
-                    type: "button",
-                    class: "updates-item",
-                    onClick: () => { closeTopLayer(dlg); openSnippetDialog(it, state.client, activeUrl, sameNameMap); }
-                  },
-                    el("div", { class: "updates-item-main" },
-                      el("div", { class: "updates-item-title" },
-                        el("strong", { text: it.n }),
-                        it.v ? el("span", { class: "tag-pill tag-pill-ver", text: `v${it.v}` }) : null,
-                        el("span", { class: "tag-pill", text: CAT_LABELS[it.c] || KIND_LABELS[it.k] || "资源" })
-                      ),
-                      el("p", { text: it.d || getItemRepoKey(it) || "" })
-                    ),
-                    el("span", { style: { fontSize: "11px", color: "var(--ink-3)", whiteSpace: "nowrap" }, text: getItemRepoKey(it) })
-                  );
-                })
-              );
-            })
-          ),
-          el("div", { class: "updates-pagination" },
-            el("span", { text: `第 ${state.statPage} / ${totalPages} 页` }),
-            el("div", { class: "actions" },
-              el("button", { type: "button", class: "btn btn-sm", disabled: state.statPage <= 1, text: "上一页", onClick: () => { state.statPage--; paint(); } }),
-              el("button", { type: "button", class: "btn btn-sm", disabled: state.statPage >= totalPages, text: "下一页", onClick: () => { state.statPage++; paint(); } })
-            )
-          )
-        );
+        renderTimeline();
+        panelHost.replaceChildren(el("div", { class: "stat-toolbar" }, countLabel, searchEl), timelineHost, pagerHost);
       } else {
         const catCounts = new Map();
         for (const it of all) {
@@ -4259,7 +4322,7 @@
         const maxCat = Math.max(1, sortedCats[0]?.[1] || 1);
         const manifest = DATA.catalogManifest?.clients || {};
 
-        panel = el("div", { style: { display: "flex", flexDirection: "column", gap: "14px" } },
+        panelHost.replaceChildren(
           el("div", {},
             el("strong", { style: { display: "block", fontSize: "13px", marginBottom: "8px", color: "var(--ink)" }, text: `${clientName} 功能分类占比（点击直达筛选）` }),
             el("div", { class: "cat-bars-grid" },
@@ -4309,13 +4372,11 @@
           )
         );
       }
-
-      body.replaceChildren(tabBar, panel);
     };
 
-    paint();
+    paintPanel();
     openModal(dlg);
-    syncSlidingIndicator(body.querySelector(".subtab-bar"), '.subtab-btn[aria-selected="true"]', true);
+    syncSlidingIndicator(tabBar, '.subtab-btn[aria-selected="true"]', true);
   }
 
   // ==================== FAVORITES BACKUP & CUSTOM SHORTCUTS ====================
@@ -4476,6 +4537,7 @@
                     }
                   };
                   reader.readAsText(file, "utf-8");
+                  e.target.value = "";
                 }
               })
             )
@@ -4532,7 +4594,7 @@
   const TOOL_ITEMS = [
     { id: "install", title: "安装与扫码", sub: "6 端协议 + 离线二维码", icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" },
     { id: "ruletest", title: "分流测试", sub: "模拟域名/IP 命中规则", icon: "M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" },
-    { id: "icons", title: "图标广场", sub: "4 套高清图标多底色预览", icon: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4 10 3-3 2 2 4-4 3 3M9 9h.01" },
+    { id: "icons", title: "图标广场", sub: "自研曜石金 + 4 套热门图标", icon: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4 10 3-3 2 2 4-4 3 3M9 9h.01" },
     { id: "subconv", title: "订阅转换", sub: "本地拼装 Subconverter", icon: "M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4" },
     { id: "compare", title: "客户端横评", sub: "10 端特性对比与直达", icon: "M3 3v18h18M7 16v-5M12 16V8M17 16v-3" },
     { id: "collection", title: "合集拼装", sub: "多模块去重合并 .sgmodule/.lpx", icon: "M12 3l9 4.5-9 4.5-9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" }
@@ -4606,6 +4668,8 @@
 
   // Tool 1: Install Link & QR Generator
   let updateInstallExternal = null;
+  let refreshInstallPresets = null;
+  let refreshIconsGallery = null;
   function initInstallTool() {
     const urlInput = document.getElementById("install-url-input");
     const nameInput = document.getElementById("install-name-input");
@@ -4621,17 +4685,35 @@
     const qrOpen = document.getElementById("install-qr-open");
     if (!urlInput || !outList) return;
 
-    const sampleItems = [
+    const getSampleItems = () => [
       { label: "Surge 30 合 1 模块", name: "自用去广告", url: repoFileUrl("Surge/Modules/AdBlock-Bundle.sgmodule") },
       { label: "Loon 节点体检", name: "全能节点体检", url: repoFileUrl("Loon/Plugins/NodeAudit.lpx") },
       { label: "Surge 主配置", name: "Surge 6", url: repoFileUrl("Surge/Surge.conf") }
     ];
-    presets.replaceChildren(...sampleItems.map((s) =>
-      el("button", {
-        type: "button", class: "chip", text: s.label,
-        onClick: () => { urlInput.value = s.url; nameInput.value = s.name; updateInstallList(); }
-      })
-    ));
+    const renderPresets = () => {
+      const sampleItems = getSampleItems();
+      presets.replaceChildren(...sampleItems.map((s) =>
+        el("button", {
+          type: "button", class: "chip", text: s.label,
+          onClick: () => { urlInput.value = s.url; nameInput.value = s.name; updateInstallList(); }
+        })
+      ));
+      return sampleItems;
+    };
+    const sampleItems = renderPresets();
+    refreshInstallPresets = () => {
+      renderPresets();
+      const cur = urlInput.value.trim();
+      if (cur) {
+        const nextUrl = state.source === "cdn"
+          ? rewriteMirrorUrl(cur)
+          : cur.replace(/^https:\/\/fastly\.jsdelivr\.net\/gh\/([^/]+)\/([^@]+)@([^/]+)\/(.+)$/, "https://raw.githubusercontent.com/$1/$2/$3/$4");
+        if (nextUrl !== cur) {
+          urlInput.value = nextUrl;
+          updateInstallList();
+        }
+      }
+    };
 
     let activeClientId = "surge";
     let activeQrLink = "";
@@ -4759,6 +4841,7 @@
     const rules = [];
     let section = "";
     let inYamlRules = false;
+    const rulePrefixRe = /^(DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-REGEX|HOST|HOST-SUFFIX|HOST-KEYWORD|IP-CIDR|IP-CIDR6|DST-PORT|PROCESS-NAME|GEOIP|GEOSITE|RULE-SET|FINAL|MATCH|AND|OR|NOT),/i;
 
     for (let i = 0; i < lines.length; i++) {
       const raw = lines[i];
@@ -4788,8 +4871,17 @@
       }
       if (section === "rule" || section === "filter_local") {
         rules.push({ line: i + 1, raw: t });
-      } else if (!section && /^(DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-REGEX|HOST|HOST-SUFFIX|HOST-KEYWORD|IP-CIDR|IP-CIDR6|DST-PORT|PROCESS-NAME|GEOIP|GEOSITE|RULE-SET|FINAL|MATCH),/i.test(t)) {
+      } else if (!section && rulePrefixRe.test(t)) {
         rules.push({ line: i + 1, raw: t });
+      } else if (!section) {
+        // Support Clash / FlClash JS override rule string literals (skip fake-ip-filter real-ip/fake-ip entries)
+        const jsMatches = raw.matchAll(/["']((?:DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-REGEX|IP-CIDR|IP-CIDR6|DST-PORT|PROCESS-NAME|GEOIP|GEOSITE|RULE-SET|MATCH|AND|OR|NOT),[^"']+)["']/gi);
+        for (const jm of jsMatches) {
+          const ruleStr = jm[1].trim();
+          const lastTok = ruleStr.split(",").pop().trim();
+          if (/^(?:fake-ip|real-ip)$/i.test(lastTok)) continue;
+          rules.push({ line: i + 1, raw: ruleStr });
+        }
       }
     }
     return rules;
@@ -4815,7 +4907,7 @@
       }
       const val = parts[1] || "";
       const policy = parts[2] || "";
-      if (type === "RULE-SET" || type === "GEOSITE" || type === "GEOIP") {
+      if (type === "RULE-SET" || type === "GEOSITE" || type === "GEOIP" || type === "AND" || type === "OR" || type === "NOT") {
         skippedSets.push(r);
         continue;
       }
@@ -4965,6 +5057,15 @@
   // Tool 3: Icon Pack Gallery
   const ICON_PACKS = [
     {
+      id: "bancroft-gold",
+      label: "Bancroft 曜石金（自研）",
+      isLocalBrand: true,
+      repo: `${DATA.repo.owner}/${DATA.repo.name}`,
+      branch: DATA.repo.branch || "main",
+      dir: "docs/assets/icons/",
+      jsonUrl: ""
+    },
+    {
       id: "qure-color",
       label: "Qure Color",
       repo: "Koolson/Qure",
@@ -5045,15 +5146,57 @@
           onClick: () => { state.iconPack = p.id; renderIcons(); }
         })
       ));
+      const isLocalBrand = Boolean(pack.isLocalBrand);
       if (catChips) {
-        catChips.replaceChildren(...Object.entries(ICON_CAT_MAP).map(([cid, meta]) =>
-          el("button", {
-            type: "button", class: "chip", "aria-pressed": String(state.iconCat === cid), text: meta.label,
-            onClick: () => { state.iconCat = cid; renderIcons(); }
-          })
-        ));
+        catChips.hidden = isLocalBrand;
+        if (!isLocalBrand) {
+          catChips.replaceChildren(...Object.entries(ICON_CAT_MAP).map(([cid, meta]) =>
+            el("button", {
+              type: "button", class: "chip", "aria-pressed": String(state.iconCat === cid), text: meta.label,
+              onClick: () => { state.iconCat = cid; renderIcons(); }
+            })
+          ));
+        }
       }
+      if (copyJsonBtn) copyJsonBtn.hidden = isLocalBrand;
+      if (loadFullBtn) loadFullBtn.hidden = isLocalBrand;
       grid.dataset.bg = state.iconBg;
+
+      if (isLocalBrand) {
+        const list = DATA.bancroftIcons || [];
+        const rawQ = state.iconSearch.trim().toLowerCase();
+        const filtered = rawQ
+          ? list.filter((it) => it.label.toLowerCase().includes(rawQ) || it.id.toLowerCase().includes(rawQ) || it.file.toLowerCase().includes(rawQ))
+          : list;
+        countEl.textContent = `${pack.label} · 显示 ${filtered.length} / ${list.length} 枚专属矢量图标（SVG 无损，点击复制直链）`;
+        grid.replaceChildren(...filtered.map((it) => {
+          const remoteUrl = repoFileUrl(it.repoPath);
+          return el("button", {
+            type: "button",
+            class: "icon-tile",
+            title: `点击复制 ${it.label}（${it.file}）直链`,
+            onClick: (e) => {
+              const tile = e.currentTarget;
+              copyText(remoteUrl, null, `已复制 ${it.file}`);
+              tile.classList.add("is-just-copied");
+              clearTimeout(tile._cpT);
+              tile._cpT = setTimeout(() => tile.classList.remove("is-just-copied"), 1100);
+            }
+          },
+            el("span", { class: "icon-tile-preview" },
+              el("img", {
+                src: it.path,
+                alt: it.label,
+                loading: "lazy",
+                decoding: "async"
+              })
+            ),
+            el("span", { text: it.label })
+          );
+        }));
+        return;
+      }
+
       const baseNames = state.iconFullMap[pack.id] || BUILTIN_ICON_NAMES;
       const catFilter = ICON_CAT_MAP[state.iconCat]?.names;
       const byCat = catFilter ? baseNames.filter((n) => catFilter.some((c) => c.toLowerCase() === n.toLowerCase())) : baseNames;
@@ -5091,6 +5234,7 @@
         );
       }));
     };
+    refreshIconsGallery = renderIcons;
 
     if (bgSwitch) {
       bgSwitch.querySelectorAll("[data-icon-bg]").forEach((btn) => {
@@ -5223,7 +5367,7 @@
       { id: "loon", name: "Loon 3.5+", tags: ["apple"], platform: "iOS / iPadOS / tvOS", format: "CONF + .lpx/.plugin", bin: "远程规则集", hasBin: false, script: "强（可视化插件开关）", ts: "WireGuard", license: "买断", oss: false, fit: "iOS 性价比首选，去广告插件丰富" },
       { id: "egern", name: "Egern 2.22+", tags: ["apple"], platform: "iOS / macOS / tvOS", format: "YAML + 模块/小组件", bin: "规则集", hasBin: false, script: "强（含桌面小组件）", ts: "内置", license: "买断/订阅", oss: false, fit: "喜爱现代 UI 与桌面小组件的 Apple 用户" },
       { id: "stash", name: "Stash 5.1+", tags: ["apple", "binary"], platform: "iOS / macOS / tvOS", format: "YAML + .stoverride", bin: ".mrs", hasBin: true, script: "强（JS + 覆写参数）", ts: "支持", license: "买断", oss: false, fit: "Clash 生态迁移至 Apple 的最佳桥梁" },
-      { id: "qx", name: "Quantumult X", tags: ["apple"], platform: "iOS / iPadOS", format: "CONF + Rewrite", bin: "文本规则集", hasBin: false, script: "强（经典重写生态）", ts: "无", license: "买断", oss: false, fit: "老牌重写与去广告脚本生态用户" },
+      { id: "qx", name: "Quantumult X", tags: ["apple"], platform: "iOS / iPadOS", format: "CONF + Rewrite", bin: "文本规则集", hasBin: false, script: "强（经典重写生态）", ts: "1.10 TF 内测", license: "买断", oss: false, fit: "老牌重写与去广告脚本生态用户" },
       { id: "shadowrocket", name: "Shadowrocket", tags: ["apple"], platform: "iOS / iPadOS / tvOS", format: "CONF + .sgmodule", bin: "文本规则集", hasBin: false, script: "中（模块与重写）", ts: "内置", license: "低价买断", oss: false, fit: "轻量化全能入门与多协议兼容" },
       { id: "clash", name: "Clash for Apple", tags: ["apple", "oss", "binary"], platform: "iOS / iPadOS / Mac / tvOS", format: "YAML + JS + 模块", bin: ".mrs", hasBin: true, script: "强（mihomo + 模块）", ts: "支持", license: "开源免费", oss: true, fit: "clash.md 官方原生开源 Apple 体验" },
       { id: "flclash", name: "FlClash", tags: ["desktop", "oss", "binary"], platform: "Win / macOS / Linux / Android", format: "YAML + QuickJS 覆写", bin: ".mrs", hasBin: true, script: "中（JS 覆写）", ts: "TUN 排除", license: "开源免费", oss: true, fit: "Windows 11 与 Android 现代跨平台" },
@@ -5344,8 +5488,9 @@
           continue;
         }
 
+        const kvSections = new Set(["general", "argument", "panel", "host", "script"]);
         const eq = trimmed.indexOf("=");
-        const dedupeKey = eq >= 0 ? trimmed.slice(0, eq).trim().toLowerCase() : trimmed;
+        const dedupeKey = kvSections.has(curKey) && eq > 0 ? trimmed.slice(0, eq).trim().toLowerCase() : trimmed;
         const seen = sectionSeen.get(curKey);
         if (seen.has(dedupeKey)) {
           dedupedCount++;
@@ -5391,7 +5536,8 @@
       sectionNames.push("MITM");
       const sortedHosts = [...mitmHosts].sort((a, b) => a.localeCompare(b));
       out.push("[MITM]");
-      out.push(`hostname = %APPEND% ${sortedHosts.join(", ")}`);
+      const mitmPrefix = opts.client === "loon" ? "" : "%APPEND% ";
+      out.push(`hostname = ${mitmPrefix}${sortedHosts.join(", ")}`);
       out.push("");
     }
 
@@ -5427,8 +5573,8 @@
         state.colMergedText = "";
         state.colMergedStats = null;
         state.colMergeWarnings = [];
-        syncSlidingIndicator(seg, 'button[aria-pressed="true"]');
         renderCollectionTool();
+        syncSlidingIndicator(seg, 'button[aria-pressed="true"]');
       });
     });
 
@@ -5505,6 +5651,7 @@
           const orderMap = new Map(list.map((x, idx) => [x.localPath ? repoFileUrl(x.localPath) : rewriteMirrorUrl(x.u), idx]));
           fetched.sort((a, b) => (orderMap.get(a.url) ?? 999) - (orderMap.get(b.url) ?? 999));
           const merged = mergeIniModules(fetched, {
+            client: state.bundleClient,
             name: document.getElementById("col-name-input")?.value || "",
             desc: document.getElementById("col-desc-input")?.value || ""
           });
@@ -5768,19 +5915,21 @@
       });
     }
 
-    // 3. Loaded client shard quick search
+    // 3. Self-hosted & loaded client shard quick search
+    const selfList = getSelfItemsForClient(state.client);
     const shard = shardCache.get(state.client) || [];
     if (q) {
       let matched = 0;
-      for (const it of shard) {
+      for (const it of [...selfList, ...shard]) {
         if (matched >= 16) break;
         if (normSearch(`${it.n} ${it.d || ""} ${it.a || ""}`).includes(q)) {
           matched++;
+          const activeUrl = it.localPath ? repoFileUrl(it.localPath) : rewriteMirrorUrl(it.u);
           items.push({
             title: it.n,
             sub: `${CLIENT_MAP[state.client].name} · ${it.s || ""}`,
-            tag: KIND_LABELS[it.k] || "资源",
-            run: () => openDrawerForItem(it)
+            tag: it.self ? "本站自用" : (KIND_LABELS[it.k] || "资源"),
+            run: () => openSnippetDialog(it, state.client, activeUrl)
           });
         }
       }
@@ -5876,7 +6025,6 @@
       renderExploreAll();
     });
     document.getElementById("open-tools-from-explore")?.addEventListener("click", () => switchView("tools"));
-    document.getElementById("open-hubs-from-explore")?.addEventListener("click", () => switchView("hubs"));
     document.getElementById("explore-bundle-btn")?.addEventListener("click", () => {
       if (["surge", "loon", "shadowrocket"].includes(state.client)) state.bundleClient = state.client;
       state.toolTab = "collection";
@@ -5924,9 +6072,13 @@
       syncUrlState();
       renderExploreAll();
     });
-    document.getElementById("explore-ruleset-policy-input")?.addEventListener("input", (e) => {
+    const rsPolicyInput = document.getElementById("explore-ruleset-policy-input");
+    rsPolicyInput?.addEventListener("input", (e) => {
       saveCustomPolicy(e.target.value);
       renderRulesetPolicyBar();
+    });
+    rsPolicyInput?.addEventListener("blur", (e) => {
+      if (!e.target.value.trim()) e.target.value = state.customPolicy;
     });
     document.getElementById("bundle-tray-clear")?.addEventListener("click", () => {
       const target = ["surge", "loon", "shadowrocket"].includes(state.client) && getBundleList(state.client).length
@@ -6151,6 +6303,7 @@
         updateBuilderDiff();
       };
       reader.readAsText(file, "utf-8");
+      e.target.value = "";
     });
     document.getElementById("builder-copy-output")?.addEventListener("click", (e) => {
       const cfg = DATA.clients.find((c) => c.id === state.builderClientId);
@@ -6169,22 +6322,28 @@
     document.getElementById("drawer-prev-match")?.addEventListener("click", () => {
       if (!state.drawerHits.length) return;
       state.drawerHitIdx = (state.drawerHitIdx - 1 + state.drawerHits.length) % state.drawerHits.length;
+      const hitLine = state.drawerHits[state.drawerHitIdx];
+      if (hitLine >= DRAWER_CHUNK) state.drawerExpanded = true;
       document.getElementById("drawer-match-count").textContent = `${state.drawerHitIdx + 1} / ${state.drawerHits.length}`;
       renderDrawerLines();
-      document.getElementById(`dl-${state.drawerHits[state.drawerHitIdx]}`)?.scrollIntoView({ block: "center" });
+      document.getElementById(`dl-${hitLine}`)?.scrollIntoView({ block: "center" });
     });
     document.getElementById("drawer-next-match")?.addEventListener("click", () => {
       if (!state.drawerHits.length) return;
       state.drawerHitIdx = (state.drawerHitIdx + 1) % state.drawerHits.length;
+      const hitLine = state.drawerHits[state.drawerHitIdx];
+      if (hitLine >= DRAWER_CHUNK) state.drawerExpanded = true;
       document.getElementById("drawer-match-count").textContent = `${state.drawerHitIdx + 1} / ${state.drawerHits.length}`;
       renderDrawerLines();
-      document.getElementById(`dl-${state.drawerHits[state.drawerHitIdx]}`)?.scrollIntoView({ block: "center" });
+      document.getElementById(`dl-${hitLine}`)?.scrollIntoView({ block: "center" });
     });
     document.getElementById("drawer-copy-btn")?.addEventListener("click", (e) => {
       if (state.drawerText) copyText(state.drawerText, e.currentTarget, "已复制");
+      else showToast("源码尚未加载完成");
     });
     document.getElementById("drawer-download-btn")?.addEventListener("click", () => {
       if (state.drawerText) downloadBlob(state.drawerFilename, state.drawerText);
+      else showToast("源码尚未加载完成");
     });
 
     // Command palette keyboard nav
